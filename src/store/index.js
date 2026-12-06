@@ -84,7 +84,7 @@ function load() {
 }
 
 export const state = reactive(load())
-watch(state, (v) => uni.setStorageSync(KEY, JSON.stringify(v)), { deep: true })
+watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (e) {} }, { deep: true })
 
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')

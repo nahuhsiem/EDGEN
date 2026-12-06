@@ -32,7 +32,7 @@ page { background: #faf8f5; color: #1f1d1a; font-size: 28rpx; font-family: -appl
 .seg-i { flex: 1; text-align: center; padding: 14rpx 0; border-radius: 10rpx; color: #6b5d4f; }
 .seg-i.on { background: #fff; color: #1f1d1a; font-weight: 600; }
 .avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background: #e8dfd4; color: #6b5d4f; display: flex; align-items: center; justify-content: center; font-weight: 600; margin-right: 20rpx; flex-shrink: 0; }
-.fab { position: fixed; right: 36rpx; bottom: 60rpx; width: 100rpx; height: 100rpx; border-radius: 50%; background: #1f1d1a; color: #fff; font-size: 56rpx; display: flex; align-items: center; justify-content: center; box-shadow: 0 6rpx 20rpx rgba(0,0,0,.2); z-index: 10; }
+.fab { position: fixed; right: 36rpx; bottom: calc(40rpx + var(--window-bottom, 0px)); width: 100rpx; height: 100rpx; border-radius: 50%; background: #1f1d1a; color: #fff; font-size: 56rpx; display: flex; align-items: center; justify-content: center; box-shadow: 0 6rpx 20rpx rgba(0,0,0,.2); z-index: 10; }
 .stat { flex: 1; text-align: center; }
 .stat-n { font-size: 40rpx; font-weight: 600; }
 </style>
