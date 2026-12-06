@@ -3,7 +3,7 @@
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 
-const KEY = 'edgen-v1'
+const KEY = 'edgen-v2'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -12,6 +12,19 @@ const daysFromNow = (d, hh = '19:00') => {
   const pad = (n) => String(n).padStart(2, '0')
   return { date: `${t.getFullYear()}-${pad(t.getMonth() + 1)}-${pad(t.getDate())}`, time: hh }
 }
+
+// 从今天起第 n 个营业日（n 为负数时往前数），返回 YYYY-MM-DD
+export function nextOpenDate(openDays, n) {
+  const step = n < 0 ? -1 : 1
+  let t = new Date(), left = Math.abs(n)
+  while (!openDays.includes(t.getDay())) t = new Date(t.getTime() + step * 86400000)
+  while (left > 0) {
+    t = new Date(t.getTime() + step * 86400000)
+    if (openDays.includes(t.getDay())) left--
+  }
+  return ymd(t)
+}
+export const ymd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
 
 const NAMES = ['林晓雯', '陈一舟', '周可', '王思远', '徐静', '应家豪', '俞佳', '胡晨', '邵雨桐', '史蔚然', '张默', '孙乐怡']
 
@@ -52,8 +65,26 @@ function seed(type) {
   members.slice(0, Math.min(cap2, 9)).forEach((m) =>
     events[1].registrations.push({ memberId: m.id, plusOne: false, status: 'confirmed', code: code6(), checkedIn: false })
   )
+  const bookingTypes = tpl.bookingTypes.map((b, i) => ({ id: `b${i + 1}`, enabled: true, ...b, slots: [...b.slots] }))
+  const bookings = []
+  const mk = (typeIdx, dayOff, slotIdx, memberIdx, party, status, note = '') => {
+    const bt = bookingTypes[typeIdx]
+    const date = nextOpenDate(tpl.openDays, dayOff)
+    bookings.push({ id: `k${bookings.length + 1}`, typeId: bt.id, date, time: bt.slots[slotIdx % bt.slots.length], party: Math.min(party, bt.maxParty), memberId: `m${memberIdx}`, note, status, at: daysFromNow(-1).date })
+  }
+  mk(0, 0, 2, 1, 2, 'confirmed', '靠窗位置')
+  mk(0, 0, 2, 4, 1, 'confirmed')
+  mk(0, 0, 3, 5, 3, 'confirmed')
+  mk(0, 1, 1, 2, 2, 'confirmed')
+  mk(0, -3, 1, 6, 2, 'arrived')
+  mk(0, -3, 2, 7, 1, 'noshow')
+  mk(1, 1, 0, 3, 2, 'pending', '想看一下新作品')
+  mk(1, 2, 1, 8, 4, 'pending')
   return {
     type,
+    openDays: [...tpl.openDays],
+    bookingTypes,
+    bookings,
     space: { ...tpl.space, city: '宁波' },
     role: 'owner', // owner | member | guest
     meId: 'm10', // 社群成员视角下的「我」
@@ -191,3 +222,88 @@ export function joinWithInvite({ name, phone, inviteCode }) {
 }
 
 export const inviteLink = (code) => `pages/invite/join?inv=${code}`
+
+// ---------- 预约（所有空间类型共用一套逻辑） ----------
+// 预约项目 bookingType：时段 slots、每个时段的容量 capacity、单位 unit（人 / 组）、
+// 单次最多人数 maxParty、是否仅限社群成员 membersOnly、是否需要主理人确认 approval。
+export const BOOKING_STATUS = {
+  pending: { label: '待确认', cls: 'warn' },
+  confirmed: { label: '已确认', cls: 'ok' },
+  arrived: { label: '已到店', cls: 'ok' },
+  noshow: { label: '未到', cls: 'warn' },
+  declined: { label: '已婉拒', cls: '' },
+  cancelled: { label: '已取消', cls: '' },
+}
+const HOLDING = ['pending', 'confirmed', 'arrived'] // 这些状态占用名额
+
+export const bookingTypeById = (id) => state.bookingTypes.find((b) => b.id === id)
+export const isOpenOn = (date) => state.openDays.includes(new Date(date + 'T00:00:00').getDay())
+
+export function slotUsed(bt, date, time) {
+  const list = state.bookings.filter((b) => b.typeId === bt.id && b.date === date && b.time === time && HOLDING.includes(b.status))
+  return bt.unit === '组' ? list.length : list.reduce((s, b) => s + b.party, 0)
+}
+
+// 某天某项目的所有时段及剩余名额；过去的时段不可约
+export function slotsFor(bt, date) {
+  const now = new Date()
+  const today = ymd(now)
+  const hm = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}`
+  return bt.slots.map((time) => {
+    const left = bt.capacity - slotUsed(bt, date, time)
+    const past = date < today || (date === today && time <= hm)
+    return { time, left, past }
+  })
+}
+
+// 未来 n 天里营业的日期
+export function upcomingOpenDates(n = 14) {
+  const out = []
+  for (let i = 0; i < n; i++) {
+    const d = ymd(new Date(Date.now() + i * 86400000))
+    if (isOpenOn(d)) out.push(d)
+  }
+  return out
+}
+
+export function book({ typeId, date, time, party, memberId, note }) {
+  const bt = bookingTypeById(typeId)
+  if (!bt || !bt.enabled) return { ok: false, msg: '这个预约项目已暂停' }
+  const m = memberById(memberId)
+  if (!m) return { ok: false, msg: '请先加入社群' }
+  if (!isOpenOn(date)) return { ok: false, msg: '这天不营业' }
+  party = Number(party) || 1
+  if (party < 1 || party > bt.maxParty) return { ok: false, msg: `每次最多 ${bt.maxParty} 人` }
+  const slot = slotsFor(bt, date).find((s) => s.time === time)
+  if (!slot) return { ok: false, msg: '没有这个时段' }
+  if (slot.past) return { ok: false, msg: '这个时段已经过了' }
+  const need = bt.unit === '组' ? 1 : party
+  if (slot.left < need) return { ok: false, msg: '这个时段名额不够了' }
+  const dup = state.bookings.find((b) => b.memberId === memberId && b.date === date && b.time === time && HOLDING.includes(b.status))
+  if (dup) return { ok: false, msg: '这个时段你已经有预约了' }
+  const b = { id: uid('k'), typeId, date, time, party, memberId, note: note || '', status: bt.approval ? 'pending' : 'confirmed', at: ymd(new Date()) }
+  state.bookings.push(b)
+  return { ok: true, booking: b, msg: bt.approval ? '已提交，等主理人确认' : '预约成功' }
+}
+
+// 状态流转：只允许合理的变化
+const FLOW = {
+  pending: ['confirmed', 'declined', 'cancelled'],
+  confirmed: ['arrived', 'noshow', 'cancelled'],
+  arrived: [], noshow: ['arrived'], declined: [], cancelled: [],
+}
+export function setBookingStatus(b, status) {
+  if (!FLOW[b.status].includes(status)) return false
+  b.status = status
+  if (status === 'arrived') { const m = memberById(b.memberId); if (m) m.visits += 1 }
+  return true
+}
+
+export const bookingsOf = (memberId) =>
+  state.bookings.filter((b) => b.memberId === memberId).sort((a, b) => (a.date + a.time < b.date + b.time ? 1 : -1))
+
+export function addBookingType(data) {
+  const bt = { id: uid('b'), enabled: true, ...data }
+  state.bookingTypes.push(bt)
+  return bt
+}

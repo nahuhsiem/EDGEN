@@ -46,6 +46,14 @@
     </view>
 
     <view class="card">
+      <view class="between"><text class="label">预约记录</text><text v-if="noshows" class="muted">爽约 {{ noshows }} 次</text></view>
+      <view v-for="b in bookings" :key="b.id" class="between" style="padding:8rpx 0">
+        <text>{{ bookingTypeById(b.typeId)?.name }} · {{ b.party }} 人</text><text class="muted">{{ b.date }} {{ b.time }} · {{ S[b.status].label }}</text>
+      </view>
+      <view v-if="!bookings.length" class="muted">暂无</view>
+    </view>
+
+    <view class="card">
       <view class="label">活动记录</view>
       <view v-for="e in attended" :key="e.id" class="between" style="padding:8rpx 0">
         <text>{{ e.title }}</text><text class="muted">{{ e.date }} · {{ myReg(e, m.id).checkedIn ? '已到场' : myReg(e, m.id).status === 'waitlist' ? '候补' : '已报名' }}</text>
@@ -59,10 +67,12 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, tpl, isOwner, memberById, referrerLabel, referredMembers, myReg } from '../../store'
+import { state, tpl, isOwner, memberById, referrerLabel, referredMembers, myReg, bookingsOf, bookingTypeById, BOOKING_STATUS as S } from '../../store'
 const id = ref(''), newTag = ref('')
 onLoad((q) => (id.value = q.id))
 const m = computed(() => memberById(id.value))
+const bookings = computed(() => bookingsOf(m.value.id))
+const noshows = computed(() => bookings.value.filter((b) => b.status === 'noshow').length)
 const referred = computed(() => referredMembers(m.value))
 const attended = computed(() => state.events.filter((e) => myReg(e, m.value.id)))
 const allTags = computed(() => [...new Set([...tpl.value.tags, ...state.members.flatMap((x) => x.tags)])])

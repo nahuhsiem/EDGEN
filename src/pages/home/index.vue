@@ -1,12 +1,15 @@
 <template>
   <view class="wrap">
     <view class="cover">
-      <view class="cover-type">{{ tpl.label }} · {{ state.space.city }}</view>
-      <view class="h1 cover-name">{{ state.space.name }}</view>
-      <view class="cover-sub">{{ state.space.district }}</view>
+      <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'NINGBO' : state.space.city }}</view>
+      <view class="cover-name">{{ state.space.name }}</view>
+      <view class="cover-sub">{{ tpl.label }} · {{ state.space.district }}</view>
+      <view class="cover-mark en">得月 EDGEN</view>
+      <view class="moon" />
     </view>
 
-    <view class="card">
+    <view class="card" style="border-top:0">
+      <view class="greet serif">{{ greeting }}</view>
       <view class="body">{{ state.space.intro }}</view>
       <view class="gap" />
       <view class="muted">营业时间：{{ state.space.hours }}</view>
@@ -29,7 +32,19 @@
       <button v-if="isOwner" class="btn" style="flex:1" @click="go('/pages/feed/post?kind=announce')">发公告</button>
     </view>
 
-    <view class="sec"><text class="sec-t">最新公告</text><text class="link" @click="tab('/pages/feed/index')">全部</text></view>
+    <view class="sec"><text class="sec-t">预约</text><text class="link" @click="tab('/pages/booking/index')">{{ isOwner ? '管理预约' : '我的预约' }}</text></view>
+    <view class="card">
+      <view v-for="bt in openTypes" :key="bt.id" class="between bt-row" @click="go('/pages/booking/new?type=' + bt.id)">
+        <view>
+          <view style="font-weight:600">{{ bt.name }}<text v-if="bt.membersOnly" class="tag" style="margin-left:12rpx">仅社群成员</text></view>
+          <view class="muted">{{ bt.desc }}</view>
+        </view>
+        <text class="link">预约 ›</text>
+      </view>
+      <view v-if="!openTypes.length" class="muted">暂未开放预约</view>
+    </view>
+
+    <view class="sec"><text class="sec-t">最新公告</text><text class="link" @click="go('/pages/feed/index')">公告与话题</text></view>
     <view v-for="a in state.announcements.slice(0, 2)" :key="a.id" class="card">
       <view class="between"><text class="h2">{{ a.title }}</text><text v-if="a.pinned" class="tag warn">置顶</text></view>
       <view class="body clamp">{{ a.body }}</view>
@@ -50,6 +65,18 @@ import { computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
 import { state, tpl, isOwner, me } from '../../store'
 
+const greeting = computed(() => {
+  const h = new Date().getHours()
+  const t = h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
+  if (isOwner.value) {
+    const today = new Date(); const d = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, '0')}-${String(today.getDate()).padStart(2, '0')}`
+    const n = state.bookings.filter((b) => b.date === d && ['confirmed', 'pending'].includes(b.status)).length
+    return n ? `${t}。今天有 ${n} 位客人预约，记得留意他们。` : `${t}。今天还没有预约，适合给老朋友写几句话。`
+  }
+  return me.value ? `${t}，${me.value.name}。欢迎回来。` : `${t}，欢迎来坐坐。`
+})
+const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
+const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => [...state.events].sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3))
 const go = (url) => uni.navigateTo({ url })
 const tab = (url) => uni.switchTab({ url })
@@ -62,11 +89,16 @@ onShareAppMessage(() => ({
 </script>
 
 <style>
-.cover { background: linear-gradient(135deg, #2b2622, #5a4a3c); color: #fff; border-radius: 24rpx; padding: 48rpx 36rpx; margin-bottom: 24rpx; }
-.cover-type { font-size: 24rpx; opacity: .7; letter-spacing: 2rpx; }
-.cover-name { margin: 12rpx 0 8rpx; }
-.cover-sub { font-size: 24rpx; opacity: .8; }
-.stats { border-top: 2rpx solid #f1ece5; padding-top: 20rpx; }
-.brand { text-align: center; color: #b8afa5; font-size: 22rpx; letter-spacing: 4rpx; margin-top: 40rpx; }
+.cover { background: #2b2620; color: #faf7f2; margin: -8rpx -40rpx 0; padding: 120rpx 40rpx 48rpx; position: relative; }
+.cover-type { font-size: 22rpx; letter-spacing: 8rpx; font-weight: 300; opacity: .8; }
+.cover-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 56rpx; font-weight: 600; line-height: 1.2; margin: 24rpx 0 16rpx; letter-spacing: 2rpx; }
+.cover-sub { font-size: 24rpx; color: #b5aa9c; }
+.moon { position: absolute; right: 48rpx; top: 40rpx; width: 64rpx; height: 64rpx; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #f3e3c3, #c9a46a 70%); box-shadow: 0 0 60rpx 10rpx rgba(201,164,106,.28); opacity: .92; }
+.cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
+.stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
+.greet { font-size: 30rpx; margin-bottom: 16rpx; color: #2b2620; }
+.brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: Jost, sans-serif; }
+.bt-row { padding: 20rpx 0; border-bottom: 1px solid #f1ebe2; }
+.bt-row:last-child { border-bottom: 0; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

@@ -1,8 +1,10 @@
 <template>
   <view class="wrap">
-    <view v-for="e in list" :key="e.id" class="card" @click="go('/pages/events/detail?id=' + e.id)">
+    <view v-for="e in list" :key="e.id" class="card ev" @click="go('/pages/events/detail?id=' + e.id)">
+      <view class="ev-date en"><text class="ev-d">{{ e.date.slice(8) }}</text><text class="ev-m">{{ Number(e.date.slice(5, 7)) }}月</text></view>
+      <view style="flex:1;min-width:0">
       <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.membersOnly" class="tag">仅社群成员</text></view>
-      <view class="muted">{{ e.date }} {{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
+      <view class="muted">{{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
       <view class="gap" />
       <view class="between">
         <view class="bar"><view class="bar-in" :style="{ width: Math.min(100, (seatsUsed(e) / e.capacity) * 100) + '%' }" /></view>
@@ -10,6 +12,7 @@
       </view>
       <view v-if="mine(e)" style="margin-top:12rpx">
         <text :class="['tag', mine(e).status === 'confirmed' ? 'ok' : 'warn']">{{ mine(e).status === 'confirmed' ? '已报名' : '候补中' }}</text>
+      </view>
       </view>
     </view>
     <view v-if="isOwner" class="fab" @click="go('/pages/events/edit')">+</view>
@@ -25,6 +28,10 @@ const go = (url) => uni.navigateTo({ url })
 </script>
 
 <style>
-.bar { flex: 1; height: 10rpx; background: #f1ece5; border-radius: 10rpx; overflow: hidden; }
-.bar-in { height: 100%; background: #a0522d; }
+.ev { display: flex; gap: 28rpx; align-items: flex-start; }
+.ev-date { width: 100rpx; flex-shrink: 0; display: flex; flex-direction: column; }
+.ev-d { font-size: 72rpx; font-weight: 200; line-height: 1; letter-spacing: -2rpx; }
+.ev-m { font-size: 22rpx; color: #9a8f83; margin-top: 8rpx; }
+.bar { flex: 1; height: 2rpx; background: #e6ded3; overflow: hidden; }
+.bar-in { height: 100%; background: #2b2620; }
 </style>

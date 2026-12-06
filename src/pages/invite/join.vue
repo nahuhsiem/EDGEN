@@ -22,13 +22,14 @@
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, tpl, referrerLabel, joinWithInvite } from '../../store'
-const inv = ref(''), ev = ref(''), name = ref(''), phone = ref('')
-onLoad((q) => { inv.value = q.inv || ''; ev.value = q.ev || '' })
+const inv = ref(''), ev = ref(''), bt = ref(''), name = ref(''), phone = ref('')
+onLoad((q) => { inv.value = q.inv || ''; ev.value = q.ev || ''; bt.value = q.bt || '' })
 function join() {
   joinWithInvite({ name: name.value, phone: phone.value, inviteCode: inv.value })
   uni.showToast({ title: '欢迎加入' })
   setTimeout(() => {
-    if (ev.value) uni.redirectTo({ url: '/pages/events/detail?id=' + ev.value })
+    if (bt.value) uni.redirectTo({ url: '/pages/booking/new?type=' + bt.value })
+    else if (ev.value) uni.redirectTo({ url: '/pages/events/detail?id=' + ev.value })
     else uni.switchTab({ url: '/pages/home/index' })
   }, 600)
 }
