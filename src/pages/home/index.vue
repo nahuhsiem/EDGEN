@@ -41,6 +41,7 @@
       <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.membersOnly" class="tag">仅社群成员</text></view>
       <view class="muted">{{ e.date }} {{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
     </view>
+    <view class="brand">得月 EDGEN</view>
   </view>
 </template>
 
@@ -66,5 +67,6 @@ onShareAppMessage(() => ({
 .cover-name { margin: 12rpx 0 8rpx; }
 .cover-sub { font-size: 24rpx; opacity: .8; }
 .stats { border-top: 2rpx solid #f1ece5; padding-top: 20rpx; }
+.brand { text-align: center; color: #b8afa5; font-size: 22rpx; letter-spacing: 4rpx; margin-top: 40rpx; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

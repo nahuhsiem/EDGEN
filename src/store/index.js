@@ -3,7 +3,7 @@
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 
-const KEY = 'nb-shequn-v1'
+const KEY = 'edgen-v1'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))

@@ -1,5 +1,5 @@
 {
-  "name": "邻里社群",
+  "name": "得月 EDGEN",
   "appid": "",
   "description": "独立空间的私域社群工具（宁波试点）",
   "versionName": "0.1.0",
@@ -11,7 +11,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "邻里社群 · 宁波",
+    "title": "得月 EDGEN · 宁波",
     "router": { "mode": "hash", "base": "./" },
     "publicPath": "./"
   },

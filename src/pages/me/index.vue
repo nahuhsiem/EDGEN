@@ -30,7 +30,7 @@
     </view>
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
-    <view class="muted" style="text-align:center;margin-top:20rpx">原型 v0.1 · 数据只保存在本机</view>
+    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.1 · 数据只保存在本机</view>
   </view>
 </template>
 
