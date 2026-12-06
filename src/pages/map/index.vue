@@ -1,0 +1,128 @@
+<template>
+  <view class="mp">
+    <view class="head">
+      <view class="en city">{{ city.en }} · 宁波</view>
+      <view class="title">今夜，有 {{ litCount }} 处亮着</view>
+      <view class="sub">被点亮的空间，都由城里的主理人互相推荐。</view>
+      <scroll-view scroll-x class="chips">
+        <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
+        <text v-for="k in TYPE_KEYS" :key="k" :class="['chip', filter === k && 'on']" @click="filter = filter === k ? '' : k">{{ TEMPLATES[k].label }}</text>
+      </scroll-view>
+    </view>
+
+    <view class="map">
+      <image class="map-bg" :src="bg" mode="aspectFill" />
+      <text v-for="d in city.districts" :key="d.name" class="district" :style="pos(d)">{{ d.name }}</text>
+      <text v-for="l in city.landmarks" :key="l.name" class="landmark" :style="pos(l)">{{ l.name }}</text>
+      <view v-for="s in city.spaces" :key="s.id" :class="['pt', s.lit ? 'lit' : 'dim', shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="s.lit && pick(s)">
+        <view v-if="s.lit" class="glow" />
+        <view class="dot" />
+        <text v-if="s.lit && shown(s)" class="pt-name">{{ name(s) }}</text>
+      </view>
+    </view>
+
+    <view class="legend">
+      <view class="row"><view class="lg lit" /><text>被点亮</text></view>
+      <view class="row"><view class="lg dim" /><text>在得月，还没被点亮</text></view>
+      <view v-if="state.role === 'member'" class="row"><view class="lg mine" /><text>我所在的空间</text></view>
+    </view>
+
+    <view v-if="sel" class="sheet">
+      <view class="between">
+        <view>
+          <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
+          <view class="s-name">{{ name(sel) }}</view>
+          <view class="s-dist">{{ TEMPLATES[sel.type].space.district }} · {{ TEMPLATES[sel.type].space.hours }}</view>
+        </view>
+        <text class="close" @click="sel = null">×</text>
+      </view>
+      <view class="why">“{{ sel.why }}”</view>
+      <view class="by">由「{{ sel.by }}」的主理人推荐点亮</view>
+      <view class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
+      <view class="row" style="gap:20rpx;margin-top:28rpx">
+        <button class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
+        <button class="btn ghost light" style="flex:1" @click="navTo(sel)">去这里</button>
+      </view>
+    </view>
+  </view>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { state, resetDemo } from '../../store'
+import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+import { CITIES, cityMapSvg } from '../../store/city'
+
+const city = computed(() => CITIES[state.space.city] || CITIES['宁波'])
+const bg = cityMapSvg()
+const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
+const filter = ref(''), sel = ref(null)
+const litCount = computed(() => city.value.spaces.filter((s) => s.lit).length)
+const pos = (p) => `left:${p.x}%;top:${p.y}%`
+const name = (s) => TEMPLATES[s.type].space.name.replace(/（示例.*?）|（示例）/, '')
+const shown = (s) => !filter.value || s.type === filter.value
+const mine = (s) => state.role === 'member' && s.type === state.type
+const pick = (s) => { sel.value = s }
+function enter(s) {
+  const go = () => uni.switchTab({ url: '/pages/home/index' })
+  if (s.type === state.type) return go()
+  uni.showModal({
+    title: `进入「${name(s)}」`, content: '演示版会切换到这个空间的示例数据', cancelText: '再看看', confirmText: '进入',
+    success: (r) => { if (r.confirm) { const role = state.role; resetDemo(s.type); state.role = role; go() } },
+  })
+}
+function navTo(s) {
+  // 小程序里打开微信内置地图导航；网页演示里只提示
+  // #ifdef MP-WEIXIN
+  uni.openLocation({ latitude: s.lat, longitude: s.lng, name: name(s), address: TEMPLATES[s.type].space.district })
+  // #endif
+  // #ifndef MP-WEIXIN
+  uni.showToast({ title: '小程序里会打开微信地图导航', icon: 'none' })
+  // #endif
+}
+</script>
+
+<style>
+.mp { min-height: 100vh; background: #1f1b17; color: #f3ece1; padding-bottom: 60rpx; }
+.head { padding: 28rpx 40rpx 8rpx; }
+.city { font-size: 22rpx; letter-spacing: 8rpx; color: #b5aa9c; font-weight: 300; }
+.title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 48rpx; margin: 12rpx 0 6rpx; }
+.sub { font-size: 24rpx; color: #b5aa9c; }
+.chips { white-space: nowrap; margin: 24rpx 0 8rpx; }
+.chip { display: inline-block; padding: 6rpx 24rpx; margin-right: 12rpx; border: 1px solid #4a4136; border-radius: 999rpx; font-size: 24rpx; color: #cfc4b5; }
+.chip.on { background: #e9c98e; border-color: #e9c98e; color: #2b2620; }
+
+.map { position: relative; width: 100%; padding-top: 140%; overflow: hidden; }
+.map-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.district { position: absolute; transform: translate(-50%, -50%); font-family: "Noto Serif SC", "Songti SC", serif; font-size: 40rpx; color: rgba(243, 236, 225, .10); letter-spacing: 16rpx; }
+.landmark { position: absolute; transform: translate(-50%, -50%); font-size: 20rpx; color: rgba(207, 196, 181, .45); letter-spacing: 2rpx; }
+
+.pt { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
+.dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #5a5046; }
+.pt.lit .dot { width: 22rpx; height: 22rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); }
+.pt.lit .glow { position: absolute; top: 50%; left: 50%; width: 90rpx; height: 90rpx; margin: -45rpx 0 0 -45rpx; border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .45), rgba(233, 201, 142, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
+.pt.lit { z-index: 2; padding: 10rpx; }
+.pt-name { position: absolute; top: 46rpx; white-space: nowrap; font-size: 22rpx; color: #f3ece1; text-shadow: 0 0 12rpx #1f1b17; }
+.pt.sel .dot { box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35); }
+.pt.mine .dot { outline: 2px solid #f3ece1; outline-offset: 6rpx; }
+.pt.faded { opacity: .18; }
+@keyframes breathe { 50% { transform: scale(1.25); opacity: .6; } }
+@media (prefers-reduced-motion: reduce) { .pt.lit .glow { animation: none; } }
+
+.legend { display: flex; flex-wrap: wrap; gap: 12rpx 36rpx; padding: 24rpx 40rpx; font-size: 22rpx; color: #b5aa9c; }
+.lg { width: 16rpx; height: 16rpx; border-radius: 50%; margin-right: 12rpx; }
+.lg.lit { background: #e9c98e; box-shadow: 0 0 12rpx #e9c98e; }
+.lg.dim { background: #5a5046; }
+.lg.mine { border: 2px solid #f3ece1; }
+
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #faf7f2; color: #2b2620; padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); border-radius: 32rpx 32rpx 0 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
+.s-type { font-size: 20rpx; letter-spacing: 6rpx; color: #9a8f83; }
+.s-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 40rpx; margin: 8rpx 0 4rpx; }
+.s-dist { font-size: 24rpx; color: #9a8f83; }
+.close { font-size: 48rpx; color: #9a8f83; padding: 0 8rpx; line-height: 1; align-self: flex-start; }
+.why { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 30rpx; line-height: 1.8; margin: 28rpx 0 8rpx; }
+.by { font-size: 22rpx; color: #b8925a; }
+.week { margin-top: 20rpx; padding-top: 20rpx; border-top: 1px solid #e6ded3; font-size: 26rpx; }
+.week-k { font-size: 20rpx; letter-spacing: 4rpx; color: #9a8f83; margin-right: 16rpx; }
+.btn.ghost.light { color: #2b2620; }
+</style>

@@ -95,6 +95,15 @@
       "style": {
         "navigationBarTitleText": "预约设置"
       }
+    },
+    {
+      "path": "pages/map/index",
+      "style": {
+        "navigationBarTitleText": "城市地图",
+        "navigationBarBackgroundColor": "#1f1b17",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#1f1b17"
+      }
     }
   ],
   "tabBar": {

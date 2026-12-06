@@ -5,7 +5,8 @@
       <view class="cover-name">{{ state.space.name }}</view>
       <view class="cover-sub">{{ tpl.label }} · {{ state.space.district }}</view>
       <view class="cover-mark en">得月 EDGEN</view>
-      <view class="moon" />
+      <view class="moon" @click="go('/pages/map/index')" />
+      <view class="map-link" @click="go('/pages/map/index')">城市地图 ›</view>
     </view>
 
     <view class="card" style="border-top:0">
@@ -94,6 +95,7 @@ onShareAppMessage(() => ({
 .cover-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 56rpx; font-weight: 600; line-height: 1.2; margin: 24rpx 0 16rpx; letter-spacing: 2rpx; }
 .cover-sub { font-size: 24rpx; color: #b5aa9c; }
 .moon { position: absolute; right: 48rpx; top: 40rpx; width: 64rpx; height: 64rpx; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #f3e3c3, #c9a46a 70%); box-shadow: 0 0 60rpx 10rpx rgba(201,164,106,.28); opacity: .92; }
+.map-link { position: absolute; right: 40rpx; top: 118rpx; font-size: 22rpx; color: #e9c98e; border-bottom: 1px solid rgba(233,201,142,.5); line-height: 1.4; }
 .cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
 .stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
 .greet { font-size: 30rpx; margin-bottom: 16rpx; color: #2b2620; }
