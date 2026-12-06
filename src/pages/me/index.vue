@@ -9,6 +9,26 @@
       <view v-if="state.role === 'member'" class="muted" style="margin-top:14rpx">当前以「{{ me?.name }}」的身份浏览</view>
     </view>
 
+    <block v-if="isOwner">
+      <view class="sec" style="margin-top:32rpx"><text class="sec-t">主理人工具</text></view>
+      <view v-for="t in tools" :key="t.url" class="card between" @click="go(t.url)">
+        <view><view class="h2" style="margin:0">{{ t.t }}</view><view class="muted">{{ t.d }}</view></view><text class="link">›</text>
+      </view>
+    </block>
+
+    <block v-if="me">
+      <view class="sec" style="margin-top:32rpx"><text class="sec-t">我可以分享</text></view>
+      <view class="card">
+        <view class="muted" style="margin-bottom:12rpx">选几样你愿意分享的。主理人办活动时，可能会请你帮忙。</view>
+        <text v-for="t in OFFERS" :key="t" :class="['tag', (me.offers || []).includes(t) && 'on']" @click="toggleOffer(t)">{{ t }}</text>
+      </view>
+      <view v-if="myIntros.length" class="sec" style="margin-top:32rpx"><text class="sec-t">主理人介绍你认识</text></view>
+      <view v-for="i in myIntros" :key="i.id" class="card">
+        <view class="row"><view class="avatar">{{ introOther(i, me.id)?.name.slice(0, 1) }}</view><view style="flex:1"><view style="font-weight:600">{{ introOther(i, me.id)?.name }}</view><view class="muted">{{ i.why || '主理人觉得你们会聊得来' }}</view></view></view>
+        <view class="between" style="margin-top:12rpx"><text class="muted">{{ i.at }}</text><text :class="['tag', i.met && 'on']" @click="i.met = !i.met">{{ i.met ? '已经见过了' : '见过了？点一下' }}</text></view>
+      </view>
+    </block>
+
     <view class="card">
       <view class="h2">演示：空间类型</view>
       <view class="muted" style="margin-bottom:16rpx">切换后会换成对应的示例数据（会清掉当前演示数据）。</view>
@@ -30,12 +50,23 @@
     </view>
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
-    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.1 · 数据只保存在本机</view>
+    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.2 · 数据只保存在本机</view>
   </view>
 </template>
 
 <script setup>
-import { state, isOwner, me, resetDemo } from '../../store'
+import { computed } from 'vue'
+import { state, isOwner, me, resetDemo, introsOf, introOther } from '../../store'
+import { OFFERS } from '../../store/extras'
+const tools = [
+  { t: '活动配方', d: '一个人也办得起来的有趣活动', url: '/pages/recipes/index' },
+  { t: '我们的附近', d: '店周围的人、店和散步路线', url: '/pages/nearby/index' },
+  { t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
+  { t: '城市地图', d: '宁波被点亮的空间', url: '/pages/map/index' },
+]
+const go = (url) => uni.navigateTo({ url })
+const myIntros = computed(() => (me.value ? introsOf(me.value.id) : []))
+const toggleOffer = (t) => { const m = me.value; if (!m.offers) m.offers = []; const i = m.offers.indexOf(t); i < 0 ? m.offers.push(t) : m.offers.splice(i, 1) }
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 const roles = [{ k: 'owner', t: '主理人' }, { k: 'member', t: '社群成员' }, { k: 'guest', t: '访客' }]
 function setRole(k) {

@@ -26,6 +26,7 @@
       <view class="row"><view class="lg dim" /><text>在得月，还没被点亮</text></view>
       <view v-if="state.role === 'member'" class="row"><view class="lg mine" /><text>我所在的空间</text></view>
     </view>
+    <view v-if="state.role === 'owner'" class="mutual-link" @click="goMutual">主理人之间 · 互借场地、互相帮忙 ›</view>
 
     <view v-if="sel" class="sheet">
       <view class="between">
@@ -80,9 +81,11 @@ function navTo(s) {
   uni.showToast({ title: '小程序里会打开微信地图导航', icon: 'none' })
   // #endif
 }
+const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 </script>
 
 <style>
+.mutual-link { margin: 8rpx 40rpx 24rpx; font-size: 24rpx; color: #e9c98e; }
 .mp { min-height: 100vh; background: #1f1b17; color: #f3ece1; padding-bottom: 60rpx; }
 .head { padding: 28rpx 40rpx 8rpx; }
 .city { font-size: 22rpx; letter-spacing: 8rpx; color: #b5aa9c; font-weight: 300; }

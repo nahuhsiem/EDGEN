@@ -1,5 +1,6 @@
 <template>
   <view class="wrap">
+    <view v-if="r" class="banner">按配方「{{ r.title }}」预填好了，改改就能发布。破冰一问：{{ r.icebreaker }}</view>
     <view class="card">
       <view class="label">活动名称</view>
       <input class="input" v-model="f.title" :placeholder="'比如：' + tpl.sampleEvents[0].title" />
@@ -24,11 +25,24 @@
 </template>
 
 <script setup>
-import { reactive } from 'vue'
-import { tpl, addEvent } from '../../store'
+import { reactive, ref } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { state, tpl, addEvent, recipeById } from '../../store'
 const t = new Date(Date.now() + 7 * 86400000)
 const f = reactive({
   title: '', date: t.toISOString().slice(0, 10), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', membersOnly: false, allowPlusOne: true,
+})
+const r = ref(null)
+onLoad((q) => {
+  const x = q.recipe && recipeById(q.recipe)
+  if (!x) return
+  r.value = x
+  const nums = (s) => (s.match(/\d+/g) || []).map(Number)
+  f.title = x.id === 'walk' ? state.walk.title : x.title
+  f.desc = `${x.idea}\n\n流程：\n${x.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n开场一问：${x.icebreaker}`
+  f.capacity = Math.max(...nums(x.people), 8)
+  f.price = x.cost.includes('元') && !x.cost.startsWith('0') ? nums(x.cost)[0] || 0 : 0
+  if (x.id === 'walk') { f.place = '店门口集合'; f.time = '16:00' }
 })
 function save() {
   const ev = addEvent({ ...f, capacity: Number(f.capacity) || 1, price: Number(f.price) || 0 })

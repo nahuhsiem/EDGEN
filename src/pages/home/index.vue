@@ -56,6 +56,24 @@
       </scroll-view>
     </block>
 
+    <view class="sec"><text class="sec-t">我们的附近</text><text class="link" @click="go('/pages/nearby/index')">附近志</text></view>
+    <view class="card" @click="go('/pages/nearby/index')">
+      <view v-for="n in nearbyTop" :key="n.id" class="nb">
+        <text class="nb-k">{{ n.kind }}</text><text style="font-weight:600">{{ n.name }}</text><text class="muted"> · 步行 {{ n.dist }} 分钟</text>
+        <view class="muted clamp1">{{ n.note }}</view>
+      </view>
+      <view class="walk-line">{{ state.walk.title }} ›</view>
+    </view>
+
+    <block v-if="isOwner && idea">
+      <view class="sec"><text class="sec-t">这周办点什么？</text><text class="link" @click="go('/pages/recipes/index')">全部配方</text></view>
+      <view class="card idea" @click="go('/pages/recipes/detail?id=' + idea.id)">
+        <view class="h2" style="margin:0">{{ idea.title }}</view>
+        <view class="body" style="margin:6rpx 0">{{ idea.idea }}</view>
+        <view class="muted">{{ idea.people }} · {{ idea.time }} · {{ idea.cost }}<text v-if="ideaHelper"> · {{ ideaHelper }}</text></view>
+      </view>
+    </block>
+
     <view class="sec"><text class="sec-t">最新公告</text><text class="link" @click="go('/pages/feed/index')">全部公告</text></view>
     <view v-for="a in state.announcements.slice(0, 2)" :key="a.id" class="card">
       <view class="between"><text class="h2">{{ a.title }}</text><text v-if="a.pinned" class="tag warn">置顶</text></view>
@@ -75,7 +93,7 @@
 <script setup>
 import { computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
-import { state, tpl, isOwner, me, authorName } from '../../store'
+import { state, tpl, isOwner, me, authorName, recipes, whoOffers } from '../../store'
 import { imgSrc } from '../../store/img'
 
 const greeting = computed(() => {
@@ -91,6 +109,10 @@ const greeting = computed(() => {
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
+const nearbyTop = computed(() => [...state.nearby].sort((a, b) => a.dist - b.dist).slice(0, 3))
+// 每周轮换一个配方，优先「适合闲时」的
+const idea = computed(() => { const list = recipes().filter((r) => r.good.includes('适合闲时')); const w = Math.floor(Date.now() / (7 * 86400000)); return list[w % list.length] })
+const ideaHelper = computed(() => { const h = idea.value?.helpers?.[0]; const who = h && whoOffers(h)[0]; return who ? `可以请${who.name}帮忙${h}` : '' })
 const go = (url) => uni.navigateTo({ url })
 const tab = (url) => uni.switchTab({ url })
 const featured = computed(() => state.posts.filter((p) => p.featured && !p.hidden))
@@ -120,5 +142,9 @@ onShareAppMessage(() => ({
 .brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: Jost, sans-serif; }
 .bt-row { padding: 20rpx 0; border-bottom: 1px solid #f1ebe2; }
 .bt-row:last-child { border-bottom: 0; }
+.nb { padding: 10rpx 0; }
+.nb-k { font-size: 20rpx; color: #b8925a; border: 1px solid #b8925a; border-radius: 6rpx; padding: 0 8rpx; margin-right: 12rpx; }
+.clamp1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk-line { margin-top: 16rpx; font-size: 24rpx; color: #b8925a; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 </style>

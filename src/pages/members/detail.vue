@@ -37,6 +37,24 @@
     </view>
 
     <view class="card">
+      <view class="between"><text class="label">可以分享</text><text class="muted">办活动时可以请 TA 帮忙</text></view>
+      <view><text v-for="t in OFFERS" :key="t" :class="['tag', (m.offers || []).includes(t) && 'on']" @click="toggleOffer(t)">{{ t }}</text></view>
+    </view>
+
+    <view class="card">
+      <view class="between"><text class="label">熟面孔</text><text class="link" @click="go('/pages/members/intro?a=' + m.id)">牵线介绍 ›</text></view>
+      <view v-for="x in faces" :key="x.m.id" class="between" style="padding:8rpx 0" @click="open(x.m.id)">
+        <text>{{ x.m.name }}</text><text class="muted">一起到场 {{ x.n }} 次</text>
+      </view>
+      <view v-if="!faces.length" class="muted">还没和谁一起到场过。下次活动可以安排 TA 和老朋友坐一桌。</view>
+      <view v-for="i in intros" :key="i.id" class="intro">
+        <text>你介绍 TA 认识了 <text style="font-weight:600">{{ introOther(i, m.id)?.name }}</text></text>
+        <text class="muted">{{ i.at.slice(5) }} · {{ i.met ? '已经见过' : '还没见面' }}</text>
+        <view v-if="i.why" class="muted">“{{ i.why }}”</view>
+      </view>
+    </view>
+
+    <view class="card">
       <view class="label">推荐关系</view>
       <view>由 <text style="font-weight:600">{{ referrerLabel(m.referredBy) }}</text> 带来</view>
       <view v-if="referred.length" style="margin-top:12rpx">
@@ -67,6 +85,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
+import { OFFERS } from '../../store/extras'
+import { coAttended, introsOf, introOther } from '../../store'
 import { state, tpl, isOwner, memberById, referrerLabel, referredMembers, myReg, bookingsOf, bookingTypeById, BOOKING_STATUS as S } from '../../store'
 const id = ref(''), newTag = ref('')
 onLoad((q) => (id.value = q.id))
@@ -78,9 +98,14 @@ const attended = computed(() => state.events.filter((e) => myReg(e, m.value.id))
 const allTags = computed(() => [...new Set([...tpl.value.tags, ...state.members.flatMap((x) => x.tags)])])
 const toggle = (t) => { const i = m.value.tags.indexOf(t); i < 0 ? m.value.tags.push(t) : m.value.tags.splice(i, 1) }
 const addTag = () => { const t = newTag.value.trim(); if (t && !m.value.tags.includes(t)) m.value.tags.push(t); newTag.value = '' }
+const faces = computed(() => coAttended(m.value.id).slice(0, 5))
+const intros = computed(() => introsOf(m.value.id))
+const toggleOffer = (t) => { if (!m.value.offers) m.value.offers = []; const i = m.value.offers.indexOf(t); i < 0 ? m.value.offers.push(t) : m.value.offers.splice(i, 1) }
+const go = (url) => uni.navigateTo({ url })
 const open = (rid) => uni.navigateTo({ url: '/pages/members/detail?id=' + rid })
 </script>
 
 <style>
+.intro { border-top: 1px solid #f1ebe2; padding-top: 14rpx; margin-top: 14rpx; display: flex; flex-direction: column; }
 .name-in { margin: 0; padding: 0; height: 52rpx; }
 </style>

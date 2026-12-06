@@ -39,6 +39,7 @@
               <view>
                 <view>{{ name(b) }} · {{ b.party }} 人</view>
                 <view class="muted">{{ typeName(b) }}<text v-if="b.note"> · {{ b.note }}</text></view>
+                <view v-if="remember(b)" class="remember">记得：{{ remember(b) }}</view>
               </view>
             </view>
             <text :class="['tag', S[b.status].cls]">{{ S[b.status].label }}</text>
@@ -100,6 +101,13 @@ const dayGroups = computed(() => {
 })
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const mine = computed(() => (me.value ? bookingsOf(me.value.id) : []))
+// 「我们记得」：到店前给主理人一句提醒——偏好、第几次来、和谁一起来过
+const remember = (b) => {
+  const m = memberById(b.memberId); if (!m) return ''
+  const pref = Object.values(m.extra || {}).find(Boolean) || m.notes
+  const nth = m.visits ? `第 ${m.visits + 1} 次来` : '第一次来，多照顾一下'
+  return [pref, nth].filter(Boolean).join(' · ')
+}
 const name = (b) => memberById(b.memberId)?.name || '已移除'
 const typeName = (b) => bookingTypeById(b.typeId)?.name || '已删除的项目'
 const go = (url) => uni.navigateTo({ url })
@@ -108,6 +116,7 @@ const cancelMine = (b) => uni.showModal({ title: '取消这个预约？', cancel
 </script>
 
 <style>
+.remember { font-size: 22rpx; color: #b8925a; margin-top: 4rpx; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
 .date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 16rpx; background: #faf7f2; }
 .date.on { background: #2b2620; color: #faf7f2; }

@@ -1,5 +1,6 @@
 <template>
   <view class="wrap">
+    <view v-if="isOwner" class="between recipe-bar" @click="go('/pages/recipes/index')"><text>没想好办什么？看看活动配方</text><text class="link">配方 ›</text></view>
     <view v-for="e in list" :key="e.id" class="card ev" :style="past(e) ? 'opacity:.55' : ''" @click="go('/pages/events/detail?id=' + e.id)">
       <view class="ev-date en"><text class="ev-d">{{ e.date.slice(8) }}</text><text class="ev-m">{{ Number(e.date.slice(5, 7)) }}月</text></view>
       <view style="flex:1;min-width:0">
@@ -30,6 +31,7 @@ const go = (url) => uni.navigateTo({ url })
 </script>
 
 <style>
+.recipe-bar { padding: 24rpx 0; font-size: 26rpx; color: #6b6158; }
 .ev { display: flex; gap: 28rpx; align-items: flex-start; }
 .ev-date { width: 100rpx; flex-shrink: 0; display: flex; flex-direction: column; }
 .ev-d { font-size: 72rpx; font-weight: 200; line-height: 1; letter-spacing: -2rpx; }

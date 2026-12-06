@@ -2,8 +2,9 @@
 // 以后换成微信云开发或自建后端时，只需替换这里的读写函数。
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
+import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 
-const KEY = 'edgen-v3'
+const KEY = 'edgen-v4'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -71,6 +72,7 @@ function seed(type) {
     visits: 18 - i,
     spend: Math.max(0, 6000 - i * 480),
     extra: {},
+    offers: i % 2 === 0 ? [OFFERS[(i / 2) % OFFERS.length], ...(i === 0 ? [OFFERS[2]] : [])] : [],
   }))
   members[0].extra[tpl.fields[0].key] = '偏好安静、小而精的内容'
   const channels = [
@@ -86,6 +88,8 @@ function seed(type) {
   }))
   events.push({ id: 'e0', title: '十一月社群小聚', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '上个月的小聚，谢谢每一位来的人。', ...daysFromNow(-9, '19:00'), allowPlusOne: true,
     registrations: ['m1', 'm2', 'm3', 'm5', 'm7'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
+  events.push({ id: 'e00', title: '十月附近散步', place: '店门口集合', capacity: 12, membersOnly: false, price: 0, desc: '主理人带大家走了一圈附近。', ...daysFromNow(-30, '16:00'), allowPlusOne: false,
+    registrations: ['m1', 'm3', 'm4', 'm7', 'm9'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
   // 第一个活动预置一些报名，第二个活动接近满员
   ;['m1', 'm2', 'm3', 'm4', 'm6'].forEach((m, i) =>
     events[0].registrations.push({ memberId: m, plusOne: i % 2 === 0, status: 'confirmed', code: code6(), checkedIn: false })
@@ -125,6 +129,10 @@ function seed(type) {
       { id: 'a2', title: '营业时间调整', body: `近期营业时间：${tpl.space.hours}。`, pinned: false, at: daysFromNow(-6).date },
     ],
     yueTab: 'booking',
+    nearby: NEARBY[type].list.map((n, i) => ({ id: `n${i + 1}`, by: 'owner', ...n })),
+    walk: { ...NEARBY[type].walk, stops: [...NEARBY[type].walk.stops] },
+    intros: [{ id: 'i1', a: 'm3', b: 'm7', why: '上次散步一直走在最后，一个爱做饭一个爱画画，聊得停不下来。', at: daysFromNow(-5).date, met: true }],
+    mutual: MUTUAL.map((u) => ({ ...u, at: daysFromNow(u.at).date })),
     ...seedGroup(type, tpl, events),
   }
 }
@@ -267,7 +275,7 @@ export function joinWithInvite({ name, phone, inviteCode }) {
   const id = uid('m')
   const m = {
     id, name, phone, wechat: '', tier: tpl.value.tiers[0], tags: [], notes: '',
-    joinedAt: daysFromNow(0).date, referredBy: inviteCode || '', inviteCode: id, visits: 0, spend: 0, extra: {},
+    joinedAt: daysFromNow(0).date, referredBy: inviteCode || '', inviteCode: id, visits: 0, spend: 0, extra: {}, offers: [],
   }
   state.members.push(m)
   state.role = 'member'
@@ -360,4 +368,52 @@ export function addBookingType(data) {
   const bt = { id: uid('b'), enabled: true, ...data }
   state.bookingTypes.push(bt)
   return bt
+}
+
+// ---------- 附近 ----------
+export function addNearby({ kind, name, dist, note }) {
+  const by = myId(); if (!by || !name.trim()) return null
+  const n = { id: uid('n'), by, kind, name: name.trim(), dist: Number(dist) || 0, note: note.trim() }
+  state.nearby.push(n)
+  return n
+}
+export function removeNearby(id) { const i = state.nearby.findIndex((n) => n.id === id); if (i >= 0) state.nearby.splice(i, 1) }
+
+// ---------- 活动配方 ----------
+export const recipes = () => RECIPES[state.type]
+export const recipeById = (id) => RECIPES[state.type].find((r) => r.id === id)
+// 社群里会这项技能的人
+export const whoOffers = (skill) => state.members.filter((m) => (m.offers || []).includes(skill))
+
+// ---------- 熟面孔与牵线 ----------
+// 一起到场过的次数：同一场活动都签到，或同一天同一时段都到店
+export function coAttended(memberId) {
+  const count = {}
+  for (const e of state.events) {
+    const here = e.registrations.filter((r) => r.checkedIn).map((r) => r.memberId)
+    if (!here.includes(memberId)) continue
+    here.forEach((x) => { if (x !== memberId) count[x] = (count[x] || 0) + 1 })
+  }
+  const mine = state.bookings.filter((b) => b.memberId === memberId && b.status === 'arrived')
+  for (const b of mine) {
+    state.bookings.filter((o) => o.memberId !== memberId && o.status === 'arrived' && o.date === b.date && o.time === b.time)
+      .forEach((o) => { count[o.memberId] = (count[o.memberId] || 0) + 1 })
+  }
+  return Object.entries(count).map(([id, n]) => ({ m: memberById(id), n })).filter((x) => x.m).sort((a, b) => b.n - a.n)
+}
+export function introduce(a, b, why) {
+  if (!a || !b || a === b) return null
+  const i = { id: uid('i'), a, b, why: (why || '').trim(), at: ymd(new Date()), met: false }
+  state.intros.unshift(i)
+  return i
+}
+export const introsOf = (memberId) => state.intros.filter((i) => i.a === memberId || i.b === memberId)
+export const introOther = (i, memberId) => memberById(i.a === memberId ? i.b : i.a)
+
+// ---------- 主理人互助板 ----------
+export function addMutual({ kind, text }) {
+  if (!text.trim()) return null
+  const u = { id: uid('u'), from: state.type, kind, text: text.trim(), at: ymd(new Date()), mine: true }
+  state.mutual.unshift(u)
+  return u
 }
