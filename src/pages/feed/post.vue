@@ -16,7 +16,7 @@
 <script setup>
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { postAnnouncement, postTopic } from '../../store'
+import { postAnnouncement } from '../../store'
 const kind = ref('announce'), title = ref(''), body = ref(''), pinned = ref(false)
 onLoad((q) => {
   kind.value = q.kind || 'announce'
@@ -24,7 +24,6 @@ onLoad((q) => {
 })
 function submit() {
   if (kind.value === 'announce') postAnnouncement({ title: title.value, body: body.value, pinned: pinned.value })
-  else postTopic({ title: title.value, body: body.value })
   uni.showToast({ title: '已发布' })
   setTimeout(() => uni.navigateBack(), 500)
 }

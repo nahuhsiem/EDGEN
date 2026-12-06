@@ -73,7 +73,7 @@ const go = (url) => uni.navigateTo({ url })
 function submit() {
   const r = book({ typeId: bt.value.id, date: date.value, time: time.value, party: party.value, memberId: me.value.id, note: note.value })
   uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
-  if (r.ok) setTimeout(() => uni.switchTab({ url: '/pages/booking/index' }), 700)
+  if (r.ok) setTimeout(() => (state.yueTab = 'booking', uni.switchTab({ url: '/pages/yue/index' })), 700)
 }
 </script>
 

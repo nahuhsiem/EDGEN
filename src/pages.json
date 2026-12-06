@@ -15,7 +15,7 @@
     {
       "path": "pages/feed/index",
       "style": {
-        "navigationBarTitleText": "公告与话题"
+        "navigationBarTitleText": "公告"
       }
     },
     {
@@ -40,12 +40,6 @@
       "path": "pages/feed/post",
       "style": {
         "navigationBarTitleText": "发布"
-      }
-    },
-    {
-      "path": "pages/feed/topic",
-      "style": {
-        "navigationBarTitleText": "话题"
       }
     },
     {
@@ -104,6 +98,36 @@
         "navigationBarTextStyle": "white",
         "backgroundColor": "#1f1b17"
       }
+    },
+    {
+      "path": "pages/yue/index",
+      "style": {
+        "navigationBarTitleText": "邀约"
+      }
+    },
+    {
+      "path": "pages/group/index",
+      "style": {
+        "navigationBarTitleText": "小组"
+      }
+    },
+    {
+      "path": "pages/group/post",
+      "style": {
+        "navigationBarTitleText": "帖子"
+      }
+    },
+    {
+      "path": "pages/group/new",
+      "style": {
+        "navigationBarTitleText": "发帖"
+      }
+    },
+    {
+      "path": "pages/group/topic",
+      "style": {
+        "navigationBarTitleText": "开话题"
+      }
     }
   ],
   "tabBar": {
@@ -117,12 +141,12 @@
         "text": "主页"
       },
       {
-        "pagePath": "pages/booking/index",
-        "text": "预约"
+        "pagePath": "pages/group/index",
+        "text": "小组"
       },
       {
-        "pagePath": "pages/events/index",
-        "text": "活动"
+        "pagePath": "pages/yue/index",
+        "text": "邀约"
       },
       {
         "pagePath": "pages/members/index",

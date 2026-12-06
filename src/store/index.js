@@ -3,7 +3,7 @@
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 
-const KEY = 'edgen-v2'
+const KEY = 'edgen-v3'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -25,6 +25,33 @@ export function nextOpenDate(openDays, n) {
   return ymd(t)
 }
 export const ymd = (t) => `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`
+
+function seedGroup(type, tpl, events) {
+  const past = events.find((e) => e.id === 'e0')
+  const topics = [
+    { id: 't1', kind: 'weekly', title: tpl.weeklyQ, desc: '主理人的本周一问，随手答就好。', at: daysFromNow(-1).date },
+    { id: 't2', kind: 'event', eventId: 'e0', title: `「${past.title}」现场`, desc: '活动结束后自动开的照片墙。', at: past.date },
+    ...tpl.sampleTopics.map((t, i) => ({ id: `t${i + 3}`, kind: 'theme', title: t, desc: '', at: daysFromNow(-6 - i).date })),
+  ]
+  const authors = ['m1', 'm3', 'm2', 'm5', 'owner', 'm7', 'm4', 'm6']
+  const ratios = [1.25, 1, 1.4, 1.1, 1.3, 0.9, 1.2, 1.35]
+  const posts = authors.map((a, i) => ({
+    id: `p${i + 1}`,
+    topicId: topics[i % topics.length].id,
+    authorId: a,
+    text: a === 'owner' ? '谢谢大家这个月的陪伴。下周有新东西到，先在这里说一声。' : tpl.samplePosts[i % tpl.samplePosts.length],
+    images: [{ seed: `${type}-${i}`, ratio: ratios[i] }, ...(i % 3 === 0 ? [{ seed: `${type}-${i}b`, ratio: ratios[i] }] : [])],
+    likes: ['m1', 'm2', 'm3', 'm4', 'm6', 'm8', 'owner'].slice(0, (i * 3) % 7 + 1),
+    comments: i % 2 === 0 ? [
+      { id: `c${i}a`, authorId: 'm2', text: '好喜欢这张！', at: daysFromNow(-1).date },
+      { id: `c${i}b`, authorId: 'owner', text: '谢谢你来～下次给你留位置。', replyTo: 'm2', at: daysFromNow(0).date },
+    ] : [],
+    featured: i === 0 || i === 5,
+    hidden: false,
+    at: daysFromNow(-i).date,
+  }))
+  return { topics, posts }
+}
 
 const NAMES = ['林晓雯', '陈一舟', '周可', '王思远', '徐静', '应家豪', '俞佳', '胡晨', '邵雨桐', '史蔚然', '张默', '孙乐怡']
 
@@ -57,6 +84,8 @@ function seed(type) {
     allowPlusOne: true,
     registrations: [],
   }))
+  events.push({ id: 'e0', title: '十一月社群小聚', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '上个月的小聚，谢谢每一位来的人。', ...daysFromNow(-9, '19:00'), allowPlusOne: true,
+    registrations: ['m1', 'm2', 'm3', 'm5', 'm7'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
   // 第一个活动预置一些报名，第二个活动接近满员
   ;['m1', 'm2', 'm3', 'm4', 'm6'].forEach((m, i) =>
     events[0].registrations.push({ memberId: m, plusOne: i % 2 === 0, status: 'confirmed', code: code6(), checkedIn: false })
@@ -95,14 +124,8 @@ function seed(type) {
       { id: 'a1', title: '本月安排', body: `欢迎来到${tpl.space.name}的社群。之后的${tpl.eventWord}、上新和临时变动都会在这里发，不用再翻群聊。`, pinned: true, at: daysFromNow(-2).date },
       { id: 'a2', title: '营业时间调整', body: `近期营业时间：${tpl.space.hours}。`, pinned: false, at: daysFromNow(-6).date },
     ],
-    topics: tpl.sampleTopics.map((t, i) => ({
-      id: `t${i + 1}`,
-      title: t,
-      body: '大家可以在这里留言，主理人会定期回复。',
-      author: '主理人',
-      at: daysFromNow(-3 - i).date,
-      replies: i === 0 ? [{ author: '林晓雯', body: '很喜欢上次的安排！', at: daysFromNow(-1).date }] : [],
-    })),
+    yueTab: 'booking',
+    ...seedGroup(type, tpl, events),
   }
 }
 
@@ -194,13 +217,44 @@ export function addEvent(data) {
 export function postAnnouncement({ title, body, pinned }) {
   state.announcements.unshift({ id: uid('a'), title, body, pinned: !!pinned, at: daysFromNow(0).date })
 }
-export function postTopic({ title, body }) {
-  state.topics.unshift({ id: uid('t'), title, body, author: '主理人', at: daysFromNow(0).date, replies: [] })
+// ---------- 小组：话题 + 图文帖 + 评论 ----------
+export const myId = () => (state.role === 'owner' ? 'owner' : state.role === 'member' ? state.meId : null)
+export const authorName = (id) => (id === 'owner' ? '主理人' : memberById(id)?.name || '已离开的成员')
+export const postById = (id) => state.posts.find((p) => p.id === id)
+export const topicById = (id) => state.topics.find((t) => t.id === id)
+
+export function createTopic({ title, desc, kind = 'theme' }) {
+  if (kind === 'weekly') state.topics.forEach((t) => { if (t.kind === 'weekly') t.kind = 'theme' }) // 每周一问只保留最新一个
+  const t = { id: uid('t'), kind, title, desc: desc || '', at: ymd(new Date()) }
+  state.topics.unshift(t)
+  return t
 }
-export function reply(topic, body) {
-  const author = state.role === 'owner' ? '主理人' : me.value?.name || '访客'
-  topic.replies.push({ author, body, at: daysFromNow(0).date })
+// 活动结束后自动开一个「现场」照片墙
+export function ensureEventWalls() {
+  const today = ymd(new Date())
+  for (const e of state.events) {
+    if (e.date < today && !state.topics.some((t) => t.eventId === e.id)) {
+      state.topics.splice(1, 0, { id: uid('t'), kind: 'event', eventId: e.id, title: `「${e.title}」现场`, desc: '活动结束后自动开的照片墙。', at: today })
+    }
+  }
 }
+export function createPost({ topicId, text, images }) {
+  const id = myId()
+  if (!id) return null
+  const p = { id: uid('p'), topicId, authorId: id, text, images, likes: [], comments: [], featured: false, hidden: false, at: ymd(new Date()) }
+  state.posts.unshift(p)
+  return p
+}
+export function toggleLike(p) {
+  const id = myId(); if (!id) return
+  const i = p.likes.indexOf(id)
+  i < 0 ? p.likes.push(id) : p.likes.splice(i, 1)
+}
+export function addComment(p, text, replyTo) {
+  const id = myId(); if (!id || !text.trim()) return
+  p.comments.push({ id: uid('c'), authorId: id, text: text.trim(), replyTo: replyTo || '', at: ymd(new Date()) })
+}
+export const visiblePosts = () => state.posts.filter((p) => !p.hidden || state.role === 'owner')
 
 // ---------- 邀请与加入 ----------
 export function addChannel(label) {

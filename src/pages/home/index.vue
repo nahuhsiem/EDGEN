@@ -18,7 +18,7 @@
       <view class="row stats">
         <view class="stat"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
         <view class="stat"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
-        <view class="stat"><view class="stat-n">{{ state.topics.length }}</view><view class="muted">话题</view></view>
+        <view class="stat" @click="tab('/pages/group/index')"><view class="stat-n">{{ state.posts.length }}</view><view class="muted">小组帖子</view></view>
       </view>
     </view>
 
@@ -33,7 +33,7 @@
       <button v-if="isOwner" class="btn" style="flex:1" @click="go('/pages/feed/post?kind=announce')">发公告</button>
     </view>
 
-    <view class="sec"><text class="sec-t">预约</text><text class="link" @click="tab('/pages/booking/index')">{{ isOwner ? '管理预约' : '我的预约' }}</text></view>
+    <view class="sec"><text class="sec-t">预约</text><text class="link" @click="yue('booking')">{{ isOwner ? '管理预约' : '我的预约' }}</text></view>
     <view class="card">
       <view v-for="bt in openTypes" :key="bt.id" class="between bt-row" @click="go('/pages/booking/new?type=' + bt.id)">
         <view>
@@ -45,14 +45,25 @@
       <view v-if="!openTypes.length" class="muted">暂未开放预约</view>
     </view>
 
-    <view class="sec"><text class="sec-t">最新公告</text><text class="link" @click="go('/pages/feed/index')">公告与话题</text></view>
+    <block v-if="featured.length && state.role !== 'guest'">
+      <view class="sec"><text class="sec-t">小组精选</text><text class="link" @click="tab('/pages/group/index')">去小组</text></view>
+      <scroll-view scroll-x class="feat">
+        <view v-for="p in featured" :key="p.id" class="feat-i" @click="go('/pages/group/post?id=' + p.id)">
+          <image class="feat-img" :src="imgSrc(p.images[0])" mode="aspectFill" />
+          <view class="feat-t">{{ p.text }}</view>
+          <view class="muted">{{ authorName(p.authorId) }}</view>
+        </view>
+      </scroll-view>
+    </block>
+
+    <view class="sec"><text class="sec-t">最新公告</text><text class="link" @click="go('/pages/feed/index')">全部公告</text></view>
     <view v-for="a in state.announcements.slice(0, 2)" :key="a.id" class="card">
       <view class="between"><text class="h2">{{ a.title }}</text><text v-if="a.pinned" class="tag warn">置顶</text></view>
       <view class="body clamp">{{ a.body }}</view>
       <view class="muted" style="margin-top:10rpx">{{ a.at }}</view>
     </view>
 
-    <view class="sec"><text class="sec-t">即将举办的{{ tpl.eventWord }}</text><text class="link" @click="tab('/pages/events/index')">全部</text></view>
+    <view class="sec"><text class="sec-t">即将举办的{{ tpl.eventWord }}</text><text class="link" @click="yue('events')">全部</text></view>
     <view v-for="e in upcoming" :key="e.id" class="card" @click="go('/pages/events/detail?id=' + e.id)">
       <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.membersOnly" class="tag">仅社群成员</text></view>
       <view class="muted">{{ e.date }} {{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
@@ -64,7 +75,8 @@
 <script setup>
 import { computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
-import { state, tpl, isOwner, me } from '../../store'
+import { state, tpl, isOwner, me, authorName } from '../../store'
+import { imgSrc } from '../../store/img'
 
 const greeting = computed(() => {
   const h = new Date().getHours()
@@ -78,9 +90,11 @@ const greeting = computed(() => {
 })
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
-const upcoming = computed(() => [...state.events].sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3))
+const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
 const go = (url) => uni.navigateTo({ url })
 const tab = (url) => uni.switchTab({ url })
+const featured = computed(() => state.posts.filter((p) => p.featured && !p.hidden))
+const yue = (t) => { state.yueTab = t; uni.switchTab({ url: '/pages/yue/index' }) }
 
 // 微信里转发主页时，自动带上转发人的邀请码
 onShareAppMessage(() => ({
@@ -98,6 +112,10 @@ onShareAppMessage(() => ({
 .map-link { position: absolute; right: 40rpx; top: 118rpx; font-size: 22rpx; color: #e9c98e; border-bottom: 1px solid rgba(233,201,142,.5); line-height: 1.4; }
 .cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
 .stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
+.feat { white-space: nowrap; }
+.feat-i { display: inline-block; width: 280rpx; margin-right: 24rpx; vertical-align: top; white-space: normal; }
+.feat-img { width: 280rpx; height: 340rpx; border-radius: 12rpx; background: #f1ebe2; }
+.feat-t { font-size: 24rpx; line-height: 1.5; margin: 10rpx 0 4rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .greet { font-size: 30rpx; margin-bottom: 16rpx; color: #2b2620; }
 .brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: Jost, sans-serif; }
 .bt-row { padding: 20rpx 0; border-bottom: 1px solid #f1ebe2; }

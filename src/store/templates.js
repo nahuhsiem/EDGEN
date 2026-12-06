@@ -23,6 +23,8 @@ export const TEMPLATES = {
       { title: '「潮汐线」群展开幕', place: '一层展厅', capacity: 40, membersOnly: false, price: 0, desc: '开幕茶会，艺术家在场。' },
       { title: '社群成员私享导览', place: '二层', capacity: 12, membersOnly: true, price: 0, desc: '策展人带看，限社群成员。' },
     ],
+    weeklyQ: '这周你看了什么展？',
+    samplePosts: ['开幕那天的光真好，二楼那幅蓝色的看了很久。', '第一次带朋友来，她说想把整面墙搬回家。', '导览听到的创作故事，比作品本身还动人。', '下雨天的展厅特别安静。'],
     sampleTopics: ['「潮汐线」展讨论区', '想看的下一个展'],
   },
   cafe: {
@@ -47,6 +49,8 @@ export const TEMPLATES = {
       { title: '周六埃塞新豆杯测', place: '吧台', capacity: 8, membersOnly: false, price: 39, desc: '三支新豆，杯测后可购豆。' },
       { title: '熟客闭店夜聊', place: '店内', capacity: 10, membersOnly: true, price: 0, desc: '仅社群成员，闭店后小聚。' },
     ],
+    weeklyQ: '这周喝到最好的一杯是？',
+    samplePosts: ['今天的埃塞有莓果味，窗边位置刚好晒太阳。', '燕麦拿铁和一本书，周日下午就这样过了。', '杯测会第一次分得清酸和苦！', '老板记得我不要糖，开心。'],
     sampleTopics: ['新豆试喝反馈', '想喝什么季节特调'],
   },
   restaurant: {
@@ -71,6 +75,8 @@ export const TEMPLATES = {
       { title: '冬至主厨晚宴', place: '长桌', capacity: 16, membersOnly: false, price: 388, desc: '七道时令菜，可加配酒。' },
       { title: '新菜试吃会', place: '包间', capacity: 8, membersOnly: true, price: 0, desc: '仅社群成员，试吃并给反馈。' },
     ],
+    weeklyQ: '最近最想念的一道菜？',
+    samplePosts: ['冬笋上桌那一刻全桌都安静了。', '带爸妈来过结婚纪念日，老板送了一碗汤圆。', '黄鱼面是我心里宁波的味道。', '新菜试吃会，那道雪菜好想再吃一次。'],
     sampleTopics: ['冬季菜单反馈', '想吃的时令菜'],
   },
   bookstore: {
@@ -95,6 +101,8 @@ export const TEMPLATES = {
       { title: '十二月共读：《海边的房间》', place: '二楼阅读区', capacity: 15, membersOnly: false, price: 0, desc: '读到哪里都可以来聊。' },
       { title: '作者小范围见面', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '仅社群成员，现场签售。' },
     ],
+    weeklyQ: '这周你在读什么？',
+    samplePosts: ['在二楼窗边读完了半本，舍不得走。', '共读会上认识了同样喜欢诗的人。', '店主推荐的这本，刚好是我需要的。', '雨天的书店是全城最好的地方。'],
     sampleTopics: ['本月共读讨论', '新书推荐墙'],
   },
   boutique: {
@@ -119,6 +127,8 @@ export const TEMPLATES = {
       { title: '春夏新品预览', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '社群成员优先试穿、预订。' },
       { title: '设计师来店分享', place: '店内', capacity: 30, membersOnly: false, price: 0, desc: '设计师讲新系列。' },
     ],
+    weeklyQ: '今天穿了什么？',
+    samplePosts: ['试穿了新到的外套，颜色比照片好看太多。', '私人试穿那天店员已经把尺码备好了。', '这条裙子配上周买的鞋，刚好。', '设计师分享会听到了面料的故事。'],
     sampleTopics: ['到货许愿', '穿搭分享'],
   },
   bar: {
@@ -143,6 +153,8 @@ export const TEMPLATES = {
       { title: '艾雷岛威士忌品鉴夜', place: '吧台', capacity: 12, membersOnly: false, price: 168, desc: '四款品鉴，含小食。' },
       { title: '存酒会员小聚', place: '里间', capacity: 10, membersOnly: true, price: 0, desc: '仅社群成员，调酒师新品试饮。' },
     ],
+    weeklyQ: '最近喝到的一杯好酒？',
+    samplePosts: ['艾雷岛那支烟熏味，配今晚的雨。', '调酒师按我的口味调了一杯没有名字的酒。', '和老朋友坐吧台，一聊就到一点。', '存的那瓶终于喝完了，下次再存。'],
     sampleTopics: ['新酒单反馈', '想喝的主题夜'],
   },
 }
