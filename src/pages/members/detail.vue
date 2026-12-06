@@ -1,0 +1,76 @@
+<template>
+  <view v-if="m && isOwner" class="wrap">
+    <view class="card row">
+      <view class="avatar" style="width:96rpx;height:96rpx;font-size:36rpx">{{ m.name.slice(0, 1) }}</view>
+      <view style="flex:1">
+        <input class="h2 name-in" v-model="m.name" />
+        <view class="muted">{{ m.phone }} · 微信 {{ m.wechat || '未填' }}</view>
+        <view class="muted">{{ m.joinedAt }} 加入 · {{ referrerLabel(m.referredBy) }}</view>
+      </view>
+    </view>
+
+    <view class="card row">
+      <view class="stat"><view class="stat-n">{{ m.visits }}</view><view class="muted">到访</view></view>
+      <view class="stat"><view class="stat-n">{{ attended.length }}</view><view class="muted">参加活动</view></view>
+      <view class="stat"><view class="stat-n">{{ referred.length }}</view><view class="muted">带来新成员</view></view>
+      <view class="stat"><view class="stat-n">¥{{ m.spend }}</view><view class="muted">消费</view></view>
+    </view>
+
+    <view class="card">
+      <view class="between"><text class="label">等级</text><text class="muted">仅主理人可见</text></view>
+      <view><text v-for="t in tpl.tiers" :key="t" :class="['tag', m.tier === t && 'on']" @click="m.tier = t">{{ t }}</text></view>
+      <view class="label">标签</view>
+      <view>
+        <text v-for="t in allTags" :key="t" :class="['tag', m.tags.includes(t) && 'on']" @click="toggle(t)">#{{ t }}</text>
+      </view>
+      <view class="row"><input class="input" style="flex:1;margin:0" v-model="newTag" placeholder="新标签" /><button class="btn small" style="margin-left:16rpx" @click="addTag">添加</button></view>
+    </view>
+
+    <view class="card">
+      <view class="label">{{ tpl.label }}专属信息（选填）</view>
+      <view v-for="f in tpl.fields" :key="f.key">
+        <view class="label">{{ f.label }}</view>
+        <input class="input" :value="m.extra[f.key] || ''" @input="m.extra[f.key] = $event.detail.value" placeholder="未填" />
+      </view>
+      <view class="label">备注</view>
+      <textarea class="textarea" style="height:160rpx" v-model="m.notes" placeholder="只有主理人看得到" />
+    </view>
+
+    <view class="card">
+      <view class="label">推荐关系</view>
+      <view>由 <text style="font-weight:600">{{ referrerLabel(m.referredBy) }}</text> 带来</view>
+      <view v-if="referred.length" style="margin-top:12rpx">
+        <view class="muted">TA 邀请了：</view>
+        <text v-for="r in referred" :key="r.id" class="tag" @click="open(r.id)">{{ r.name }}</text>
+      </view>
+    </view>
+
+    <view class="card">
+      <view class="label">活动记录</view>
+      <view v-for="e in attended" :key="e.id" class="between" style="padding:8rpx 0">
+        <text>{{ e.title }}</text><text class="muted">{{ e.date }} · {{ myReg(e, m.id).checkedIn ? '已到场' : myReg(e, m.id).status === 'waitlist' ? '候补' : '已报名' }}</text>
+      </view>
+      <view v-if="!attended.length" class="muted">暂无</view>
+    </view>
+  </view>
+  <view v-else class="wrap"><view class="banner">成员档案只有主理人能查看。</view></view>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { state, tpl, isOwner, memberById, referrerLabel, referredMembers, myReg } from '../../store'
+const id = ref(''), newTag = ref('')
+onLoad((q) => (id.value = q.id))
+const m = computed(() => memberById(id.value))
+const referred = computed(() => referredMembers(m.value))
+const attended = computed(() => state.events.filter((e) => myReg(e, m.value.id)))
+const allTags = computed(() => [...new Set([...tpl.value.tags, ...state.members.flatMap((x) => x.tags)])])
+const toggle = (t) => { const i = m.value.tags.indexOf(t); i < 0 ? m.value.tags.push(t) : m.value.tags.splice(i, 1) }
+const addTag = () => { const t = newTag.value.trim(); if (t && !m.value.tags.includes(t)) m.value.tags.push(t); newTag.value = '' }
+const open = (rid) => uni.navigateTo({ url: '/pages/members/detail?id=' + rid })
+</script>
+
+<style>
+.name-in { margin: 0; padding: 0; height: 52rpx; }
+</style>

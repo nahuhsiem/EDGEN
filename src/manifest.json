@@ -1,0 +1,20 @@
+{
+  "name": "邻里社群",
+  "appid": "",
+  "description": "独立空间的私域社群工具（宁波试点）",
+  "versionName": "0.1.0",
+  "versionCode": "1",
+  "transformPx": false,
+  "mp-weixin": {
+    "appid": "",
+    "setting": { "urlCheck": false, "es6": true, "minified": true },
+    "usingComponents": true
+  },
+  "h5": {
+    "title": "邻里社群 · 宁波",
+    "router": { "mode": "hash", "base": "./" },
+    "publicPath": "./"
+  },
+  "vueVersion": "3",
+  "locale": "zh-Hans"
+}

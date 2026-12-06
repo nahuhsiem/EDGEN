@@ -1,0 +1,36 @@
+{
+  "pages": [
+    { "path": "pages/home/index", "style": { "navigationBarTitleText": "空间主页" } },
+    { "path": "pages/feed/index", "style": { "navigationBarTitleText": "公告与话题" } },
+    { "path": "pages/events/index", "style": { "navigationBarTitleText": "活动" } },
+    { "path": "pages/members/index", "style": { "navigationBarTitleText": "社群成员" } },
+    { "path": "pages/me/index", "style": { "navigationBarTitleText": "我的" } },
+    { "path": "pages/feed/post", "style": { "navigationBarTitleText": "发布" } },
+    { "path": "pages/feed/topic", "style": { "navigationBarTitleText": "话题" } },
+    { "path": "pages/events/detail", "style": { "navigationBarTitleText": "活动详情" } },
+    { "path": "pages/events/edit", "style": { "navigationBarTitleText": "新建活动" } },
+    { "path": "pages/events/checkin", "style": { "navigationBarTitleText": "签到" } },
+    { "path": "pages/members/detail", "style": { "navigationBarTitleText": "成员档案" } },
+    { "path": "pages/invite/index", "style": { "navigationBarTitleText": "邀请与推荐" } },
+    { "path": "pages/invite/join", "style": { "navigationBarTitleText": "加入社群" } }
+  ],
+  "tabBar": {
+    "color": "#8a8580",
+    "selectedColor": "#1f1d1a",
+    "backgroundColor": "#ffffff",
+    "borderStyle": "white",
+    "list": [
+      { "pagePath": "pages/home/index", "text": "主页" },
+      { "pagePath": "pages/feed/index", "text": "动态" },
+      { "pagePath": "pages/events/index", "text": "活动" },
+      { "pagePath": "pages/members/index", "text": "成员" },
+      { "pagePath": "pages/me/index", "text": "我的" }
+    ]
+  },
+  "globalStyle": {
+    "navigationBarTextStyle": "black",
+    "navigationBarTitleText": "邻里社群",
+    "navigationBarBackgroundColor": "#faf8f5",
+    "backgroundColor": "#faf8f5"
+  }
+}
