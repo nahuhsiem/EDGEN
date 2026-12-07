@@ -5,7 +5,7 @@
 
     <view class="walk">
       <view class="en walk-k">A WALK NEARBY</view>
-      <view class="walk-t serif">{{ state.walk.title }}</view>
+      <view class="walk-t disp">{{ state.walk.title }}</view>
       <view class="stops">
         <view v-for="(s, i) in state.walk.stops" :key="i" class="stop"><text class="en stop-n">{{ i + 1 }}</text><text>{{ s }}</text></view>
       </view>

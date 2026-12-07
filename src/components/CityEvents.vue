@@ -1,0 +1,76 @@
+<template>
+  <view class="wrap">
+    <view class="ce-head">
+      <view class="en ce-k">near you · {{ RADIUS_KM }}km · 宁波</view>
+      <view class="h1" style="margin-top:8rpx">附近有 {{ nearCount }} 场好玩的</view>
+      <view class="muted">从{{ ME_POS.name }}出发 {{ RADIUS_KM }} 公里内。<text class="link" @click="toMap">在地图上看 ›</text></view>
+    </view>
+
+    <view v-if="mine.length" class="mine-box" @click="open(mine[0].id)">
+      <view class="en mine-k">{{ isOwner ? '你的跨界联动' : '你常去的空间，最近在和谁联动' }}</view>
+      <view class="mine-t disp">{{ short(state.type) }} × {{ short(partner(mine[0])) }}</view>
+      <view class="mine-s">{{ mine[0].title }} · {{ mine[0].date.slice(5) }}</view>
+      <view v-if="mine.length > 1" class="mine-more">还有 {{ mine.length - 1 }} 场 ›</view>
+    </view>
+
+    <scroll-view scroll-x class="chips-x">
+      <text v-for="f in filters" :key="f" :class="['tag', filter === f && 'on']" @click="filter = f">{{ f }}</text>
+    </scroll-view>
+
+    <view v-for="x in list" :key="x.id" :class="['card', 'ce', !x.near && 'far']" @click="open(x.id)">
+      <view class="ce-date"><text class="ce-d en">{{ x.date.slice(8) }}</text><text class="muted">{{ wk(x.date) }}</text></view>
+      <view style="flex:1;min-width:0">
+        <view v-if="x.kind === 'collab'" class="en x-k">collab · {{ x.hosts.map(short).join(' × ') }}</view>
+        <view v-else class="en x-k">{{ short(x.hosts[0]) }}</view>
+        <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
+        <view class="muted">{{ x.time }} · {{ x.placeName }} · {{ x.km }} km<text v-if="!x.near"> · 10km 外</text></view>
+        <view class="row" style="margin-top:8rpx;gap:12rpx">
+          <text v-if="joined(x)" class="tag ok">已报名</text>
+          <text v-if="x.kind === 'collab' && x.hosts.includes(state.type)" class="tag moon">你常去的</text>
+          <text class="muted">{{ x.going }} 人想去 · {{ x.price ? '¥' + x.price : '免费' }}</text>
+        </view>
+      </view>
+    </view>
+    <view v-if="!list.length" class="muted" style="text-align:center;margin-top:40rpx">这个筛选下暂时没有</view>
+    <view v-if="isOwner" class="fab" @click="go('/pages/explore/collab')">×</view>
+  </view>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { state, isOwner, cityEvents, isJoined, myCollabs, spaceShort } from '../store'
+import { ME_POS, RADIUS_KM } from '../store/collab'
+const filters = ['附近 10km', '跨界联动', '我常去的', '本周', '免费', '全部']
+const filter = ref('附近 10km')
+const all = computed(() => cityEvents())
+const nearCount = computed(() => all.value.filter((x) => x.near).length)
+const weekEnd = (() => { const t = new Date(Date.now() + 7 * 86400000); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` })()
+const list = computed(() => all.value.filter((x) => ({
+  '附近 10km': x.near, 跨界联动: x.kind === 'collab', 我常去的: x.hosts.includes(state.type), 本周: x.date <= weekEnd, 免费: !x.price, 全部: true,
+}[filter.value])))
+const mine = computed(() => myCollabs())
+const short = (t) => spaceShort(t)
+const partner = (c) => c.hosts.find((t) => t !== state.type)
+const joined = (x) => isJoined(x)
+const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
+const go = (url) => uni.navigateTo({ url })
+const open = (id) => go('/pages/explore/detail?id=' + id)
+const toMap = () => go('/pages/map/index?mode=events')
+</script>
+
+<style>
+.ce-head { margin: 8rpx 0 24rpx; }
+.ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; }
+.mine-box { background: #2b2620; color: #faf7f2; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
+.mine-k { font-size: 22rpx; color: #e9c98e; letter-spacing: 2rpx; }
+.mine-t { font-size: 44rpx; margin: 10rpx 0 6rpx; }
+.mine-s { font-size: 26rpx; color: #e8dfd3; }
+.mine-more { font-size: 22rpx; color: #e9c98e; margin-top: 10rpx; }
+.chips-x { white-space: nowrap; margin-bottom: 8rpx; }
+.ce { display: flex; gap: 28rpx; align-items: flex-start; }
+.ce.far { opacity: .5; }
+.ce-date { width: 80rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
+.ce-d { font-size: 52rpx; font-weight: 300; line-height: 1.1; }
+.x-k { font-size: 22rpx; color: #b8925a; }
+</style>

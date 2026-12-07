@@ -3,8 +3,9 @@
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
+import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos } from './collab'
 
-const KEY = 'edgen-v5'
+const KEY = 'edgen-v6'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -65,6 +66,14 @@ const NOTE = {
   bookstore: '二楼阅读座位可预约，安静区域请把手机调成静音。',
   boutique: '本店为预约制，一次只接待一组客人。写下想看的品牌或尺码，我们会提前备好。',
   bar: '吧台座位保留 20 分钟。未满 18 岁请勿预约。',
+}
+
+const placeOf = (place) => (PLACES[place] ? { placeName: PLACES[place].name, ...PLACES[place] } : { placeName: TEMPLATES[place].space.name.replace(/（.*）/, ''), ...spacePos(place) })
+function seedCollabs(type) {
+  const list = SAMPLE_COLLABS.map((c) => ({ ...c, ...placeOf(c.place), date: daysFromNow(c.d).date, status: 'open', joined: [] }))
+  const inc = INCOMING[type]
+  list.push({ id: 'xin', hosts: [inc.from, type], title: inc.title, desc: inc.idea, place: type, ...placeOf(type), date: daysFromNow(9).date, time: '19:00', capacity: 16, price: 0, going: 0, status: 'incoming', joined: [] })
+  return list
 }
 
 function seed(type) {
@@ -146,6 +155,8 @@ function seed(type) {
     nearby: NEARBY[type].list.map((n, i) => ({ id: `n${i + 1}`, by: 'owner', ...n })),
     walk: { ...NEARBY[type].walk, stops: [...NEARBY[type].walk.stops] },
     intros: [{ id: 'i1', a: 'm3', b: 'm7', why: '上次散步一直走在最后，一个爱做饭一个爱画画，聊得停不下来。', at: daysFromNow(-5).date, met: true }],
+    collabs: seedCollabs(type),
+    cityJoined: {},
     mutual: MUTUAL.map((u) => ({ ...u, at: daysFromNow(u.at).date })),
     ...seedGroup(type, tpl, events),
   }
@@ -162,12 +173,17 @@ function load() {
 export const state = reactive(load())
 watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (e) {} }, { deep: true })
 
+// 字体风格（演示）：cute = 站酷快乐体 + Fredoka；warm = 宋体 + Jost
+if (!state.font) state.font = 'cute'
+watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
 export const me = computed(() => (state.role === 'member' ? state.members.find((m) => m.id === state.meId) : null))
 
 export function resetDemo(type = state.type) {
+  const font = state.font
   const fresh = seed(type)
+  fresh.font = font
   Object.keys(state).forEach((k) => delete state[k])
   Object.assign(state, fresh)
 }
@@ -464,4 +480,54 @@ export function addMutual({ kind, text }) {
   const u = { id: uid('u'), from: state.type, kind, text: text.trim(), at: ymd(new Date()), mine: true }
   state.mutual.unshift(u)
   return u
+}
+
+// ---------- 跨界联动与「附近 10 公里」 ----------
+export const spaceShort = (t) => (t === state.type ? state.space.name : TEMPLATES[t].space.name).replace(/（.*）/, '')
+export const collabById = (id) => state.collabs.find((c) => c.id === id)
+// 城市里所有能参加的活动：我这里的活动、联动活动、别的空间的活动；带上离「我」的距离
+export function cityEvents() {
+  const today = ymd(new Date())
+  const here = spacePos(state.type)
+  const own = state.events.filter((e) => e.date >= today).map((e) => ({ id: 'own-' + e.id, kind: 'own', eventId: e.id, hosts: [state.type], title: e.title, date: e.date, time: e.time,
+    placeName: spaceShort(state.type), ...here, x: here.x, y: here.y, desc: e.desc, price: e.price, capacity: e.capacity, going: e.registrations.length }))
+  const collabs = state.collabs.filter((c) => c.status === 'open' && c.date >= today).map((c) => ({ ...c, kind: 'collab', going: c.going + c.joined.length }))
+  const others = Object.keys(TEMPLATES).filter((t) => t !== state.type).map((t, i) => {
+    const e = TEMPLATES[t].sampleEvents[0]; const pos = spacePos(t)
+    return { id: 'other-' + t, kind: 'other', hosts: [t], title: e.title, date: daysFromNow(2 + i * 2).date, time: '19:00', placeName: spaceShort(t), ...pos, desc: e.desc, price: e.price, capacity: e.capacity, going: 6 + i * 2 }
+  })
+  return [...own, ...collabs, ...others].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
+    .map((x) => ({ ...x, near: x.km <= RADIUS_KM })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
+}
+export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
+export function isJoined(x) {
+  if (x.kind === 'own') { const e = eventById(x.eventId); return !!(me.value && e && myReg(e, me.value.id)) }
+  if (x.kind === 'collab') return !!(me.value && collabById(x.id).joined.includes(me.value.id))
+  return !!state.cityJoined[x.id]
+}
+export function joinCity(x) {
+  if (!me.value) return { ok: false, msg: '先加入社群' }
+  if (x.kind === 'own') return register(eventById(x.eventId), me.value.id, false)
+  if (x.kind === 'collab') { const c = collabById(x.id); if (!c.joined.includes(me.value.id)) c.joined.push(me.value.id); return { ok: true, msg: '报名成功' } }
+  state.cityJoined[x.id] = true
+  return { ok: true, msg: '报名成功' }
+}
+// 我常去的空间（当前空间）在和谁联动
+export const myCollabs = () => state.collabs.filter((c) => c.hosts.includes(state.type) && c.status === 'open')
+export const incomingCollabs = () => state.collabs.filter((c) => c.status === 'incoming')
+export const sentCollabs = () => state.collabs.filter((c) => c.status === 'sent')
+// 接受联动：两边社群互相介绍——在各自的公告里发一条
+export function acceptCollab(c) {
+  c.status = 'open'
+  const partner = c.hosts.find((t) => t !== state.type)
+  state.announcements.unshift({ id: uid('a'), pinned: false, at: ymd(new Date()),
+    title: `我们和${spaceShort(partner)}一起办：${c.title}`,
+    body: `${c.date.slice(5)} ${c.time} · ${c.placeName}\n${c.desc}\n\n${spaceShort(partner)}：${TEMPLATES[partner].space.intro}\n他们的社群成员也会来，欢迎互相认识。` })
+}
+export function declineCollab(c) { c.status = 'declined' }
+export function proposeCollab({ partner, title, desc, date, time, at }) {
+  const place = at === 'theirs' ? partner : state.type
+  const c = { id: uid('x'), hosts: [state.type, partner], title, desc, place, ...placeOf(place), date, time, capacity: 20, price: 0, going: 0, status: 'sent', joined: [] }
+  state.collabs.unshift(c)
+  return c
 }

@@ -164,6 +164,24 @@
       "style": {
         "navigationBarTitleText": "预约"
       }
+    },
+    {
+      "path": "pages/explore/index",
+      "style": {
+        "navigationBarTitleText": "去哪玩"
+      }
+    },
+    {
+      "path": "pages/explore/detail",
+      "style": {
+        "navigationBarTitleText": "活动"
+      }
+    },
+    {
+      "path": "pages/explore/collab",
+      "style": {
+        "navigationBarTitleText": "跨界联动"
+      }
     }
   ],
   "tabBar": {

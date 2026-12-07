@@ -23,6 +23,11 @@
       </view>
     </view>
 
+    <view class="near-strip" @click="yue('city')">
+      <view><view class="en near-k">near you · 10km</view><view class="disp near-t">附近有 {{ nearN }} 场好玩的<text v-if="collabN"> · {{ collabN }} 场跨界联动</text></view></view>
+      <text class="near-go">›</text>
+    </view>
+
     <view v-if="state.role === 'guest'" class="card">
       <view class="h2">你还不是社群成员</view>
       <view class="muted">加入后可以收到公告、报名仅限社群成员的活动。</view>
@@ -95,7 +100,7 @@
 <script setup>
 import { computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
-import { state, tpl, isOwner, me, authorName, recipes, whoOffers } from '../../store'
+import { state, tpl, isOwner, me, authorName, recipes, whoOffers, cityEvents, myCollabs } from '../../store'
 import { imgSrc } from '../../store/img'
 
 const greeting = computed(() => {
@@ -112,6 +117,8 @@ const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookst
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
+const nearN = computed(() => cityEvents().filter((x) => x.near).length)
+const collabN = computed(() => myCollabs().length)
 const nearbyTop = computed(() => [...state.nearby].sort((a, b) => a.dist - b.dist).slice(0, 3))
 // 每周轮换一个配方，优先「适合闲时」的
 const idea = computed(() => { const list = recipes().filter((r) => r.good.includes('适合闲时')); const w = Math.floor(Date.now() / (7 * 86400000)); return list[w % list.length] })
@@ -131,19 +138,23 @@ onShareAppMessage(() => ({
 <style>
 .cover { background: #2b2620; color: #faf7f2; margin: -8rpx -40rpx 0; padding: 120rpx 40rpx 48rpx; position: relative; }
 .cover-type { font-size: 22rpx; letter-spacing: 8rpx; font-weight: 300; opacity: .8; }
-.cover-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 56rpx; font-weight: 600; line-height: 1.2; margin: 24rpx 0 16rpx; letter-spacing: 2rpx; }
+.cover-name { font-family: var(--f-title); font-size: 60rpx; font-weight: var(--w-title); line-height: 1.2; margin: 24rpx 0 16rpx; letter-spacing: 2rpx; }
 .cover-sub { font-size: 24rpx; color: #b5aa9c; }
 .moon { position: absolute; right: 48rpx; top: 40rpx; width: 64rpx; height: 64rpx; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #f3e3c3, #c9a46a 70%); box-shadow: 0 0 60rpx 10rpx rgba(201,164,106,.28); opacity: .92; }
 .map-link { position: absolute; right: 40rpx; top: 118rpx; font-size: 22rpx; color: #e9c98e; border-bottom: 1px solid rgba(233,201,142,.5); line-height: 1.4; }
 .cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
 .appt { display: inline-block; margin-top: 24rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #e9c98e; border: 1px solid rgba(233,201,142,.6); border-radius: 999rpx; padding: 4rpx 20rpx; }
+.near-strip { display: flex; justify-content: space-between; align-items: center; background: #f1ebe2; margin: 8rpx -40rpx 32rpx; padding: 28rpx 40rpx; }
+.near-k { font-size: 20rpx; color: #b8925a; letter-spacing: 2rpx; }
+.near-t { font-size: 32rpx; margin-top: 4rpx; }
+.near-go { font-size: 44rpx; color: #b8925a; }
 .stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
 .feat { white-space: nowrap; }
 .feat-i { display: inline-block; width: 280rpx; margin-right: 24rpx; vertical-align: top; white-space: normal; }
 .feat-img { width: 280rpx; height: 340rpx; border-radius: 12rpx; background: #f1ebe2; }
 .feat-t { font-size: 24rpx; line-height: 1.5; margin: 10rpx 0 4rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .greet { font-size: 30rpx; margin-bottom: 16rpx; color: #2b2620; }
-.brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: Jost, sans-serif; }
+.brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: var(--f-num); }
 .bt-row { padding: 20rpx 0; border-bottom: 1px solid #f1ebe2; }
 .bt-row:last-child { border-bottom: 0; }
 .nb { padding: 10rpx 0; }

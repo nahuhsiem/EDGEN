@@ -2,9 +2,19 @@
   <view class="mp">
     <view class="head">
       <view class="en city">{{ city.en }} · 宁波</view>
+      <view class="mode">
+        <text :class="['mode-i', mode === 'spaces' && 'on']" @click="mode = 'spaces'; sel = null; selE = null">空间</text>
+        <text :class="['mode-i', mode === 'events' && 'on']" @click="mode = 'events'; sel = null">活动</text>
+      </view>
+      <block v-if="mode === 'events'">
+        <view class="title">{{ RADIUS_KM }} 公里内，{{ nearCount }} 场活动</view>
+        <view class="sub">按活动地点标在地图上。跨界联动用双圈标出。</view>
+      </block>
+      <block v-else>
       <view class="title">今夜，有 {{ litCount }} 处亮着</view>
       <view class="sub">被点亮的空间，都由城里的主理人互相推荐。</view>
-      <scroll-view scroll-x class="chips">
+      </block>
+      <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
         <text v-for="k in TYPE_KEYS" :key="k" :class="['chip', filter === k && 'on']" @click="filter = filter === k ? '' : k">{{ TEMPLATES[k].label }}</text>
       </scroll-view>
@@ -14,20 +24,42 @@
       <image class="map-bg" :src="bg" mode="aspectFill" />
       <text v-for="d in city.districts" :key="d.name" class="district" :style="pos(d)">{{ d.name }}</text>
       <text v-for="l in city.landmarks" :key="l.name" class="landmark" :style="pos(l)">{{ l.name }}</text>
-      <view v-for="s in city.spaces" :key="s.id" :class="['pt', s.lit ? 'lit' : 'dim', shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="s.lit && pick(s)">
+      <block v-if="mode === 'events'">
+        <view class="ring" :style="ringStyle" />
+        <view class="me" :style="pos(ME_POS)"><view class="me-dot" /><text class="me-t">我在{{ ME_POS.name }}</text></view>
+        <view v-for="e in evts" :key="e.id" :class="['ev', e.kind === 'collab' && 'collab', !e.near && 'far', selE && selE.id === e.id && 'sel']" :style="pos(e)" @click="selE = e">
+          <view class="ev-dot" /><text class="ev-t en">{{ e.date.slice(5).replace('-', '.') }}</text>
+        </view>
+      </block>
+      <view v-for="s in (mode === 'spaces' ? city.spaces : [])" :key="s.id" :class="['pt', s.lit ? 'lit' : 'dim', shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="s.lit && pick(s)">
         <view v-if="s.lit" class="glow" />
         <view class="dot" />
         <text v-if="s.lit && shown(s)" class="pt-name">{{ name(s) }}</text>
       </view>
     </view>
 
-    <view class="legend">
+    <view v-if="mode === 'spaces'" class="legend">
       <view class="row"><view class="lg lit" /><text>被点亮</text></view>
       <view class="row"><view class="lg dim" /><text>在得月，还没被点亮</text></view>
       <view v-if="state.role === 'member'" class="row"><view class="lg mine" /><text>我所在的空间</text></view>
     </view>
     <view v-if="state.role === 'owner'" class="mutual-link" @click="goMutual">主理人之间 · 互借场地、互相帮忙 ›</view>
 
+    <view v-if="selE" class="sheet">
+      <view class="between">
+        <view>
+          <view class="en s-type">{{ selE.kind === 'collab' ? 'collab · ' + selE.hosts.map(short).join(' × ') : short(selE.hosts[0]) }}</view>
+          <view class="s-name">{{ selE.title }}</view>
+          <view class="s-dist">{{ selE.date.slice(5) }} {{ selE.time }} · {{ selE.placeName }} · {{ selE.km }} km{{ selE.near ? '' : '（10km 外）' }}</view>
+        </view>
+        <text class="close" @click="selE = null">×</text>
+      </view>
+      <view class="why">{{ selE.desc }}</view>
+      <view class="row" style="gap:20rpx;margin-top:28rpx">
+        <button class="btn" style="flex:1" @click="openE(selE)">看看 · {{ selE.going }} 人想去</button>
+        <button class="btn ghost light" style="flex:1" @click="navTo(selE)">去这里</button>
+      </view>
+    </view>
     <view v-if="sel" class="sheet">
       <view class="between">
         <view>
@@ -50,14 +82,24 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { state, resetDemo } from '../../store'
+import { onLoad } from '@dcloudio/uni-app'
+import { state, resetDemo, cityEvents, spaceShort } from '../../store'
+import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 import { CITIES, cityMapSvg } from '../../store/city'
 
 const city = computed(() => CITIES[state.space.city] || CITIES['宁波'])
 const bg = cityMapSvg()
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
-const filter = ref(''), sel = ref(null)
+const filter = ref(''), sel = ref(null), selE = ref(null), mode = ref('spaces')
+// 同一个地点的多场活动错开一点，免得叠在一起
+const evts = computed(() => { const seen = {}; return cityEvents().map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
+const nearCount = computed(() => evts.value.filter((e) => e.near).length)
+// 10 公里的圈：示意地图上约等于宽度的 55%（地图高宽比 1.4）
+const ringStyle = `left:${ME_POS.x}%;top:${ME_POS.y}%;width:110%;height:${110 / 1.4}%`
+const short = (t) => spaceShort(t)
+const openE = (e) => uni.navigateTo({ url: '/pages/explore/detail?id=' + e.id })
+onLoad((q) => { if (q.mode === 'events') mode.value = 'events'; if (q.focus) setTimeout(() => { selE.value = evts.value.find((e) => e.id === q.focus) || null }, 0) })
 const litCount = computed(() => city.value.spaces.filter((s) => s.lit).length)
 const pos = (p) => `left:${p.x}%;top:${p.y}%`
 const name = (s) => TEMPLATES[s.type].space.name.replace(/（示例.*?）|（示例）/, '')
@@ -75,7 +117,7 @@ function enter(s) {
 function navTo(s) {
   // 小程序里打开微信内置地图导航；网页演示里只提示
   // #ifdef MP-WEIXIN
-  uni.openLocation({ latitude: s.lat, longitude: s.lng, name: name(s), address: TEMPLATES[s.type].space.district })
+  uni.openLocation({ latitude: s.lat, longitude: s.lng, name: s.type ? name(s) : s.placeName, address: s.type ? TEMPLATES[s.type].space.district : s.placeName })
   // #endif
   // #ifndef MP-WEIXIN
   uni.showToast({ title: '小程序里会打开微信地图导航', icon: 'none' })
@@ -85,11 +127,24 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 </script>
 
 <style>
+.mode { display: inline-flex; border: 1px solid #4a4136; border-radius: 999rpx; overflow: hidden; margin: 16rpx 0 8rpx; }
+.mode-i { padding: 8rpx 36rpx; font-size: 24rpx; color: #cfc4b5; }
+.mode-i.on { background: #e9c98e; color: #2b2620; }
+.ring { position: absolute; transform: translate(-50%, -50%); border: 1px dashed rgba(233, 201, 142, .45); border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .06), rgba(233, 201, 142, 0) 70%); pointer-events: none; }
+.me { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; z-index: 3; }
+.me-dot { width: 20rpx; height: 20rpx; border-radius: 50%; background: #7fb3d5; box-shadow: 0 0 0 8rpx rgba(127, 179, 213, .25); }
+.me-t { font-size: 20rpx; color: #a9cde3; margin-top: 8rpx; white-space: nowrap; }
+.ev { position: absolute; transform: translate(-50%, -100%); display: flex; flex-direction: column; align-items: center; z-index: 4; padding: 6rpx; }
+.ev-dot { width: 26rpx; height: 26rpx; border-radius: 50% 50% 50% 0; transform: rotate(-45deg); background: #e9c98e; }
+.ev.collab .ev-dot { box-shadow: 0 0 0 5rpx #1f1b17, 0 0 0 8rpx #e9c98e; }
+.ev-t { font-size: 20rpx; color: #f3ece1; margin-top: 6rpx; background: rgba(31, 27, 23, .75); padding: 0 8rpx; border-radius: 6rpx; }
+.ev.far { opacity: .35; }
+.ev.sel .ev-dot { background: #fff6e0; }
 .mutual-link { margin: 8rpx 40rpx 24rpx; font-size: 24rpx; color: #e9c98e; }
 .mp { min-height: 100vh; background: #1f1b17; color: #f3ece1; padding-bottom: 60rpx; }
 .head { padding: 28rpx 40rpx 8rpx; }
 .city { font-size: 22rpx; letter-spacing: 8rpx; color: #b5aa9c; font-weight: 300; }
-.title { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 48rpx; margin: 12rpx 0 6rpx; }
+.title { font-family: var(--f-title); font-size: 48rpx; margin: 12rpx 0 6rpx; }
 .sub { font-size: 24rpx; color: #b5aa9c; }
 .chips { white-space: nowrap; margin: 24rpx 0 8rpx; }
 .chip { display: inline-block; padding: 6rpx 24rpx; margin-right: 12rpx; border: 1px solid #4a4136; border-radius: 999rpx; font-size: 24rpx; color: #cfc4b5; }
@@ -97,7 +152,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 
 .map { position: relative; width: 100%; padding-top: 140%; overflow: hidden; }
 .map-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
-.district { position: absolute; transform: translate(-50%, -50%); font-family: "Noto Serif SC", "Songti SC", serif; font-size: 40rpx; color: rgba(243, 236, 225, .10); letter-spacing: 16rpx; }
+.district { position: absolute; transform: translate(-50%, -50%); font-family: var(--f-title); font-size: 40rpx; color: rgba(243, 236, 225, .10); letter-spacing: 16rpx; }
 .landmark { position: absolute; transform: translate(-50%, -50%); font-size: 20rpx; color: rgba(207, 196, 181, .45); letter-spacing: 2rpx; }
 
 .pt { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
@@ -120,10 +175,10 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 
 .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #faf7f2; color: #2b2620; padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); border-radius: 32rpx 32rpx 0 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
 .s-type { font-size: 20rpx; letter-spacing: 6rpx; color: #9a8f83; }
-.s-name { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 40rpx; margin: 8rpx 0 4rpx; }
+.s-name { font-family: var(--f-title); font-size: 40rpx; margin: 8rpx 0 4rpx; }
 .s-dist { font-size: 24rpx; color: #9a8f83; }
 .close { font-size: 48rpx; color: #9a8f83; padding: 0 8rpx; line-height: 1; align-self: flex-start; }
-.why { font-family: "Noto Serif SC", "Songti SC", serif; font-size: 30rpx; line-height: 1.8; margin: 28rpx 0 8rpx; }
+.why { font-family: var(--f-quote); font-size: 30rpx; line-height: 1.8; margin: 28rpx 0 8rpx; }
 .by { font-size: 22rpx; color: #b8925a; }
 .week { margin-top: 20rpx; padding-top: 20rpx; border-top: 1px solid #e6ded3; font-size: 26rpx; }
 .week-k { font-size: 20rpx; letter-spacing: 4rpx; color: #9a8f83; margin-right: 16rpx; }

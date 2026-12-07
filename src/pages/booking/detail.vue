@@ -14,7 +14,7 @@
 
     <view v-if="b.status === 'proposed' && b.proposal" class="propose">
       <view class="en prop-k">主理人提议</view>
-      <view class="prop-t serif">改到 {{ b.proposal.date.slice(5) }} {{ wk(b.proposal.date) }} {{ b.proposal.time }}</view>
+      <view class="prop-t disp">改到 {{ b.proposal.date.slice(5) }} {{ wk(b.proposal.date) }} {{ b.proposal.time }}</view>
       <view v-if="b.ownerMsg" class="prop-m">“{{ b.ownerMsg }}”</view>
       <view v-if="!isOwner" class="row" style="gap:20rpx;margin-top:24rpx">
         <button class="btn moonbtn" style="flex:1" @click="accept">好的，就这个时间</button>

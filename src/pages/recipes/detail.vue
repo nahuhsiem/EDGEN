@@ -20,7 +20,7 @@
 
     <view class="ice">
       <view class="en ice-k">ICEBREAKER · 破冰一问</view>
-      <view class="ice-q serif">{{ r.icebreaker }}</view>
+      <view class="ice-q disp">{{ r.icebreaker }}</view>
       <view class="muted" style="color:#b5aa9c">开场时请每人回答一句，陌生人很快就不陌生了。</view>
     </view>
 

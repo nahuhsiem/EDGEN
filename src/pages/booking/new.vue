@@ -29,9 +29,9 @@
 
       <view class="label" style="margin-left:4rpx">选择时段</view>
       <view class="slots">
-        <view v-for="s in slots" :key="s.time" :class="['slot', time === s.time && 'on', (s.past || s.soon || s.left < need) && 'off']" @click="pickSlot(s)">
+        <view v-for="s in slots" :key="s.time" :class="['slot', time === s.time && 'on', (s.past || s.soon || s.left < need || mineAt(s.time)) && 'off']" @click="pickSlot(s)">
           <view class="slot-t">{{ s.time }}</view>
-          <view class="slot-l">{{ s.past ? '已过' : s.soon ? '太近了' : s.left < need ? '已满' : bt.unit === '组' ? '可约' : '余 ' + s.left }}</view>
+          <view class="slot-l">{{ mineAt(s.time) ? '你已约' : s.past ? '已过' : s.soon ? '太近了' : s.left < need ? '已满' : bt.unit === '组' ? '可约' : '余 ' + s.left }}</view>
         </view>
         <view :class="['slot', 'flex', time === FLEX && 'on']" @click="time = FLEX">
           <view class="slot-t">都不合适</view>
@@ -85,7 +85,8 @@ const notePh = computed(() => ({ restaurant: '忌口、过敏、纪念日', bar:
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 const pick = (d) => { date.value = d; time.value = '' }
-const pickSlot = (s) => { if (!s.past && !s.soon && s.left >= need.value) time.value = s.time }
+const mineAt = (t) => me.value && state.bookings.some((b) => b.memberId === me.value.id && b.date === date.value && b.time === t && ['pending', 'confirmed', 'proposed'].includes(b.status))
+const pickSlot = (s) => { if (!s.past && !s.soon && s.left >= need.value && !mineAt(s.time)) time.value = s.time }
 const go = (url) => uni.navigateTo({ url })
 function submit() {
   const data = { typeId: bt.value.id, date: date.value, time: time.value, party: party.value, note: note.value }

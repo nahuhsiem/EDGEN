@@ -7,17 +7,23 @@ export default {}
 page {
   --paper: #faf7f2; --ink: #2b2620; --wall: #f1ebe2; --stone: #9a8f83; --line: #e6ded3; --moon: #b8925a;
   background: var(--paper); color: var(--ink); font-size: 28rpx; line-height: 1.7; letter-spacing: .3rpx;
-  font-family: "Jost", -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  --f-title: "ZCOOL KuaiLe", "Noto Serif SC", "Songti SC", serif; --w-title: 400;
+  --f-num: "Fredoka", "Jost", "Helvetica Neue", sans-serif; --w-num: 300;
+  --f-quote: "Fredoka", "PingFang SC", "Hiragino Sans GB", sans-serif;
+  font-family: "Fredoka", -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
 }
-.en, .stat-n, .date-d, .slot-t, .code, .num { font-family: "Jost", "Helvetica Neue", sans-serif; }
+.en, .stat-n, .date-d, .slot-t, .code, .num { font-family: var(--f-num); }
+.en { text-transform: var(--en-case, lowercase); }
 .wrap { padding: 8rpx 40rpx 80rpx; }
 
 /* 卡片 = 发丝线分隔的一段，不用阴影和圆角 */
 .card { background: transparent; border-top: 1px solid var(--line); padding: 32rpx 0; margin: 0; border-radius: 0; box-shadow: none; }
 .card + .sec { margin-top: 56rpx; }
-.serif, .h1, .h2, .sec-t { font-family: "Noto Serif SC", "Songti SC", "STSong", serif; }
+.serif { font-family: var(--f-quote); }
+.h1, .h2, .sec-t, .disp { font-family: var(--f-title); }
+.h1, .sec-t { font-weight: var(--w-title) !important; }
 .h1 { font-size: 48rpx; font-weight: 600; line-height: 1.2; letter-spacing: 1rpx; }
-.h2 { font-size: 32rpx; font-weight: 600; margin-bottom: 8rpx; line-height: 1.4; }
+.h2 { font-size: 32rpx; font-weight: var(--w-title); margin-bottom: 8rpx; line-height: 1.4; }
 .sec { display: flex; justify-content: space-between; align-items: flex-end; margin: 64rpx 0 20rpx; }
 .sec-t { font-size: 44rpx; font-weight: 500; letter-spacing: 2rpx; line-height: 1.1; }
 .link { color: var(--ink); font-size: 26rpx; border-bottom: 1px solid var(--ink); line-height: 1.3; }
@@ -46,7 +52,7 @@ page {
 .seg { display: flex; border: 1px solid var(--ink); border-radius: 999rpx; padding: 0; margin-bottom: 28rpx; overflow: hidden; }
 .seg-i { flex: 1; text-align: center; padding: 14rpx 0; color: var(--ink); font-size: 26rpx; }
 .seg-i.on { background: var(--ink); color: var(--paper); }
-.avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--wall); color: var(--moon); font-family: "Noto Serif SC", "Songti SC", serif; display: flex; align-items: center; justify-content: center; font-weight: 500; margin-right: 22rpx; flex-shrink: 0; }
+.avatar { width: 72rpx; height: 72rpx; border-radius: 50%; background: var(--wall); color: var(--moon); font-family: var(--f-title); display: flex; align-items: center; justify-content: center; font-weight: 500; margin-right: 22rpx; flex-shrink: 0; }
 .fab { position: fixed; right: 40rpx; bottom: calc(40rpx + var(--window-bottom, 0px)); width: 104rpx; height: 104rpx; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 52rpx; font-weight: 200; display: flex; align-items: center; justify-content: center; z-index: 10; }
 .stat { flex: 1; text-align: left; }
 .stat-n { font-size: 64rpx; font-weight: 200; line-height: 1.1; letter-spacing: -2rpx; }
@@ -57,4 +63,11 @@ page {
 .date-d { font-weight: 300 !important; }
 .slot { background: transparent !important; border: 1px solid var(--line); border-radius: 999rpx !important; }
 .slot.on { background: var(--ink) !important; border-color: var(--ink); color: var(--paper); }
+/* #ifdef H5 */
+/* 「温润」字体：宋体标题 + Jost 数字（v0.2 的样子），在「我的」里可以切换对比 */
+html[data-font="warm"] body, html[data-font="warm"] uni-page-body {
+  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 500; --f-num: "Jost", "Helvetica Neue", sans-serif; --en-case: uppercase; --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-family: "Jost", -apple-system, "PingFang SC", sans-serif;
+}
+/* #endif */
 </style>

@@ -9,13 +9,13 @@
 
     <block v-else>
       <view class="g-head">
-        <view class="serif g-title">{{ shortName }}的小组</view>
+        <view class="disp g-title">{{ shortName }}的小组</view>
         <view class="muted">{{ state.members.length }} 位社群成员 · {{ shown.length }} 篇</view>
       </view>
 
       <view v-if="weekly" class="weekly" @click="go('/pages/group/new?topic=' + weekly.id)">
         <view class="w-k">主理人的本周一问</view>
-        <view class="serif w-q">{{ weekly.title }}</view>
+        <view class="disp w-q">{{ weekly.title }}</view>
         <view class="between"><text class="muted">{{ count(weekly.id) }} 人回答了</text><text class="link">我来答</text></view>
       </view>
 

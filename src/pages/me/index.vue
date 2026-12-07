@@ -30,6 +30,14 @@
     </block>
 
     <view class="card">
+      <view class="h2">演示：字体风格</view>
+      <view class="seg" style="margin:0">
+        <view :class="['seg-i', state.font === 'cute' && 'on']" @click="state.font = 'cute'">潮趣</view>
+        <view :class="['seg-i', state.font === 'warm' && 'on']" @click="state.font = 'warm'">温润</view>
+      </view>
+    </view>
+
+    <view class="card">
       <view class="h2">演示：空间类型</view>
       <view class="muted" style="margin-bottom:16rpx">切换后会换成对应的示例数据（会清掉当前演示数据）。</view>
       <view><text v-for="k in TYPE_KEYS" :key="k" :class="['tag', state.type === k && 'on']" @click="switchType(k)">{{ TEMPLATES[k].label }}</text></view>
