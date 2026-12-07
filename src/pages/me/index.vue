@@ -17,7 +17,7 @@
     </block>
 
     <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/dex/index')">
-      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">收集了 {{ dexLit }} / {{ dexAll }} · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
+      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">已收集 {{ dexLit }} 处 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
     </view>
     <block v-if="me">
       <view class="card between" @click="go('/pages/me/trail')">
@@ -104,7 +104,6 @@ function switchType(k) {
 }
 const dexList = computed(() => dex())
 const dexLit = computed(() => dexList.value.filter((d) => d.status === 'lit').length)
-const dexAll = computed(() => dexList.value.length)
 const badgeN = computed(() => badges().filter((b) => b.on).length)
 const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })

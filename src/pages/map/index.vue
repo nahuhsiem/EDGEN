@@ -8,12 +8,12 @@
       </view>
       <block v-if="mode === 'events'">
         <view class="title">{{ RADIUS_KM }} 公里内，你看得见 {{ nearCount }} 场</view>
-        <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还有 {{ hiddenN }} 场藏在暗处，参加活动、认识更多人，它们会慢慢出现。</text></view>
+        <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还有一些藏在暗处，参加活动、认识更多人，它们会慢慢出现。</text></view>
       </block>
       <block v-else>
       <view class="title">{{ litN ? `你点亮了 ${litN} 处` : '你的宁波，还是暗的' }}</view>
-      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '宁波还有 ' + hiddenSp + ' 处藏着。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
-      <view class="dex-link" @click="toDex">宁波图鉴 {{ litN }} / {{ city.spaces.length }} →</view>
+      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '宁波藏着很多地方，没人知道有多少。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
+      <view class="dex-link" @click="toDex">宁波图鉴 · 已收集 {{ litN }} 处 →</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
@@ -68,7 +68,7 @@
         <view>
           <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
           <view class="s-name">{{ light(sel) === 'lit' ? name(sel) : '？？？' }}</view>
-          <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : 'no. ' + dexNoOf(sel.type) + ' · 还没点亮' }}</view>
+          <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : '还没点亮' }}</view>
         </view>
         <text class="close" @click="sel = null">×</text>
       </view>

@@ -652,21 +652,18 @@ export function resetGate() { state.entered = false; state.scanned = {}; state.c
 
 // ---------- 宁波图鉴：像收集一样，一处一处点亮 ----------
 export function dex() {
+  // 不显示总数：只列出你点亮的（按点亮的先后编号）和认识的人留下的线索
   const city = CITIES[state.space.city] || CITIES['宁波']
-  const rev = state.role === 'owner' ? [] : revealed()
-  const un = state.role === 'owner' ? [] : myUnlocks()
-  return city.spaces.map((s, i) => {
-    const no = String(i + 1).padStart(3, '0')
-    if (s.type && isUnlocked(s.type)) {
-      const u = un.find((x) => x.type === s.type)
-      return { no, s, status: 'lit', name: spaceShort(s.type), label: TEMPLATES[s.type].label, how: u ? u.how : (s.type === state.type ? '你的空间' : '一起联动过'), date: u ? u.date : '' }
-    }
-    const r = s.type && rev.find((v) => v.type === s.type)
-    if (r) return { no, s, status: 'clue', label: TEMPLATES[s.type].label, via: r.via }
-    return { no, s, status: 'unknown' }
+  const owner = state.role === 'owner'
+  const un = owner ? ownerLit().map((t) => ({ type: t, how: t === state.type ? '你的空间' : '一起联动过', date: '' })) : myUnlocks()
+  const found = un.map((u, i) => {
+    const s = city.spaces.find((x) => x.type === u.type) || { type: u.type }
+    return { no: String(i + 1).padStart(3, '0'), s, status: 'lit', name: spaceShort(u.type), label: TEMPLATES[u.type].label, how: u.how, date: u.date }
   })
+  const clues = owner ? [] : revealed().map((r) => ({ s: city.spaces.find((x) => x.type === r.type) || { type: r.type }, status: 'clue', label: TEMPLATES[r.type].label, via: r.via }))
+  return [...found, ...clues]
 }
-export const dexNoOf = (t) => dex().find((d) => d.s.type === t)?.no || '—'
+export const dexNoOf = (t) => dex().find((d) => d.s.type === t && d.status === 'lit')?.no || ''
 // 徽章：每一类空间点亮一处，就得到那一类的徽章；再加几枚「真实连结」的里程碑
 export function badges() {
   const lit = TYPE_KEYS.filter((t) => isUnlocked(t))

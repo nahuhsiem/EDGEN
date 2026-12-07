@@ -5,8 +5,10 @@
     <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，会在图鉴里留下一个问号。</view>
 
     <view class="row meter">
-      <view v-for="t in TYPE_KEYS" :key="t" :class="['m-dot', isUnlocked(t) ? 'lit' : viaTypes.includes(t) ? 'via' : '']" />
-      <text class="en m-n">{{ unlocks.length }}<text class="m-of"> / {{ TYPE_KEYS.length }}</text></text>
+      <view v-for="u in unlocks" :key="u.type" class="m-dot lit" />
+      <view v-for="t in viaTypes" :key="'v' + t" class="m-dot via" />
+      <view class="m-dot" />
+      <text class="en m-n">{{ unlocks.length }}<text class="m-of"> 处</text></text>
     </view>
 
     <view class="sec"><text class="sec-t">点亮了</text></view>

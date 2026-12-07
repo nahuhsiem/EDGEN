@@ -3,13 +3,13 @@
     <view class="en kicker">ningbo · index</view>
     <view class="between head">
       <view class="h1" style="margin:0">宁波图鉴</view>
-      <view><text class="en n">{{ litN }}</text><text class="of"> / {{ list.length }}</text></view>
+      <view><text class="en n">{{ litN }}</text><text class="of"> 处</text></view>
     </view>
-    <view class="muted intro">每一格是一家空间。去过、参加过，它才会亮；认识的人去过的，会留下一个问号。</view>
+    <view class="muted intro">宁波藏着多少处，没有人知道。去过、参加过，它才会出现在这里；认识的人去过的，会留下一个问号。</view>
 
     <view class="grid">
-      <view v-for="d in list" :key="d.no" :class="['cell', d.status]" @click="tap(d)">
-        <text class="en c-no">{{ d.no }}</text>
+      <view v-for="(d, i) in cells" :key="i" :class="['cell', d.status]" @click="tap(d)">
+        <text class="en c-no">{{ d.no || '' }}</text>
         <block v-if="d.status === 'lit'">
           <view class="c-dot" />
           <text class="c-name">{{ d.name }}</text>
@@ -25,12 +25,12 @@
 
     <view class="sec" style="margin-top:56rpx"><text class="sec-t">徽章</text></view>
     <view class="badges">
-      <view v-for="b in bs" :key="b.k" :class="['b', b.on && 'on']"><view class="b-ring" /><text class="b-t">{{ b.on ? b.t : '？' }}</text></view>
+ <view v-for="b in shownBadges" :key="b.k" :class="['b', b.on && 'on']"><view class="b-ring" /><text class="b-t">{{ b.on ? b.t : '？' }}</text></view>
     </view>
 
     <view v-if="sel" class="pop" @click="sel = null">
       <view class="pop-in" @click.stop>
-        <text class="en c-no">no. {{ sel.no }}</text>
+        <text v-if="sel.no" class="en c-no">no. {{ sel.no }}</text>
         <block v-if="sel.status === 'lit'">
           <view class="pop-t">{{ sel.name }}</view>
           <view class="muted">{{ sel.label }} · {{ sel.how }}{{ sel.date ? ' · ' + sel.date.slice(5) : '' }}</view>
@@ -56,6 +56,9 @@ import { dex, badges } from '../../store'
 const list = computed(() => dex())
 const bs = computed(() => badges())
 const litN = computed(() => list.value.filter((d) => d.status === 'lit').length)
+// 永远在后面留几个空格：还有很多，不知道有多少
+const cells = computed(() => { const l = [...list.value]; const pad = 3 + ((3 - ((l.length + 3) % 3)) % 3); for (let i = 0; i < pad; i++) l.push({ status: 'unknown' }); return l })
+const shownBadges = computed(() => [...bs.value.filter((b) => b.on), { k: 'q1', t: '？', on: false }, { k: 'q2', t: '？', on: false }])
 const sel = ref(null)
 const tap = (d) => (sel.value = d)
 const toMap = () => uni.navigateTo({ url: '/pages/map/index' })
