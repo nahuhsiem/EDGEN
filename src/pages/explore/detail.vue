@@ -46,7 +46,7 @@ const short = (t) => spaceShort(t)
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 const go = (url) => uni.navigateTo({ url })
-const toMap = () => go('/pages/map/index?mode=events&focus=' + id.value)
+const toMap = () => { state.mapGo = { mode: 'events', focus: id.value }; uni.switchTab({ url: '/pages/map/index' }) }
 function join() {
   const before = myUnlocks().map((u) => u.type)
   const r = joinCity(x.value); tick.value++

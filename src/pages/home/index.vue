@@ -3,7 +3,7 @@
     <view class="cover">
       <view class="between">
         <view class="cover-type en">{{ EN[state.type] }} — {{ state.space.city === '宁波' ? 'ningbo' : state.space.city }}</view>
-        <view class="moon-wrap" @click="go('/pages/map/index')"><view class="moon" /><text class="map-link">城市地图</text></view>
+        <view class="moon-wrap" @click="toMapTab"><view class="moon" /><text class="map-link">城市地图</text></view>
       </view>
       <view class="cover-name">{{ shortName }}</view>
       <view class="cover-sub">{{ tpl.label }}<text class="dot">·</text>{{ state.space.district }}<text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
@@ -16,7 +16,7 @@
     <button v-if="state.role !== 'owner' && firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
 
     <view class="row stats">
-      <view class="stat"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
+      <view class="stat" @click="go('/pages/members/index')"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
       <view class="stat"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
       <view class="stat" @click="tab('/pages/group/index')"><view class="stat-n">{{ state.posts.length }}</view><view class="muted">小组帖子</view></view>
     </view>
@@ -103,6 +103,7 @@ import { state, tpl, isOwner, me, authorName, recipes, whoOffers, visibleEvents,
 import { imgSrc } from '../../store/img'
 // 得月只在店里：没扫过店内码的人，先看到入口页（自动化测试可跳过）
 const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
+const toMapTab = () => uni.switchTab({ url: '/pages/map/index' })
 onShow(() => { if (!state.entered && !skipGate()) uni.reLaunch({ url: '/pages/gate/index' }) })
 
 const greeting = computed(() => {

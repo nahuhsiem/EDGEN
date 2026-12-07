@@ -88,7 +88,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
@@ -119,7 +119,15 @@ const toCity = () => { state.yueTab = 'city'; uni.switchTab({ url: '/pages/yue/i
 const ringStyle = `left:${ME_POS.x}%;top:${ME_POS.y}%;width:110%;height:${110 / 1.4}%`
 const short = (t) => spaceShort(t)
 const openE = (e) => uni.navigateTo({ url: '/pages/explore/detail?id=' + e.id })
-onLoad((q) => { if (q.mode === 'events') mode.value = 'events'; if (q.focus) setTimeout(() => { selE.value = evts.value.find((e) => e.id === q.focus) || null }, 0) })
+// 地图是首页：没扫过店内码的人先看入口页；别的页面跳过来时带上要看的模式和活动
+const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
+onShow(() => {
+  if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' })
+  const g = state.mapGo; if (!g) return
+  state.mapGo = null; sel.value = null; selE.value = null
+  if (g.mode) mode.value = g.mode
+  if (g.focus) setTimeout(() => { selE.value = evts.value.find((e) => e.id === g.focus) || null }, 0)
+})
 const litCount = computed(() => city.value.spaces.filter((s) => s.lit).length)
 const pos = (p) => `left:${p.x}%;top:${p.y}%`
 const name = (s) => TEMPLATES[s.type].space.name.replace(/（示例.*?）|（示例）/, '')
@@ -198,7 +206,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .lg.dim { background: #5a5046; }
 .lg.mine { border: 2px solid #f3ece1; }
 
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #fbfaf8; color: #1c1b19; padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
+.sheet { position: fixed; left: 0; right: 0; bottom: var(--window-bottom, 0); z-index: 20; background: #fbfaf8; color: #1c1b19; padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
 .s-type { font-size: 20rpx; letter-spacing: 6rpx; color: #9a8f83; }
 .s-name { font-family: var(--f-title); font-size: 40rpx; margin: 8rpx 0 4rpx; }
 .s-dist { font-size: 24rpx; color: #9a8f83; }

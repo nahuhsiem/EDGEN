@@ -52,7 +52,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { dex, badges } from '../../store'
+import { state, dex, badges } from '../../store'
 const list = computed(() => dex())
 const bs = computed(() => badges())
 const litN = computed(() => list.value.filter((d) => d.status === 'lit').length)
@@ -61,7 +61,7 @@ const cells = computed(() => { const l = [...list.value]; const pad = 3 + ((3 - 
 const shownBadges = computed(() => [...bs.value.filter((b) => b.on), { k: 'q1', t: '？', on: false }, { k: 'q2', t: '？', on: false }])
 const sel = ref(null)
 const tap = (d) => (sel.value = d)
-const toMap = () => uni.navigateTo({ url: '/pages/map/index' })
+const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/pages/map/index' }) }
 </script>
 
 <style>

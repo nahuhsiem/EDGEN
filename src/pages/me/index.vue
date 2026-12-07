@@ -87,7 +87,7 @@ const tools = [
   { t: '借场地给手作人', d: '空着的时间借出去，收入分成', url: '/pages/host/index' },
   { t: '跨界联动', d: '和别的空间互相介绍社群、合办活动', url: '/pages/explore/collab' },
   { t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
-  { t: '城市地图', d: '宁波被点亮的空间', url: '/pages/map/index' },
+  { t: '社群成员', d: '名单、标签、谁带来了谁', url: '/pages/members/index' },
 ]
 const go = (url) => uni.navigateTo({ url })
 const myIntros = computed(() => (me.value ? introsOf(me.value.id) : []))

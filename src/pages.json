@@ -1,6 +1,15 @@
 {
   "pages": [
     {
+      "path": "pages/map/index",
+      "style": {
+        "navigationBarTitleText": "宁波",
+        "navigationBarBackgroundColor": "#1f1b17",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#1f1b17"
+      }
+    },
+    {
       "path": "pages/home/index",
       "style": {
         "navigationBarTitleText": "空间主页"
@@ -88,15 +97,6 @@
       "path": "pages/booking/types",
       "style": {
         "navigationBarTitleText": "预约设置"
-      }
-    },
-    {
-      "path": "pages/map/index",
-      "style": {
-        "navigationBarTitleText": "城市地图",
-        "navigationBarBackgroundColor": "#1f1b17",
-        "navigationBarTextStyle": "white",
-        "backgroundColor": "#1f1b17"
       }
     },
     {
@@ -207,9 +207,24 @@
         "navigationBarTitleText": "我的足迹"
       }
     },
-    { "path": "pages/dex/index", "style": { "navigationBarTitleText": "宁波图鉴" } },
-    { "path": "pages/gate/index", "style": { "navigationStyle": "custom" } },
-    { "path": "pages/lit/index", "style": { "navigationStyle": "custom" } }
+    {
+      "path": "pages/dex/index",
+      "style": {
+        "navigationBarTitleText": "宁波图鉴"
+      }
+    },
+    {
+      "path": "pages/gate/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/lit/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    }
   ],
   "tabBar": {
     "color": "#b3afa8",
@@ -218,8 +233,12 @@
     "borderStyle": "white",
     "list": [
       {
+        "pagePath": "pages/map/index",
+        "text": "宁波"
+      },
+      {
         "pagePath": "pages/home/index",
-        "text": "主页"
+        "text": "空间"
       },
       {
         "pagePath": "pages/group/index",
@@ -228,10 +247,6 @@
       {
         "pagePath": "pages/yue/index",
         "text": "邀约"
-      },
-      {
-        "pagePath": "pages/members/index",
-        "text": "成员"
       },
       {
         "pagePath": "pages/me/index",

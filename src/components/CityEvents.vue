@@ -65,7 +65,7 @@ const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 const go = (url) => uni.navigateTo({ url })
 const open = (id) => go('/pages/explore/detail?id=' + id)
-const toMap = () => go('/pages/map/index?mode=events')
+const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/pages/map/index' }) }
 </script>
 
 <style>
