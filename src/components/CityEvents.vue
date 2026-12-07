@@ -1,13 +1,16 @@
 <template>
   <view class="wrap">
     <view class="ce-head">
-      <view class="en ce-k">near you · {{ RADIUS_KM }}km · 宁波</view>
-      <view class="h1" style="margin-top:8rpx">附近有 {{ nearCount }} 场好玩的</view>
+      <view class="en ce-k">near you · {{ RADIUS_KM }}km<text class="zh"> · 宁波</text></view>
+      <view class="h1" style="margin-top:8rpx">{{ nearCount ? `你看得见 ${nearCount} 场好玩的` : '你的宁波还是暗的' }}</view>
       <view class="muted">从{{ ME_POS.name }}出发 {{ RADIUS_KM }} 公里内。<text class="link" @click="toMap">在地图上看 ›</text></view>
+      <view v-if="!isOwner" class="lit-line" @click="go('/pages/me/trail')">
+        <text>已点亮 {{ unlocks.length }} 个空间<text v-if="hidden"> · 还有 {{ hidden }} 场藏在暗处</text></text><text class="link">我的足迹 ›</text>
+      </view>
     </view>
 
     <view v-if="mine.length" class="mine-box" @click="open(mine[0].id)">
-      <view class="en mine-k">{{ isOwner ? '你的跨界联动' : '你常去的空间，最近在和谁联动' }}</view>
+      <view class="en zh-mix mine-k">{{ isOwner ? '你的跨界联动' : '你常去的空间，最近在和谁联动' }}</view>
       <view class="mine-t disp">{{ short(state.type) }} × {{ short(partner(mine[0])) }}</view>
       <view class="mine-s">{{ mine[0].title }} · {{ mine[0].date.slice(5) }}</view>
       <view v-if="mine.length > 1" class="mine-more">还有 {{ mine.length - 1 }} 场 ›</view>
@@ -25,6 +28,8 @@
         <view v-else class="en x-k">{{ short(x.hosts[0]) }}</view>
         <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
         <view class="muted">{{ x.time }} · {{ x.placeName }} · {{ x.km }} km<text v-if="!x.near"> · 10km 外</text></view>
+        <view v-if="x.access.level === 'via'" class="via-line">{{ x.access.via.join('、') }} 去过这里</view>
+        <view v-else-if="x.access.bridge" class="via-line">参加会点亮{{ short(x.access.bridge) }}</view>
         <view class="row" style="margin-top:8rpx;gap:12rpx">
           <text v-if="joined(x)" class="tag ok">已报名</text>
           <text v-if="x.kind === 'collab' && x.hosts.includes(state.type)" class="tag moon">你常去的</text>
@@ -40,11 +45,13 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { state, isOwner, cityEvents, isJoined, myCollabs, spaceShort } from '../store'
+import { state, isOwner, cityEvents, visibleEvents, isJoined, myCollabs, spaceShort, myUnlocks } from '../store'
 import { ME_POS, RADIUS_KM } from '../store/collab'
 const filters = ['附近 10km', '跨界联动', '手作人办的', '我常去的', '本周', '免费', '全部']
 const filter = ref('附近 10km')
-const all = computed(() => cityEvents())
+const all = computed(() => visibleEvents())
+const hidden = computed(() => cityEvents().length - all.value.length)
+const unlocks = computed(() => myUnlocks())
 const nearCount = computed(() => all.value.filter((x) => x.near).length)
 const weekEnd = (() => { const t = new Date(Date.now() + 7 * 86400000); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` })()
 const list = computed(() => all.value.filter((x) => ({
@@ -62,6 +69,8 @@ const toMap = () => go('/pages/map/index?mode=events')
 </script>
 
 <style>
+.lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #e6ded3; font-size: 24rpx; color: #6b6158; }
+.via-line { font-size: 22rpx; color: #b8925a; margin-top: 4rpx; }
 .host-line { text-align: center; font-size: 24rpx; color: #b8925a; margin: 40rpx 0 20rpx; }
 .ce-head { margin: 8rpx 0 24rpx; }
 .ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; }

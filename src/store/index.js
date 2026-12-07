@@ -1,11 +1,11 @@
 // 原型阶段的数据层：全部存在本地（小程序 storage / 浏览器 localStorage）。
 // 以后换成微信云开发或自建后端时，只需替换这里的读写函数。
 import { reactive, watch, computed } from 'vue'
-import { TEMPLATES } from './templates'
+import { TEMPLATES, TYPE_KEYS } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 
-const KEY = 'edgen-v7'
+const KEY = 'edgen-v8'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -105,6 +105,11 @@ function seed(type) {
     extra: {},
     offers: i % 2 === 0 ? [OFFERS[(i / 2) % OFFERS.length], ...(i === 0 ? [OFFERS[2]] : [])] : [],
   }))
+  // 每位成员在别的空间留下的足迹（演示数据）：去过哪里、参加过什么
+  const O = TYPE_KEYS.filter((t) => t !== type)
+  const fp = (t, kind, d) => ({ type: t, kind, title: kind === '活动' ? TEMPLATES[t].sampleEvents[0].title : TEMPLATES[t].bookingTypes[0].name, date: daysFromNow(d).date })
+  const TRAILS = { m1: [fp(O[0], '活动', -12), fp(O[1], '预约', -20)], m2: [fp(O[2], '预约', -8)], m3: [fp(O[0], '活动', -12)], m5: [fp(O[3], '活动', -15)], m4: [fp(O[4], '活动', -6)], m8: [fp(O[1], '活动', -3)] }
+  members.forEach((m) => (m.trail = TRAILS[m.id] || []))
   members[0].extra[tpl.fields[0].key] = '偏好安静、小而精的内容'
   const channels = [
     { code: 'ch_store', label: '门店海报二维码' },
@@ -118,7 +123,7 @@ function seed(type) {
     registrations: [],
   }))
   events.push({ id: 'e0', title: '十一月社群小聚', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '上个月的小聚，谢谢每一位来的人。', ...daysFromNow(-9, '19:00'), allowPlusOne: true,
-    registrations: ['m1', 'm2', 'm3', 'm5', 'm7'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
+    registrations: ['m1', 'm2', 'm3', 'm5', 'm7', 'm10'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
   events.push({ id: 'e00', title: '十月附近散步', place: '店门口集合', capacity: 12, membersOnly: false, price: 0, desc: '主理人带大家走了一圈附近。', ...daysFromNow(-30, '16:00'), allowPlusOne: false,
     registrations: ['m1', 'm3', 'm4', 'm7', 'm9'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
   // 第一个活动预置一些报名，第二个活动接近满员
@@ -186,7 +191,7 @@ function load() {
 export const state = reactive(load())
 watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (e) {} }, { deep: true })
 
-// 字体风格（演示）：cute = 站酷快乐体 + Fredoka；warm = 宋体 + Jost
+// 字体风格（演示）：cute（现为「高级」）= 细宋体 + Instrument Serif；warm = 宋体 + Jost
 if (!state.font) state.font = 'cute'
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
@@ -514,9 +519,11 @@ export function cityEvents() {
     return { id: 'host-' + h.id, kind: 'hosted', hostName: authorName(h.by), hosts: [h.space], title: h.title, date: h.date, time: h.time, placeName: spaceShort(h.space), ...pos, desc: h.note || `${authorName(h.by)} 借${spaceShort(h.space)}办的活动。`, price: h.price, capacity: h.capacity, going: h.going || 0 }
   })
   return [...own, ...collabs, ...others, ...hosted].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
-    .map((x) => ({ ...x, near: x.km <= RADIUS_KM })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
+    .map((x) => ({ ...x, near: x.km <= RADIUS_KM, access: accessOf(x) })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
 }
 export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
+// 我看得见的活动（暗处的不显示）
+export const visibleEvents = () => cityEvents().filter((x) => x.access.level !== 'locked')
 export function isJoined(x) {
   if (x.kind === 'own') { const e = eventById(x.eventId); return !!(me.value && e && myReg(e, me.value.id)) }
   if (x.kind === 'collab') return !!(me.value && collabById(x.id).joined.includes(me.value.id))
@@ -580,3 +587,52 @@ export function agreeHost(h, who) {
 }
 export function declineHost(h, who, msg) { h.status = who === 'space' ? 'declined' : 'withdrawn'; logIt(h, who, msg || (who === 'space' ? '这次婉拒了' : '撤回了申请')) }
 export const HOST_STATUS = { applied: '等空间回复', countered: '空间提议了新比例', agreed: '谈好了', declined: '空间婉拒了', withdrawn: '已撤回' }
+
+// ---------- 点亮：靠足迹解锁城市 ----------
+// 社群成员一开始只看得到自己预约过的空间；参加活动、参加联动，才会点亮别的空间。
+// 认识的人（一起到场过、被主理人介绍并见过面）去过的地方，你能看见，但要自己去过才算点亮。
+const ACTIVE_B = ['pending', 'confirmed', 'proposed', 'arrived']
+export function myUnlocks() {
+  const out = [] // { type, how, date }
+  if (!me.value) return out
+  const id = me.value.id
+  const add = (type, how, date) => { if (!out.some((u) => u.type === type)) out.push({ type, how, date }) }
+  const b = state.bookings.filter((x) => x.memberId === id && ACTIVE_B.includes(x.status)).sort((a, c) => (a.date > c.date ? 1 : -1))[0]
+  if (b) add(state.type, `预约了「${bookingTypeById(b.typeId)?.name || '到访'}」`, b.date)
+  const ev = state.events.find((e) => myReg(e, id))
+  if (ev) add(state.type, `参加了「${ev.title}」`, ev.date)
+  state.collabs.filter((c) => c.joined.includes(id)).forEach((c) => c.hosts.forEach((t) => add(t, `参加了联动「${c.title}」`, c.date)))
+  Object.keys(state.cityJoined).forEach((k) => {
+    if (k.startsWith('other-')) add(k.slice(6), '报名了这里的活动', ymd(new Date()))
+    if (k.startsWith('host-')) { const h = hostAppById(k.slice(5)); if (h) add(h.space, `参加了「${h.title}」`, h.date) }
+  })
+  return out
+}
+// 主理人：自己的空间 + 一起联动过的空间
+export const ownerLit = () => [...new Set([state.type, ...state.collabs.filter((c) => c.status === 'open' && c.hosts.includes(state.type)).flatMap((c) => c.hosts)])]
+export const isUnlocked = (t) => (state.role === 'owner' ? ownerLit().includes(t) : myUnlocks().some((u) => u.type === t))
+// 认识的人：一起到场过的人 + 主理人介绍后见过面的人
+export function friends() {
+  if (!me.value) return []
+  const id = me.value.id
+  const map = {}
+  coAttended(id).forEach((x) => (map[x.m.id] = { m: x.m, how: `一起到场 ${x.n} 次` }))
+  introsOf(id).filter((i) => i.met).forEach((i) => { const o = introOther(i, id); if (o && !map[o.id]) map[o.id] = { m: o, how: '主理人介绍认识的' } })
+  return Object.values(map)
+}
+// 透过认识的人看见、但自己还没点亮的空间
+export function revealed() {
+  const out = {}
+  friends().forEach((f) => (f.m.trail || []).forEach((t) => {
+    if (isUnlocked(t.type)) return
+    ;(out[t.type] = out[t.type] || []).push(f.m.name)
+  }))
+  return Object.entries(out).map(([type, via]) => ({ type, via: [...new Set(via)] }))
+}
+// 一场活动对「我」是否可见：open = 在我点亮的空间 / 联动里有我点亮的空间；via = 认识的人去过；locked = 看不到
+export function accessOf(x) {
+  if (state.role === 'owner') return { level: 'open' }
+  if (x.hosts.some((t) => isUnlocked(t))) return { level: 'open', bridge: x.kind === 'collab' ? x.hosts.find((t) => !isUnlocked(t)) : null }
+  const r = revealed().find((v) => x.hosts.includes(v.type))
+  return r ? { level: 'via', via: r.via } : { level: 'locked' }
+}

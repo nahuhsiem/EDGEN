@@ -17,6 +17,9 @@
     </block>
 
     <block v-if="me">
+      <view class="card between" style="margin-top:24rpx" @click="go('/pages/me/trail')">
+        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">点亮了 {{ unlockN }} 个空间 · 认识 {{ friendN }} 人</view></view><text class="link">›</text>
+      </view>
       <view class="card host-cta" @click="go('/pages/host/index')">
         <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>
         <view class="disp" style="font-size:36rpx;margin:6rpx 0">借空间，办你自己的活动</view>
@@ -37,7 +40,7 @@
     <view class="card">
       <view class="h2">演示：字体风格</view>
       <view class="seg" style="margin:0">
-        <view :class="['seg-i', state.font === 'cute' && 'on']" @click="state.font = 'cute'">潮趣</view>
+        <view :class="['seg-i', state.font === 'cute' && 'on']" @click="state.font = 'cute'">高级</view>
         <view :class="['seg-i', state.font === 'warm' && 'on']" @click="state.font = 'warm'">温润</view>
       </view>
     </view>
@@ -63,14 +66,16 @@
     </view>
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
-    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.3 · 数据只保存在本机</view>
+    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.4 · 数据只保存在本机</view>
   </view>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps } from '../../store'
+import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends } from '../../store'
 const myApps = computed(() => myHostApps())
+const unlockN = computed(() => myUnlocks().length)
+const friendN = computed(() => friends().length)
 import { OFFERS } from '../../store/extras'
 const tools = [
   { t: '活动配方', d: '一个人也办得起来的有趣活动', url: '/pages/recipes/index' },

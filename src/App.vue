@@ -7,13 +7,17 @@ export default {}
 page {
   --paper: #faf7f2; --ink: #2b2620; --wall: #f1ebe2; --stone: #9a8f83; --line: #e6ded3; --moon: #b8925a;
   background: var(--paper); color: var(--ink); font-size: 28rpx; line-height: 1.7; letter-spacing: .3rpx;
-  --f-title: "ZCOOL KuaiLe", "Noto Serif SC", "Songti SC", serif; --w-title: 400;
-  --f-num: "Fredoka", "Jost", "Helvetica Neue", sans-serif; --w-num: 300;
-  --f-quote: "Fredoka", "PingFang SC", "Hiragino Sans GB", sans-serif;
-  font-family: "Fredoka", -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", sans-serif;
+  /* 高级：细宋体标题 + Instrument Serif 斜体英文与数字 + 苹方正文 */
+  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 400;
+  --f-num: "Instrument Serif", "Noto Serif SC", serif; --w-num: 400; --en-style: italic;
+  --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
+  font-family: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", sans-serif;
 }
 .en, .stat-n, .date-d, .slot-t, .code, .num { font-family: var(--f-num); }
-.en { text-transform: var(--en-case, lowercase); }
+.en { text-transform: var(--en-case, lowercase); font-style: var(--en-style, normal); }
+/* 中文不要斜体 */
+.en .zh, .zh-mix { font-style: normal; font-family: -apple-system, "PingFang SC", sans-serif; }
+.stat-n, .date-d, .num { font-weight: var(--w-num) !important; }
 .wrap { padding: 8rpx 40rpx 80rpx; }
 
 /* 卡片 = 发丝线分隔的一段，不用阴影和圆角 */
@@ -66,7 +70,7 @@ page {
 /* #ifdef H5 */
 /* 「温润」字体：宋体标题 + Jost 数字（v0.2 的样子），在「我的」里可以切换对比 */
 html[data-font="warm"] body, html[data-font="warm"] uni-page-body {
-  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 500; --f-num: "Jost", "Helvetica Neue", sans-serif; --en-case: uppercase; --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
+  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 500; --f-num: "Jost", "Helvetica Neue", sans-serif; --w-num: 300; --en-case: uppercase; --en-style: normal; --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
   font-family: "Jost", -apple-system, "PingFang SC", sans-serif;
 }
 /* #endif */

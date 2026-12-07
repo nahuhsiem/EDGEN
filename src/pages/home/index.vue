@@ -4,8 +4,8 @@
       <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'NINGBO' : state.space.city }}</view>
       <view class="cover-name">{{ state.space.name }}</view>
       <view class="cover-sub">{{ tpl.label }} · {{ state.space.district }}</view>
-      <view v-if="state.space.appointmentOnly" class="appt en">BY APPOINTMENT · 预约制</view>
-      <view class="cover-mark en">得月 EDGEN</view>
+      <view v-if="state.space.appointmentOnly" class="appt en">BY APPOINTMENT<text class="zh"> · 预约制</text></view>
+      <view class="cover-mark en"><text class="zh">得月</text> EDGEN</view>
       <view class="moon" @click="go('/pages/map/index')" />
       <view class="map-link" @click="go('/pages/map/index')">城市地图 ›</view>
     </view>
@@ -24,7 +24,7 @@
     </view>
 
     <view class="near-strip" @click="yue('city')">
-      <view><view class="en near-k">near you · 10km</view><view class="disp near-t">附近有 {{ nearN }} 场好玩的<text v-if="collabN"> · {{ collabN }} 场跨界联动</text></view></view>
+      <view><view class="en near-k">near you · 10km</view><view class="disp near-t">{{ nearN ? `附近有 ${nearN} 场好玩的` : '你的宁波还是暗的，先预约一次'}}<text v-if="collabN"> · {{ collabN }} 场跨界联动</text></view></view>
       <text class="near-go">›</text>
     </view>
 
@@ -100,7 +100,7 @@
 <script setup>
 import { computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
-import { state, tpl, isOwner, me, authorName, recipes, whoOffers, cityEvents, myCollabs } from '../../store'
+import { state, tpl, isOwner, me, authorName, recipes, whoOffers, visibleEvents, myCollabs } from '../../store'
 import { imgSrc } from '../../store/img'
 
 const greeting = computed(() => {
@@ -117,7 +117,7 @@ const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookst
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
-const nearN = computed(() => cityEvents().filter((x) => x.near).length)
+const nearN = computed(() => visibleEvents().filter((x) => x.near).length)
 const collabN = computed(() => myCollabs().length)
 const nearbyTop = computed(() => [...state.nearby].sort((a, b) => a.dist - b.dist).slice(0, 3))
 // 每周轮换一个配方，优先「适合闲时」的

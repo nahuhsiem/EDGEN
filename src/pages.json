@@ -200,6 +200,12 @@
       "style": {
         "navigationBarTitleText": "借空间"
       }
+    },
+    {
+      "path": "pages/me/trail",
+      "style": {
+        "navigationBarTitleText": "我的足迹"
+      }
     }
   ],
   "tabBar": {

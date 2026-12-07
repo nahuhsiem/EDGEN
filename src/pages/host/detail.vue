@@ -37,7 +37,7 @@
     <button v-if="iAmHost && ['applied', 'countered'].includes(h.status)" class="btn ghost" style="margin-top:16rpx" @click="decline('host')">撤回申请</button>
 
     <view v-if="h.status === 'agreed'" class="done">
-      <view class="en" style="font-size:22rpx;color:#e9c98e">it's on · 谈好了</view>
+      <view class="en" style="font-size:22rpx;color:#e9c98e">it's on · <text class="zh">谈好了</text></view>
       <view class="disp" style="font-size:36rpx;margin:8rpx 0">活动已经上线</view>
       <view style="font-size:24rpx;color:#e8dfd3">{{ h.space === state.type ? '已出现在本空间的活动列表，' : '' }}也会出现在「附近好玩」和城市地图上。报名费在活动结束后按 {{ h.split }} / {{ 100 - h.split }} 自动分给双方（接入微信支付后）。</view>
     </view>

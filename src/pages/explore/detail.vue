@@ -1,6 +1,7 @@
 <template>
-  <view v-if="x" class="wrap">
-    <view class="en kicker">{{ x.kind === 'collab' ? 'collab · 跨界联动' : 'event' }}</view>
+  <view v-if="x && x.access.level === 'locked'" class="wrap"><view class="banner">这里还暗着。参加联动活动、认识去过这里的人，它会慢慢亮起来。</view></view>
+  <view v-else-if="x" class="wrap">
+    <view class="en kicker">{{ x.kind === 'collab' ? 'collab' : 'event' }}<text v-if="x.kind === 'collab'" class="zh"> · 跨界联动</text></view>
     <view class="h1">{{ x.title }}</view>
     <view class="when">
       <view class="when-d en">{{ x.date.slice(5).replace('-', '.') }}</view>
@@ -17,6 +18,8 @@
       <view class="muted">{{ TEMPLATES[t].space.intro }}</view>
       <view class="muted" style="margin-top:8rpx">他们的社群常聊：<text v-for="g in TEMPLATES[t].tags.slice(0, 3)" :key="g">#{{ g }} </text></view>
     </view>
+    <view v-if="x.access.level === 'via'" class="banner">{{ x.access.via.join('、') }} 去过这个空间，所以你看得见这场。参加一次，就点亮它。</view>
+    <view v-if="x.access.bridge" class="banner">参加这场联动，会点亮{{ short(x.access.bridge) }}的社群。</view>
     <view v-if="x.hosts.length > 1" class="banner">来的人一半来自{{ short(x.hosts[0]) }}，一半来自{{ short(x.hosts[1]) }}。开场会有一个破冰问题，让你认识另一边的人。</view>
 
     <view class="row" style="gap:20rpx;margin-top:24rpx">
@@ -33,7 +36,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, cityEventById, isJoined, joinCity, spaceShort } from '../../store'
+import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks } from '../../store'
 import { TEMPLATES } from '../../store/templates'
 const id = ref(''), tick = ref(0)
 onLoad((q) => (id.value = q.id))
@@ -44,7 +47,12 @@ const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 const go = (url) => uni.navigateTo({ url })
 const toMap = () => go('/pages/map/index?mode=events&focus=' + id.value)
-function join() { const r = joinCity(x.value); tick.value++; uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' }) }
+function join() {
+  const before = myUnlocks().map((u) => u.type)
+  const r = joinCity(x.value); tick.value++
+  const lit = myUnlocks().filter((u) => !before.includes(u.type)).map((u) => short(u.type))
+  uni.showToast({ title: lit.length ? `点亮了${lit.join('、')}` : r.msg, icon: 'none' })
+}
 </script>
 
 <style>

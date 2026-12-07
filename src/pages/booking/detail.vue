@@ -7,13 +7,13 @@
     <view class="when">
       <view class="when-d en">{{ b.time === FLEX ? '—' : b.date.slice(5).replace('-', '.') }}</view>
       <view>
-        <view class="when-t en">{{ b.time === FLEX ? '时间待定' : wk(b.date) + ' ' + b.time }}</view>
+        <view class="when-t en zh-mix">{{ b.time === FLEX ? '时间待定' : wk(b.date) + ' ' + b.time }}</view>
         <view class="muted">{{ typeName }} · {{ b.party }} 人</view>
       </view>
     </view>
 
     <view v-if="b.status === 'proposed' && b.proposal" class="propose">
-      <view class="en prop-k">主理人提议</view>
+      <view class="en zh-mix prop-k"><text class="zh">主理人提议</text></view>
       <view class="prop-t disp">改到 {{ b.proposal.date.slice(5) }} {{ wk(b.proposal.date) }} {{ b.proposal.time }}</view>
       <view v-if="b.ownerMsg" class="prop-m">“{{ b.ownerMsg }}”</view>
       <view v-if="!isOwner" class="row" style="gap:20rpx;margin-top:24rpx">

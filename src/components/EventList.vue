@@ -1,7 +1,7 @@
 <template>
   <view class="wrap">
     <view v-for="c in incoming" :key="c.id" class="invite-box" @click="go('/pages/explore/collab')">
-      <view class="en" style="font-size:22rpx;color:#e9c98e">collab · 有人想和你合作</view>
+      <view class="en" style="font-size:22rpx;color:#e9c98e">collab · <text class="zh">有人想和你合作</text></view>
       <view class="disp" style="font-size:36rpx;margin:8rpx 0">{{ short(c.hosts[0]) }}：{{ c.title }}</view>
       <view style="font-size:24rpx;color:#e8dfd3">{{ c.desc }}</view>
     </view>

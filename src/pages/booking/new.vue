@@ -10,7 +10,7 @@
       <text v-if="bt.advanceHours" class="tag">至少提前 {{ bt.advanceHours }} 小时</text>
     </view>
     <view v-if="state.space.bookingNote" class="notice">
-      <view class="en notice-k">{{ state.space.appointmentOnly ? 'BY APPOINTMENT · 预约制' : '预约须知' }}</view>
+      <view class="en notice-k">{{ state.space.appointmentOnly ? 'BY APPOINTMENT' : '' }}<text class="zh">{{ state.space.appointmentOnly ? ' · 预约制' : '预约须知' }}</text></view>
       <view class="body">{{ state.space.bookingNote }}</view>
     </view>
 

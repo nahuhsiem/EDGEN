@@ -1,18 +1,18 @@
 <template>
   <view class="mp">
     <view class="head">
-      <view class="en city">{{ city.en }} · 宁波</view>
+      <view class="en city">{{ city.en }}<text class="zh"> · 宁波</text></view>
       <view class="mode">
         <text :class="['mode-i', mode === 'spaces' && 'on']" @click="mode = 'spaces'; sel = null; selE = null">空间</text>
         <text :class="['mode-i', mode === 'events' && 'on']" @click="mode = 'events'; sel = null">活动</text>
       </view>
       <block v-if="mode === 'events'">
-        <view class="title">{{ RADIUS_KM }} 公里内，{{ nearCount }} 场活动</view>
-        <view class="sub">按活动地点标在地图上。跨界联动用双圈标出。</view>
+        <view class="title">{{ RADIUS_KM }} 公里内，你看得见 {{ nearCount }} 场</view>
+        <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还有 {{ hiddenN }} 场藏在暗处，参加活动、认识更多人，它们会慢慢出现。</text></view>
       </block>
       <block v-else>
-      <view class="title">今夜，有 {{ litCount }} 处亮着</view>
-      <view class="sub">被点亮的空间，都由城里的主理人互相推荐。</view>
+      <view class="title">{{ litN ? `你点亮了 ${litN} 处` : '你的宁波，还是暗的' }}</view>
+      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '每个人的地图一开始都是暗的。预约一个空间、参加活动、参加联动，地图会一点点亮起来；认识的人去过的地方，会微微发光。' }}</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
@@ -27,21 +27,21 @@
       <block v-if="mode === 'events'">
         <view class="ring" :style="ringStyle" />
         <view class="me" :style="pos(ME_POS)"><view class="me-dot" /><text class="me-t">我在{{ ME_POS.name }}</text></view>
-        <view v-for="e in evts" :key="e.id" :class="['ev', e.kind === 'collab' && 'collab', !e.near && 'far', selE && selE.id === e.id && 'sel']" :style="pos(e)" @click="selE = e">
+        <view v-for="e in evts" :key="e.id" :class="['ev', e.kind === 'collab' && 'collab', e.access.level === 'via' && 'via', !e.near && 'far', selE && selE.id === e.id && 'sel']" :style="pos(e)" @click="selE = e">
           <view class="ev-dot" /><text class="ev-t en">{{ e.date.slice(5).replace('-', '.') }}</text>
         </view>
       </block>
-      <view v-for="s in (mode === 'spaces' ? city.spaces : [])" :key="s.id" :class="['pt', s.lit ? 'lit' : 'dim', shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="s.lit && pick(s)">
-        <view v-if="s.lit" class="glow" />
+      <view v-for="s in (mode === 'spaces' ? city.spaces : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="tap(s)">
+        <view v-if="light(s) === 'lit'" class="glow" />
         <view class="dot" />
-        <text v-if="s.lit && shown(s)" class="pt-name">{{ name(s) }}</text>
+        <text v-if="light(s) !== 'dim' && shown(s)" class="pt-name">{{ name(s) }}</text>
       </view>
     </view>
 
     <view v-if="mode === 'spaces'" class="legend">
-      <view class="row"><view class="lg lit" /><text>被点亮</text></view>
-      <view class="row"><view class="lg dim" /><text>在得月，还没被点亮</text></view>
-      <view v-if="state.role === 'member'" class="row"><view class="lg mine" /><text>我所在的空间</text></view>
+      <view class="row"><view class="lg lit" /><text>{{ isOwner ? '亮着' : '我点亮的' }}</text></view>
+      <view v-if="!isOwner" class="row"><view class="lg via" /><text>认识的人去过</text></view>
+      <view class="row"><view class="lg dim" /><text>还暗着</text></view>
     </view>
     <view v-if="state.role === 'owner'" class="mutual-link" @click="goMutual">主理人之间 · 互借场地、互相帮忙 ›</view>
 
@@ -55,6 +55,8 @@
         <text class="close" @click="selE = null">×</text>
       </view>
       <view class="why">{{ selE.desc }}</view>
+      <view v-if="selE.access.level === 'via'" class="by">{{ selE.access.via.join('、') }} 去过这个空间，所以你看得见这场。</view>
+      <view v-else-if="selE.access.bridge" class="by">参加这场联动，会点亮{{ short(selE.access.bridge) }}。</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
         <button class="btn" style="flex:1" @click="openE(selE)">看看 · {{ selE.going }} 人想去</button>
         <button class="btn ghost light" style="flex:1" @click="navTo(selE)">去这里</button>
@@ -70,10 +72,12 @@
         <text class="close" @click="sel = null">×</text>
       </view>
       <view class="why">“{{ sel.why }}”</view>
-      <view class="by">由「{{ sel.by }}」的主理人推荐点亮</view>
+      <view v-if="light(sel) === 'lit' && how(sel)" class="by">{{ how(sel) }}，点亮了这里</view>
+      <view v-if="light(sel) === 'via'" class="by">{{ viaOf(sel).join('、') }} 去过这里。你自己去一次，才算点亮。</view>
       <view class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
-        <button class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
+        <button v-if="light(sel) === 'lit'" class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
+        <button v-else class="btn" style="flex:1" @click="toCity">看看能参加的活动</button>
         <button class="btn ghost light" style="flex:1" @click="navTo(sel)">去这里</button>
       </view>
     </view>
@@ -83,7 +87,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, resetDemo, cityEvents, spaceShort } from '../../store'
+import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 import { CITIES, cityMapSvg } from '../../store/city'
@@ -93,8 +97,20 @@ const bg = cityMapSvg()
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
 const filter = ref(''), sel = ref(null), selE = ref(null), mode = ref('spaces')
 // 同一个地点的多场活动错开一点，免得叠在一起
-const evts = computed(() => { const seen = {}; return cityEvents().map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
+const evts = computed(() => { const seen = {}; return visibleEvents().map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
 const nearCount = computed(() => evts.value.filter((e) => e.near).length)
+const hiddenN = computed(() => cityEvents().length - evts.value.length)
+const rev = computed(() => revealed())
+const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.some((v) => v.type === s.type) ? 'via' : 'dim')
+const litN = computed(() => city.value.spaces.filter((s) => light(s) === 'lit').length)
+const viaOf = (s) => rev.value.find((v) => v.type === s.type)?.via || []
+const how = (s) => myUnlocks().find((u) => u.type === s.type)?.how || ''
+function tap(s) {
+  const l = light(s)
+  if (l === 'dim') return uni.showToast({ title: s.type ? '这里还暗着：参加联动活动，或认识去过的人' : '这里还暗着', icon: 'none' })
+  pick(s)
+}
+const toCity = () => { state.yueTab = 'city'; uni.switchTab({ url: '/pages/yue/index' }) }
 // 10 公里的圈：示意地图上约等于宽度的 55%（地图高宽比 1.4）
 const ringStyle = `left:${ME_POS.x}%;top:${ME_POS.y}%;width:110%;height:${110 / 1.4}%`
 const short = (t) => spaceShort(t)
@@ -160,6 +176,11 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .pt.lit .dot { width: 22rpx; height: 22rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); }
 .pt.lit .glow { position: absolute; top: 50%; left: 50%; width: 90rpx; height: 90rpx; margin: -45rpx 0 0 -45rpx; border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .45), rgba(233, 201, 142, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
 .pt.lit { z-index: 2; padding: 10rpx; }
+.pt.via { z-index: 2; padding: 10rpx; }
+.pt.via .dot { width: 20rpx; height: 20rpx; background: transparent; border: 2px solid rgba(233, 201, 142, .7); box-shadow: 0 0 16rpx rgba(233, 201, 142, .35); }
+.pt.via .pt-name { color: #b5aa9c; }
+.lg.via { border: 2px solid #e9c98e; }
+.ev.via .ev-dot { background: transparent; border: 2px solid #e9c98e; }
 .pt-name { position: absolute; top: 46rpx; white-space: nowrap; font-size: 22rpx; color: #f3ece1; text-shadow: 0 0 12rpx #1f1b17; }
 .pt.sel .dot { box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35); }
 .pt.mine .dot { outline: 2px solid #f3ece1; outline-offset: 6rpx; }

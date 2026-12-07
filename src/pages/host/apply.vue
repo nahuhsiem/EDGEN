@@ -1,6 +1,6 @@
 <template>
   <view v-if="me" class="wrap">
-    <view class="en kicker">apply · 申请借用</view>
+    <view class="en kicker">apply · <text class="zh">申请借用</text></view>
     <view class="h1">借{{ short(space) }}办一场</view>
     <view class="muted" style="margin-top:8rpx">可借：{{ info.when }} · 最多 {{ info.cap }} 人</view>
     <view class="card">

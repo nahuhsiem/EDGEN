@@ -2,7 +2,7 @@
   <view class="wrap">
     <!-- 主理人：别人想借我的空间 -->
     <block v-if="isOwner">
-      <view class="en kicker">open your space · 借场地</view>
+      <view class="en kicker">open your space · <text class="zh">借场地</text></view>
       <view class="h1">把空着的时间，借给有手艺的人</view>
       <view class="body" style="color:#6b6158;margin:12rpx 0">会针织、做手工、讲书、做饭的人，很多没有自己的空间。借给他们办活动，收入按比例分成（默认一半一半，可以谈）。空间多了人气，社群多了新面孔。</view>
       <view class="card">
@@ -22,7 +22,7 @@
 
     <!-- 社群成员：借别人的空间办自己的活动 -->
     <block v-else>
-      <view class="en kicker">host your own · 借空间办活动</view>
+      <view class="en kicker">host your own · <text class="zh">借空间办活动</text></view>
       <view class="h1">你会的事，也可以办成一场活动</view>
       <view class="body" style="color:#6b6158;margin:12rpx 0">没有自己的店也没关系。挑一个喜欢的空间，申请借用时段，报名费按比例分成，默认一半一半，和主理人商量着定。</view>
 
