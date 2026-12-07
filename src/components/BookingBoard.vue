@@ -14,18 +14,23 @@
         </view>
       </scroll-view>
 
-      <view v-if="pendingAll.length" class="card">
+      <view v-if="pendingAll.length || waitingGuest.length" class="card">
         <view class="h2">待确认</view>
         <view v-for="b in pendingAll" :key="b.id" class="bk">
-          <view class="between">
+          <view class="between" @click="go('/pages/booking/detail?id=' + b.id)">
             <text>{{ name(b) }} · {{ b.party }} 人</text>
-            <text class="muted">{{ b.date.slice(5) }} {{ b.time }}</text>
+            <text class="muted">{{ b.time === FLEX ? '想约：时间待商量' : b.date.slice(5) + ' ' + b.time }}</text>
           </view>
-          <view class="muted">{{ typeName(b) }}<text v-if="b.note"> · {{ b.note }}</text></view>
+          <view class="muted" @click="go('/pages/booking/detail?id=' + b.id)">{{ typeName(b) }}<text v-if="b.note"> · {{ b.note }}</text></view>
           <view class="row" style="gap:16rpx;margin-top:12rpx">
-            <button class="btn small" @click="set(b, 'confirmed')">确认</button>
+            <button v-if="b.time !== FLEX" class="btn small" @click="set(b, 'confirmed')">确认</button>
+            <button class="btn small ghost" @click="go('/pages/booking/detail?id=' + b.id)">{{ b.time === FLEX ? '回一个时间' : '改时间' }}</button>
             <button class="btn small ghost" @click="set(b, 'declined')">婉拒</button>
           </view>
+        </view>
+        <view v-for="b in waitingGuest" :key="b.id" class="bk" @click="go('/pages/booking/detail?id=' + b.id)">
+          <view class="between"><text>{{ name(b) }} · {{ b.party }} 人</text><text class="tag warn">等 TA 回复</text></view>
+          <view class="muted">你提议改到 {{ b.proposal.date.slice(5) }} {{ b.proposal.time }}</view>
         </view>
       </view>
 
@@ -66,10 +71,12 @@
 
       <block v-if="me">
         <view class="sec"><text class="sec-t">我的预约</text></view>
-        <view v-for="b in mine" :key="b.id" class="card">
+        <view v-for="b in mine" :key="b.id" class="card" @click="go('/pages/booking/detail?id=' + b.id)">
           <view class="between"><text style="font-weight:600">{{ typeName(b) }}</text><text :class="['tag', S[b.status].cls]">{{ S[b.status].label }}</text></view>
-          <view class="muted">{{ b.date }} {{ b.time }} · {{ b.party }} 人<text v-if="b.note"> · {{ b.note }}</text></view>
-          <button v-if="b.status === 'pending' || b.status === 'confirmed'" class="btn small ghost" style="margin-top:14rpx" @click="cancelMine(b)">取消预约</button>
+          <view class="muted">{{ b.time === FLEX ? '时间待主理人回复' : b.date + ' ' + b.time }} · {{ b.party }} 人<text v-if="b.note"> · {{ b.note }}</text></view>
+          <view v-if="b.status === 'proposed'" class="remember">主理人提议改到 {{ b.proposal.date.slice(5) }} {{ b.proposal.time }}，点开回复</view>
+          <view v-else-if="b.ownerMsg" class="remember">主理人：{{ b.ownerMsg }}</view>
+          <button v-if="b.status === 'pending' || b.status === 'confirmed'" class="btn small ghost" style="margin-top:14rpx" @click.stop="cancelMine(b)">取消预约</button>
         </view>
         <view v-if="!mine.length" class="muted">还没有预约</view>
       </block>
@@ -79,7 +86,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { state, isOwner, me, memberById, bookingTypeById, isOpenOn, setBookingStatus, bookingsOf, ymd, BOOKING_STATUS as S } from '../store'
+import { state, isOwner, me, memberById, bookingTypeById, isOpenOn, setBookingStatus, bookingsOf, ymd, BOOKING_STATUS as S, FLEX } from '../store'
 
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const day = ref(ymd(new Date()))
@@ -90,6 +97,7 @@ const dates = computed(() =>
     return { date, w: i === 0 ? '今天' : W[t.getDay()], open: isOpenOn(date), n: state.bookings.filter((b) => b.date === date && active(b)).length }
   })
 )
+const waitingGuest = computed(() => state.bookings.filter((b) => b.status === 'proposed' && b.proposal))
 const pendingAll = computed(() => state.bookings.filter((b) => b.status === 'pending').sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)))
 const dayGroups = computed(() => {
   const list = state.bookings.filter((b) => b.date === day.value && active(b) && b.status !== 'pending')

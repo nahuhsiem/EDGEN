@@ -158,6 +158,12 @@
       "style": {
         "navigationBarTitleText": "主理人之间"
       }
+    },
+    {
+      "path": "pages/booking/detail",
+      "style": {
+        "navigationBarTitleText": "预约"
+      }
     }
   ],
   "tabBar": {

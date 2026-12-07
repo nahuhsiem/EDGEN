@@ -4,6 +4,7 @@
       <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'NINGBO' : state.space.city }}</view>
       <view class="cover-name">{{ state.space.name }}</view>
       <view class="cover-sub">{{ tpl.label }} · {{ state.space.district }}</view>
+      <view v-if="state.space.appointmentOnly" class="appt en">BY APPOINTMENT · 预约制</view>
       <view class="cover-mark en">得月 EDGEN</view>
       <view class="moon" @click="go('/pages/map/index')" />
       <view class="map-link" @click="go('/pages/map/index')">城市地图 ›</view>
@@ -26,7 +27,8 @@
       <view class="h2">你还不是社群成员</view>
       <view class="muted">加入后可以收到公告、报名仅限社群成员的活动。</view>
       <view class="gap" />
-      <button class="btn" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
+      <button v-if="state.space.appointmentOnly && firstType" class="btn" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
+      <button :class="['btn', state.space.appointmentOnly && 'ghost']" :style="state.space.appointmentOnly ? 'margin-top:20rpx' : ''" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
     </view>
     <view v-else class="row" style="gap:20rpx">
       <button class="btn ghost" style="flex:1" @click="go('/pages/invite/index')">{{ isOwner ? '邀请与推荐' : '邀请朋友' }}</button>
@@ -107,6 +109,7 @@ const greeting = computed(() => {
   return me.value ? `${t}，${me.value.name}。欢迎回来。` : `${t}，欢迎来坐坐。`
 })
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
+const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
 const nearbyTop = computed(() => [...state.nearby].sort((a, b) => a.dist - b.dist).slice(0, 3))
@@ -133,6 +136,7 @@ onShareAppMessage(() => ({
 .moon { position: absolute; right: 48rpx; top: 40rpx; width: 64rpx; height: 64rpx; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #f3e3c3, #c9a46a 70%); box-shadow: 0 0 60rpx 10rpx rgba(201,164,106,.28); opacity: .92; }
 .map-link { position: absolute; right: 40rpx; top: 118rpx; font-size: 22rpx; color: #e9c98e; border-bottom: 1px solid rgba(233,201,142,.5); line-height: 1.4; }
 .cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
+.appt { display: inline-block; margin-top: 24rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #e9c98e; border: 1px solid rgba(233,201,142,.6); border-radius: 999rpx; padding: 4rpx 20rpx; }
 .stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
 .feat { white-space: nowrap; }
 .feat-i { display: inline-block; width: 280rpx; margin-right: 24rpx; vertical-align: top; white-space: normal; }

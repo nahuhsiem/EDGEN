@@ -4,7 +4,7 @@ import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 
-const KEY = 'edgen-v4'
+const KEY = 'edgen-v5'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -56,6 +56,17 @@ function seedGroup(type, tpl, events) {
 
 const NAMES = ['林晓雯', '陈一舟', '周可', '王思远', '徐静', '应家豪', '俞佳', '胡晨', '邵雨桐', '史蔚然', '张默', '孙乐怡']
 
+// 哪些空间默认是「预约制」：不预约不能进门
+const APPT = { gallery: true, boutique: true, bookstore: false, cafe: false, restaurant: true, bar: false }
+const NOTE = {
+  gallery: '本空间为预约制。请按预约时间到达，迟到 15 分钟以上时段会顺延给下一位。展厅内可拍照，请勿使用闪光灯。',
+  cafe: '座位保留 15 分钟。临时有事请在小程序里取消，把位置留给别人。',
+  restaurant: '本店为预约制，每晚只做少量的桌。忌口和过敏请写在备注里；需要改期请提前一天说。',
+  bookstore: '二楼阅读座位可预约，安静区域请把手机调成静音。',
+  boutique: '本店为预约制，一次只接待一组客人。写下想看的品牌或尺码，我们会提前备好。',
+  bar: '吧台座位保留 20 分钟。未满 18 岁请勿预约。',
+}
+
 function seed(type) {
   const tpl = TEMPLATES[type]
   const members = NAMES.map((name, i) => ({
@@ -98,7 +109,7 @@ function seed(type) {
   members.slice(0, Math.min(cap2, 9)).forEach((m) =>
     events[1].registrations.push({ memberId: m.id, plusOne: false, status: 'confirmed', code: code6(), checkedIn: false })
   )
-  const bookingTypes = tpl.bookingTypes.map((b, i) => ({ id: `b${i + 1}`, enabled: true, ...b, slots: [...b.slots] }))
+  const bookingTypes = tpl.bookingTypes.map((b, i) => ({ id: `b${i + 1}`, enabled: true, advanceHours: 2, horizonDays: 14, ...b, slots: [...b.slots] }))
   const bookings = []
   const mk = (typeIdx, dayOff, slotIdx, memberIdx, party, status, note = '') => {
     const bt = bookingTypes[typeIdx]
@@ -113,12 +124,15 @@ function seed(type) {
   mk(0, -3, 2, 7, 1, 'noshow')
   mk(1, 1, 0, 3, 2, 'pending', '想看一下新作品')
   mk(1, 2, 1, 8, 4, 'pending')
+  // 一条「再商量」的请求，一条主理人提议改时间的预约
+  bookings.push({ id: `k${bookings.length + 1}`, typeId: bookingTypes[bookingTypes.length - 1].id, date: nextOpenDate(tpl.openDays, 3), time: '再商量', party: 2, memberId: 'm9', note: '下周末下午都可以，想带外地来的朋友', status: 'pending', ownerMsg: '', proposal: null, at: daysFromNow(0).date })
+  { const bt = bookingTypes[0]; bookings.push({ id: `k${bookings.length + 1}`, typeId: bt.id, date: nextOpenDate(tpl.openDays, 1), time: bt.slots[0], party: 2, memberId: 'm10', note: '', status: 'proposed', ownerMsg: '那天上午有布展，下午人少更舒服，可以吗？', proposal: { date: nextOpenDate(tpl.openDays, 1), time: bt.slots[Math.min(4, bt.slots.length - 1)] }, at: daysFromNow(-1).date }) }
   return {
     type,
     openDays: [...tpl.openDays],
     bookingTypes,
     bookings,
-    space: { ...tpl.space, city: '宁波' },
+    space: { ...tpl.space, city: '宁波', appointmentOnly: APPT[type], bookingNote: NOTE[type], address: tpl.space.district },
     role: 'owner', // owner | member | guest
     meId: 'm10', // 社群成员视角下的「我」
     members,
@@ -293,11 +307,33 @@ export const BOOKING_STATUS = {
   confirmed: { label: '已确认', cls: 'ok' },
   arrived: { label: '已到店', cls: 'ok' },
   noshow: { label: '未到', cls: 'warn' },
+  proposed: { label: '主理人提议改时间', cls: 'warn' },
   declined: { label: '已婉拒', cls: '' },
   cancelled: { label: '已取消', cls: '' },
 }
-const HOLDING = ['pending', 'confirmed', 'arrived'] // 这些状态占用名额
+const HOLDING = ['pending', 'confirmed', 'arrived', 'proposed'] // 这些状态占用名额
 
+export const FLEX = '再商量'
+// 主理人提议一个新时间（改约）；客人接受后变成已确认
+export function proposeTime(b, date, time, msg) {
+  if (!FLOW[b.status].includes('proposed') || !date || !time) return false
+  b.proposal = { date, time }
+  b.status = 'proposed'
+  if (msg && msg.trim()) b.ownerMsg = msg.trim()
+  return true
+}
+export function acceptProposal(b) {
+  if (b.status !== 'proposed' || !b.proposal) return false
+  b.date = b.proposal.date; b.time = b.proposal.time; b.proposal = null; b.status = 'confirmed'
+  return true
+}
+export const bookingById = (id) => state.bookings.find((b) => b.id === id)
+// 访客直接预约：填名字就加入社群并提交预约
+export function bookAsGuest({ name, phone, ...rest }) {
+  if (!(name || '').trim()) return { ok: false, msg: '请留个名字' }
+  const m = joinWithInvite({ name: name.trim(), phone, inviteCode: 'ch_store' })
+  return book({ ...rest, memberId: m.id })
+}
 export const bookingTypeById = (id) => state.bookingTypes.find((b) => b.id === id)
 export const isOpenOn = (date) => state.openDays.includes(new Date(date + 'T00:00:00').getDay())
 
@@ -314,12 +350,15 @@ export function slotsFor(bt, date) {
   return bt.slots.map((time) => {
     const left = bt.capacity - slotUsed(bt, date, time)
     const past = date < today || (date === today && time <= hm)
-    return { time, left, past }
+    // 至少提前几小时预约
+    const soon = !past && new Date(`${date}T${time}:00`).getTime() - now.getTime() < (bt.advanceHours || 0) * 3600000
+    return { time, left, past, soon }
   })
 }
 
 // 未来 n 天里营业的日期
 export function upcomingOpenDates(n = 14) {
+  n = Number(n) || 14
   const out = []
   for (let i = 0; i < n; i++) {
     const d = ymd(new Date(Date.now() + i * 86400000))
@@ -336,27 +375,36 @@ export function book({ typeId, date, time, party, memberId, note }) {
   if (!isOpenOn(date)) return { ok: false, msg: '这天不营业' }
   party = Number(party) || 1
   if (party < 1 || party > bt.maxParty) return { ok: false, msg: `每次最多 ${bt.maxParty} 人` }
-  const slot = slotsFor(bt, date).find((s) => s.time === time)
-  if (!slot) return { ok: false, msg: '没有这个时段' }
-  if (slot.past) return { ok: false, msg: '这个时段已经过了' }
-  const need = bt.unit === '组' ? 1 : party
-  if (slot.left < need) return { ok: false, msg: '这个时段名额不够了' }
-  const dup = state.bookings.find((b) => b.memberId === memberId && b.date === date && b.time === time && HOLDING.includes(b.status))
+  if (time === FLEX) {
+    // 约不上现成时段：留下想来的时间，由主理人回复一个时间
+    if (!(note || '').trim()) return { ok: false, msg: '写一下你方便的时间' }
+  } else {
+    const slot = slotsFor(bt, date).find((s) => s.time === time)
+    if (!slot) return { ok: false, msg: '没有这个时段' }
+    if (slot.past) return { ok: false, msg: '这个时段已经过了' }
+    if (slot.soon) return { ok: false, msg: `需要至少提前 ${bt.advanceHours} 小时预约` }
+    const need = bt.unit === '组' ? 1 : party
+    if (slot.left < need) return { ok: false, msg: '这个时段名额不够了' }
+  }
+  const dup = time !== FLEX && state.bookings.find((b) => b.memberId === memberId && b.date === date && b.time === time && HOLDING.includes(b.status))
   if (dup) return { ok: false, msg: '这个时段你已经有预约了' }
-  const b = { id: uid('k'), typeId, date, time, party, memberId, note: note || '', status: bt.approval ? 'pending' : 'confirmed', at: ymd(new Date()) }
+  const b = { id: uid('k'), typeId, date, time, party, memberId, note: note || '', status: bt.approval || time === FLEX ? 'pending' : 'confirmed', ownerMsg: '', proposal: null, at: ymd(new Date()) }
   state.bookings.push(b)
-  return { ok: true, booking: b, msg: bt.approval ? '已提交，等主理人确认' : '预约成功' }
+  return { ok: true, booking: b, msg: b.status === 'pending' ? '已提交，等主理人回复' : '预约成功' }
 }
 
 // 状态流转：只允许合理的变化
 const FLOW = {
-  pending: ['confirmed', 'declined', 'cancelled'],
-  confirmed: ['arrived', 'noshow', 'cancelled'],
+  pending: ['confirmed', 'declined', 'cancelled', 'proposed'],
+  confirmed: ['arrived', 'noshow', 'cancelled', 'proposed'],
+  proposed: ['confirmed', 'cancelled', 'proposed'],
   arrived: [], noshow: ['arrived'], declined: [], cancelled: [],
 }
-export function setBookingStatus(b, status) {
+export function setBookingStatus(b, status, msg) {
   if (!FLOW[b.status].includes(status)) return false
+  if (status === 'confirmed' && b.time === FLEX) return false // 「再商量」的预约要先定一个时间
   b.status = status
+  if (msg !== undefined && msg.trim()) b.ownerMsg = msg.trim()
   if (status === 'arrived') { const m = memberById(b.memberId); if (m) m.visits += 1 }
   return true
 }

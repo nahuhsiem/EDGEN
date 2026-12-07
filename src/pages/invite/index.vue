@@ -12,12 +12,13 @@
         <button class="btn small" style="margin-left:16rpx" :disabled="!label" @click="newChannel">生成</button>
       </view>
 
-      <view class="sec"><text class="sec-t">谁带来的人最多</text></view>
-      <view v-for="(m, i) in top" :key="m.id" class="card between" @click="go('/pages/members/detail?id=' + m.id)">
-        <view class="row"><text class="rank">{{ i + 1 }}</text><view class="avatar">{{ m.name.slice(0, 1) }}</view><text>{{ m.name }}</text></view>
-        <text class="muted">邀请 {{ count(m.inviteCode) }} 位</text>
+      <view class="sec"><text class="sec-t">因缘际会</text></view>
+      <view class="muted" style="margin:-8rpx 4rpx 16rpx">谁让更多人在这里相遇：带来的朋友，加上在这里结识的人。</view>
+      <view v-for="(x, i) in top" :key="x.m.id" class="card between" @click="go('/pages/members/detail?id=' + x.m.id)">
+        <view class="row"><text class="rank en">{{ i + 1 }}</text><view class="avatar">{{ x.m.name.slice(0, 1) }}</view><text>{{ x.m.name }}</text></view>
+        <text class="muted">{{ [x.brought && `带来 ${x.brought} 位朋友`, x.met && `结识 ${x.met} 位`].filter(Boolean).join(' · ') }}</text>
       </view>
-      <view v-if="!top.length" class="muted">还没有社群成员邀请过别人</view>
+      <view v-if="!top.length" class="muted">缘分还在路上</view>
     </block>
 
     <block v-else-if="me">
@@ -28,7 +29,7 @@
         <view class="input" style="word-break:break-all">{{ inviteLink(me.inviteCode) }}</view>
         <button class="btn" @click="copy(me.inviteCode)">复制邀请链接</button>
         <view class="gap" />
-        <view class="muted">你已经邀请了 {{ count(me.inviteCode) }} 位朋友</view>
+        <view class="muted">你带来了 {{ count(me.inviteCode) }} 位朋友，在这里结识了 {{ metOf(me.id) }} 位</view>
       </view>
     </block>
   </view>
@@ -37,10 +38,13 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onShareAppMessage } from '@dcloudio/uni-app'
-import { state, isOwner, me, addChannel, inviteLink } from '../../store'
+import { state, isOwner, me, addChannel, inviteLink, coAttended, introsOf } from '../../store'
 const label = ref('')
 const count = (code) => state.members.filter((m) => m.referredBy === code).length
-const top = computed(() => state.members.filter((m) => count(m.inviteCode) > 0).sort((a, b) => count(b.inviteCode) - count(a.inviteCode)).slice(0, 10))
+// 结识 = 一起到场过的人 ∪ 主理人介绍后见过面的人
+const metOf = (id) => new Set([...coAttended(id).map((x) => x.m.id), ...introsOf(id).filter((i) => i.met).map((i) => (i.a === id ? i.b : i.a))]).size
+const top = computed(() => state.members.map((m) => ({ m, brought: count(m.inviteCode), met: metOf(m.id) }))
+  .filter((x) => x.brought + x.met > 0).sort((a, b) => b.brought + b.met - (a.brought + a.met)).slice(0, 10))
 const copy = (code) => uni.setClipboardData({ data: inviteLink(code) })
 const newChannel = () => { addChannel(label.value); label.value = '' }
 const go = (url) => uni.navigateTo({ url })

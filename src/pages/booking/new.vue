@@ -7,13 +7,14 @@
       <text v-if="bt.membersOnly" class="tag">仅社群成员</text>
       <text class="tag">每段 {{ bt.duration }} 分钟</text>
       <text v-if="bt.approval" class="tag warn">提交后需主理人确认</text>
+      <text v-if="bt.advanceHours" class="tag">至少提前 {{ bt.advanceHours }} 小时</text>
+    </view>
+    <view v-if="state.space.bookingNote" class="notice">
+      <view class="en notice-k">{{ state.space.appointmentOnly ? 'BY APPOINTMENT · 预约制' : '预约须知' }}</view>
+      <view class="body">{{ state.space.bookingNote }}</view>
     </view>
 
     <view v-if="!bt.enabled" class="banner">这个预约项目暂停了。</view>
-    <block v-else-if="state.role === 'guest'">
-      <view class="banner">{{ bt.membersOnly ? '这是社群成员专享的预约。' : '' }}加入社群后就能预约，只需要填名字。</view>
-      <button class="btn" @click="go('/pages/invite/join?inv=ch_store&bt=' + bt.id)">加入社群并预约</button>
-    </block>
     <block v-else-if="isOwner">
       <view class="banner">你现在是主理人视角。到「我的」切换成社群成员即可体验预约。</view>
     </block>
@@ -28,11 +29,16 @@
 
       <view class="label" style="margin-left:4rpx">选择时段</view>
       <view class="slots">
-        <view v-for="s in slots" :key="s.time" :class="['slot', time === s.time && 'on', (s.past || s.left < need) && 'off']" @click="pickSlot(s)">
+        <view v-for="s in slots" :key="s.time" :class="['slot', time === s.time && 'on', (s.past || s.soon || s.left < need) && 'off']" @click="pickSlot(s)">
           <view class="slot-t">{{ s.time }}</view>
-          <view class="slot-l">{{ s.past ? '已过' : s.left < need ? '已满' : bt.unit === '组' ? '可约' : '余 ' + s.left }}</view>
+          <view class="slot-l">{{ s.past ? '已过' : s.soon ? '太近了' : s.left < need ? '已满' : bt.unit === '组' ? '可约' : '余 ' + s.left }}</view>
+        </view>
+        <view :class="['slot', 'flex', time === FLEX && 'on']" @click="time = FLEX">
+          <view class="slot-t">都不合适</view>
+          <view class="slot-l">和主理人商量</view>
         </view>
       </view>
+      <view v-if="time === FLEX" class="banner">写下你方便的日子和时间，主理人会回你一个时间。</view>
 
       <view class="card">
         <view class="between">
@@ -43,10 +49,18 @@
             <text class="st" @click="party < bt.maxParty && party++">+</text>
           </view>
         </view>
-        <view class="label" style="margin-top:20rpx">备注（选填）</view>
-        <input class="input" v-model="note" :placeholder="notePh" />
+        <view class="label" style="margin-top:20rpx">{{ time === FLEX ? '你方便的时间（必填）' : '备注（选填）' }}</view>
+        <input class="input" v-model="note" :placeholder="time === FLEX ? '比如：周末下午都可以' : notePh" />
       </view>
-      <button class="btn" :disabled="!time" @click="submit">{{ time ? `预约 ${date.slice(5)} ${time}` : '请选择时段' }}</button>
+      <view v-if="state.role === 'guest'" class="card">
+        <view class="label">怎么称呼你</view>
+        <input class="input" v-model="gName" placeholder="名字" />
+        <view class="label">手机号（只有主理人能看到）</view>
+        <input class="input" type="number" v-model="gPhone" placeholder="方便主理人联系你" />
+        <view class="muted">提交预约即加入{{ short }}的社群，之后的预约和活动都在这里。正式版用微信一键授权，不用手填。</view>
+      </view>
+      <button class="btn" :disabled="!canSubmit" @click="submit">{{ btnText }}</button>
+      <view class="muted" style="text-align:center;margin-top:16rpx">{{ bt.approval || time === FLEX ? '主理人回复后会通知你' : '预约成功后，前一天会提醒你' }}</view>
     </block>
   </view>
 </template>
@@ -54,12 +68,15 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, me, isOwner, bookingTypeById, slotsFor, upcomingOpenDates, book } from '../../store'
+import { state, me, isOwner, bookingTypeById, slotsFor, upcomingOpenDates, book, bookAsGuest, FLEX } from '../../store'
 
-const id = ref(''), date = ref(''), time = ref(''), party = ref(1), note = ref('')
+const id = ref(''), date = ref(''), time = ref(''), party = ref(1), note = ref(''), gName = ref(''), gPhone = ref('')
 onLoad((q) => (id.value = q.type))
 const bt = computed(() => bookingTypeById(id.value))
-const dates = computed(() => upcomingOpenDates(14))
+const dates = computed(() => upcomingOpenDates(bt.value?.horizonDays || 14))
+const short = computed(() => state.space.name.replace(/（.*）/, ''))
+const canSubmit = computed(() => time.value && (time.value !== FLEX || note.value.trim()) && (state.role !== 'guest' || gName.value.trim()))
+const btnText = computed(() => !time.value ? '请选择时段' : time.value === FLEX ? '请主理人回个时间' : `预约 ${date.value.slice(5)} ${time.value}`)
 watch(dates, (d) => { if (!date.value && d.length) date.value = d[0] }, { immediate: true })
 const slots = computed(() => (bt.value && date.value ? slotsFor(bt.value, date.value) : []))
 const need = computed(() => (bt.value?.unit === '组' ? 1 : party.value))
@@ -68,16 +85,21 @@ const notePh = computed(() => ({ restaurant: '忌口、过敏、纪念日', bar:
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 const pick = (d) => { date.value = d; time.value = '' }
-const pickSlot = (s) => { if (!s.past && s.left >= need.value) time.value = s.time }
+const pickSlot = (s) => { if (!s.past && !s.soon && s.left >= need.value) time.value = s.time }
 const go = (url) => uni.navigateTo({ url })
 function submit() {
-  const r = book({ typeId: bt.value.id, date: date.value, time: time.value, party: party.value, memberId: me.value.id, note: note.value })
+  const data = { typeId: bt.value.id, date: date.value, time: time.value, party: party.value, note: note.value }
+  const r = state.role === 'guest' ? bookAsGuest({ ...data, name: gName.value, phone: gPhone.value }) : book({ ...data, memberId: me.value.id })
   uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
-  if (r.ok) setTimeout(() => (state.yueTab = 'booking', uni.switchTab({ url: '/pages/yue/index' })), 700)
+  if (r.ok) setTimeout(() => uni.redirectTo({ url: '/pages/booking/detail?id=' + r.booking.id }), 700)
 }
 </script>
 
 <style>
+.notice { border: 1px solid #e6ded3; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
+.notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #b8925a; margin-bottom: 8rpx; }
+.slot.flex { background: transparent; border: 1px dashed #b8a998; }
+.slot.flex.on { background: #2b2620; border-color: #2b2620; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
 .date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 16rpx; background: #faf7f2; }
 .date.on { background: #2b2620; color: #faf7f2; }

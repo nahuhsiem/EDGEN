@@ -1,6 +1,15 @@
 <template>
   <view class="wrap">
-    <view class="sec" style="margin-top:0"><text class="sec-t">营业日</text></view>
+    <view class="sec" style="margin-top:0"><text class="sec-t">预约方式</text></view>
+    <view class="card">
+      <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#2b2620" /></view>
+      <view class="label" style="margin-top:20rpx">预约须知（客人预约时会看到）</view>
+      <textarea class="textarea" style="height:180rpx" v-model="state.space.bookingNote" placeholder="比如：迟到 15 分钟时段顺延；忌口请写在备注" />
+      <view class="label">地址（导航用）</view>
+      <input class="input" v-model="state.space.address" placeholder="比如：海曙区月湖西岸 12 号" />
+    </view>
+
+    <view class="sec"><text class="sec-t">营业日</text></view>
     <view class="days">
       <text v-for="(w, i) in W" :key="i" :class="['day', state.openDays.includes(i) && 'on']" @click="toggleDay(i)">{{ w }}</text>
     </view>
@@ -19,6 +28,8 @@
         </view>
         <view><view class="label">每次最多人数</view><input class="input" type="number" :value="bt.maxParty" @input="bt.maxParty = Math.max(1, Number($event.detail.value) || 1)" /></view>
         <view><view class="label">时长（分钟）</view><input class="input" type="number" :value="bt.duration" @input="bt.duration = Number($event.detail.value) || 60" /></view>
+        <view><view class="label">至少提前几小时</view><input class="input" type="number" :value="bt.advanceHours" @input="bt.advanceHours = Math.max(0, Number($event.detail.value) || 0)" /></view>
+        <view><view class="label">最多提前几天</view><input class="input" type="number" :value="bt.horizonDays" @input="bt.horizonDays = Math.min(60, Math.max(1, Number($event.detail.value) || 14))" /></view>
       </view>
       <view class="label">时段（用逗号分开）</view>
       <input class="input" :value="bt.slots.join(', ')" @blur="setSlots(bt, $event.detail.value)" />
