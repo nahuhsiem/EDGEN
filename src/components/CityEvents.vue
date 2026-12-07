@@ -21,6 +21,7 @@
       <view class="ce-date"><text class="ce-d en">{{ x.date.slice(8) }}</text><text class="muted">{{ wk(x.date) }}</text></view>
       <view style="flex:1;min-width:0">
         <view v-if="x.kind === 'collab'" class="en x-k">collab · {{ x.hosts.map(short).join(' × ') }}</view>
+        <view v-else-if="x.hostName" class="x-k">{{ x.hostName }} 借{{ short(x.hosts[0]) }}办</view>
         <view v-else class="en x-k">{{ short(x.hosts[0]) }}</view>
         <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
         <view class="muted">{{ x.time }} · {{ x.placeName }} · {{ x.km }} km<text v-if="!x.near"> · 10km 外</text></view>
@@ -32,6 +33,7 @@
       </view>
     </view>
     <view v-if="!list.length" class="muted" style="text-align:center;margin-top:40rpx">这个筛选下暂时没有</view>
+    <view v-if="state.role === 'member'" class="host-line" @click="go('/pages/host/index')">你也会些什么？借一个空间，办你自己的活动 ›</view>
     <view v-if="isOwner" class="fab" @click="go('/pages/explore/collab')">×</view>
   </view>
 </template>
@@ -40,13 +42,13 @@
 import { ref, computed } from 'vue'
 import { state, isOwner, cityEvents, isJoined, myCollabs, spaceShort } from '../store'
 import { ME_POS, RADIUS_KM } from '../store/collab'
-const filters = ['附近 10km', '跨界联动', '我常去的', '本周', '免费', '全部']
+const filters = ['附近 10km', '跨界联动', '手作人办的', '我常去的', '本周', '免费', '全部']
 const filter = ref('附近 10km')
 const all = computed(() => cityEvents())
 const nearCount = computed(() => all.value.filter((x) => x.near).length)
 const weekEnd = (() => { const t = new Date(Date.now() + 7 * 86400000); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` })()
 const list = computed(() => all.value.filter((x) => ({
-  '附近 10km': x.near, 跨界联动: x.kind === 'collab', 我常去的: x.hosts.includes(state.type), 本周: x.date <= weekEnd, 免费: !x.price, 全部: true,
+  '附近 10km': x.near, 跨界联动: x.kind === 'collab', 手作人办的: !!x.hostName, 我常去的: x.hosts.includes(state.type), 本周: x.date <= weekEnd, 免费: !x.price, 全部: true,
 }[filter.value])))
 const mine = computed(() => myCollabs())
 const short = (t) => spaceShort(t)
@@ -60,6 +62,7 @@ const toMap = () => go('/pages/map/index?mode=events')
 </script>
 
 <style>
+.host-line { text-align: center; font-size: 24rpx; color: #b8925a; margin: 40rpx 0 20rpx; }
 .ce-head { margin: 8rpx 0 24rpx; }
 .ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; }
 .mine-box { background: #2b2620; color: #faf7f2; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }

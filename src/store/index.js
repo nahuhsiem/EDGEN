@@ -3,9 +3,9 @@
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
-import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos } from './collab'
+import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 
-const KEY = 'edgen-v6'
+const KEY = 'edgen-v7'
 let seq = Date.now()
 const uid = (p) => `${p}${(seq++).toString(36)}`
 const code6 = () => String(Math.floor(100000 + Math.random() * 900000))
@@ -74,6 +74,17 @@ function seedCollabs(type) {
   const inc = INCOMING[type]
   list.push({ id: 'xin', hosts: [inc.from, type], title: inc.title, desc: inc.idea, place: type, ...placeOf(type), date: daysFromNow(9).date, time: '19:00', capacity: 16, price: 0, going: 0, status: 'incoming', joined: [] })
   return list
+}
+
+function seedHostApps(type) {
+  const other = type === 'bookstore' ? 'cafe' : 'bookstore'
+  const at = (s) => ({ ts: daysFromNow(-1).date, ...s })
+  return [
+    { id: 'h1', by: 'm4', space: type, title: '针织入门：织一条冬天的围巾', skill: '针织', date: daysFromNow(8).date, time: '14:00', capacity: 8, price: 128,
+      split: DEFAULT_SPLIT, note: '我自带毛线和棒针，空间只需要一张长桌和热水。', status: 'applied', log: [at({ who: 'host', text: '提出申请，分成 50 / 50' })] },
+    { id: 'h0', by: 'm6', space: other, title: '手工书装帧：做一本自己的笔记本', skill: '手工', date: daysFromNow(5).date, time: '15:00', capacity: 10, price: 98,
+      split: 60, note: '', status: 'agreed', going: 7, log: [at({ who: 'host', text: '提出申请，分成 50 / 50' }), at({ who: 'space', text: '空间提议：你 60%，空间 40%（材料是你出的）' }), at({ who: 'host', text: '同意' })] },
+  ]
 }
 
 function seed(type) {
@@ -156,6 +167,8 @@ function seed(type) {
     walk: { ...NEARBY[type].walk, stops: [...NEARBY[type].walk.stops] },
     intros: [{ id: 'i1', a: 'm3', b: 'm7', why: '上次散步一直走在最后，一个爱做饭一个爱画画，聊得停不下来。', at: daysFromNow(-5).date, met: true }],
     collabs: seedCollabs(type),
+    lend: { enabled: true, ...LENDABLE[type] },
+    hostApps: seedHostApps(type),
     cityJoined: {},
     mutual: MUTUAL.map((u) => ({ ...u, at: daysFromNow(u.at).date })),
     ...seedGroup(type, tpl, events),
@@ -489,14 +502,18 @@ export const collabById = (id) => state.collabs.find((c) => c.id === id)
 export function cityEvents() {
   const today = ymd(new Date())
   const here = spacePos(state.type)
-  const own = state.events.filter((e) => e.date >= today).map((e) => ({ id: 'own-' + e.id, kind: 'own', eventId: e.id, hosts: [state.type], title: e.title, date: e.date, time: e.time,
+  const own = state.events.filter((e) => e.date >= today).map((e) => ({ id: 'own-' + e.id, kind: 'own', eventId: e.id, hostName: e.hostedBy ? authorName(e.hostedBy) : '', hosts: [state.type], title: e.title, date: e.date, time: e.time,
     placeName: spaceShort(state.type), ...here, x: here.x, y: here.y, desc: e.desc, price: e.price, capacity: e.capacity, going: e.registrations.length }))
   const collabs = state.collabs.filter((c) => c.status === 'open' && c.date >= today).map((c) => ({ ...c, kind: 'collab', going: c.going + c.joined.length }))
   const others = Object.keys(TEMPLATES).filter((t) => t !== state.type).map((t, i) => {
     const e = TEMPLATES[t].sampleEvents[0]; const pos = spacePos(t)
     return { id: 'other-' + t, kind: 'other', hosts: [t], title: e.title, date: daysFromNow(2 + i * 2).date, time: '19:00', placeName: spaceShort(t), ...pos, desc: e.desc, price: e.price, capacity: e.capacity, going: 6 + i * 2 }
   })
-  return [...own, ...collabs, ...others].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
+  const hosted = state.hostApps.filter((h) => h.status === 'agreed' && h.space !== state.type && h.date >= today).map((h) => {
+    const pos = spacePos(h.space)
+    return { id: 'host-' + h.id, kind: 'hosted', hostName: authorName(h.by), hosts: [h.space], title: h.title, date: h.date, time: h.time, placeName: spaceShort(h.space), ...pos, desc: h.note || `${authorName(h.by)} 借${spaceShort(h.space)}办的活动。`, price: h.price, capacity: h.capacity, going: h.going || 0 }
+  })
+  return [...own, ...collabs, ...others, ...hosted].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
     .map((x) => ({ ...x, near: x.km <= RADIUS_KM })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
 }
 export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
@@ -531,3 +548,35 @@ export function proposeCollab({ partner, title, desc, date, time, at }) {
   state.collabs.unshift(c)
   return c
 }
+
+// ---------- 借空间办活动（收入分成，默认一半一半，双方协商） ----------
+export const hostAppById = (id) => state.hostApps.find((h) => h.id === id)
+export const lendInfo = (t) => (t === state.type ? state.lend : { enabled: true, ...LENDABLE[t] })
+export const myHostApps = () => (me.value ? state.hostApps.filter((h) => h.by === me.value.id) : [])
+export const hostAppsForMe = () => state.hostApps.filter((h) => h.space === state.type && h.by !== (me.value && me.value.id))
+export const income = (h, n) => { const total = (n ?? h.capacity) * h.price; const host = Math.round((total * h.split) / 100); return { total, host, space: total - host } }
+const logIt = (h, who, text) => h.log.push({ who, text, ts: ymd(new Date()) })
+export function applyHost(data) {
+  if (!me.value) return null
+  const h = { id: uid('h'), by: me.value.id, status: 'applied', log: [], split: DEFAULT_SPLIT, ...data, capacity: Number(data.capacity) || 8, price: Number(data.price) || 0 }
+  logIt(h, 'host', `提出申请，分成 ${h.split} / ${100 - h.split}`)
+  state.hostApps.unshift(h)
+  return h
+}
+// 空间提议一个新的分成比例（split 是发起人拿的 %）
+export function counterHost(h, split, msg) {
+  h.split = split; h.status = 'countered'
+  logIt(h, 'space', `空间提议：你 ${split}%，空间 ${100 - split}%${msg ? '（' + msg + '）' : ''}`)
+}
+export function hostCounter(h, split) { h.split = split; h.status = 'applied'; logIt(h, 'host', `再提议：你 ${split}%，空间 ${100 - split}%`) }
+export function agreeHost(h, who) {
+  h.status = 'agreed'; h.going = h.going || 0
+  logIt(h, who, `同意，分成定为 ${h.split} / ${100 - h.split}`)
+  // 在我这里办的活动，自动进入本空间的活动列表
+  if (h.space === state.type && !state.events.some((e) => e.hostAppId === h.id)) {
+    state.events.push({ id: uid('e'), hostAppId: h.id, hostedBy: h.by, title: h.title, date: h.date, time: h.time, place: '店内', capacity: h.capacity, price: h.price, membersOnly: false, allowPlusOne: false,
+      desc: `${authorName(h.by)} 借我们的空间办的活动。${h.note || ''}`, registrations: [] })
+  }
+}
+export function declineHost(h, who, msg) { h.status = who === 'space' ? 'declined' : 'withdrawn'; logIt(h, who, msg || (who === 'space' ? '这次婉拒了' : '撤回了申请')) }
+export const HOST_STATUS = { applied: '等空间回复', countered: '空间提议了新比例', agreed: '谈好了', declined: '空间婉拒了', withdrawn: '已撤回' }

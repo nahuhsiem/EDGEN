@@ -56,3 +56,15 @@ export const INCOMING = {
   boutique: { from: 'gallery', title: '穿着去看展', idea: '你帮社群成员搭配看展穿搭，我们开一场专属导览，拍一组照片。' },
   bar: { from: 'restaurant', title: '吃完再喝一杯', idea: '我们的晚宴结束后，客人一起走到你那里喝最后一杯，两边社群坐一桌。' },
 }
+
+// ---------- 借空间：没有店的手作人 / 创作者，借空间办自己的活动 ----------
+// 每个空间默认可借的时段（主理人可以在「借场地」里改）
+export const LENDABLE = {
+  gallery: { when: '周二、周三下午', cap: 12, note: '一层展厅有一张 3 米长桌，适合手作、绘画、小型分享。' },
+  cafe: { when: '周一店休日、每天 19:00 以后', cap: 10, note: '十个座位，打烊后可以整间用。' },
+  restaurant: { when: '周一、周二下午 14:00–17:00', cap: 14, note: '午市和晚市之间空着，厨房可借做烘焙类活动。' },
+  bookstore: { when: '周三下午、周日晚上', cap: 16, note: '二楼阅读区，有投影和白板。' },
+  boutique: { when: '工作日上午', cap: 8, note: '试衣间外的沙龙区，适合针织、缝补、穿搭类。' },
+  bar: { when: '每天 18:00 以前', cap: 14, note: '开门前的吧台和散座，适合品鉴、写作、桌游。' },
+}
+export const DEFAULT_SPLIT = 50 // 活动发起人拿的比例（%），其余给空间

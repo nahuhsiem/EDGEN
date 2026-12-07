@@ -17,6 +17,11 @@
     </block>
 
     <block v-if="me">
+      <view class="card host-cta" @click="go('/pages/host/index')">
+        <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>
+        <view class="disp" style="font-size:36rpx;margin:6rpx 0">借空间，办你自己的活动</view>
+        <view style="font-size:24rpx;color:#e8dfd3">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
+      </view>
       <view class="sec" style="margin-top:32rpx"><text class="sec-t">我可以分享</text></view>
       <view class="card">
         <view class="muted" style="margin-bottom:12rpx">选几样你愿意分享的。主理人办活动时，可能会请你帮忙。</view>
@@ -58,17 +63,20 @@
     </view>
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
-    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.2 · 数据只保存在本机</view>
+    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.3 · 数据只保存在本机</view>
   </view>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { state, isOwner, me, resetDemo, introsOf, introOther } from '../../store'
+import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps } from '../../store'
+const myApps = computed(() => myHostApps())
 import { OFFERS } from '../../store/extras'
 const tools = [
   { t: '活动配方', d: '一个人也办得起来的有趣活动', url: '/pages/recipes/index' },
   { t: '我们的附近', d: '店周围的人、店和散步路线', url: '/pages/nearby/index' },
+  { t: '借场地给手作人', d: '空着的时间借出去，收入分成', url: '/pages/host/index' },
+  { t: '跨界联动', d: '和别的空间互相介绍社群、合办活动', url: '/pages/explore/collab' },
   { t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
   { t: '城市地图', d: '宁波被点亮的空间', url: '/pages/map/index' },
 ]
@@ -87,3 +95,6 @@ function switchType(k) {
 }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>
+<style>
+.host-cta { background: #2b2620; color: #faf7f2; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
+</style>

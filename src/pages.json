@@ -182,6 +182,24 @@
       "style": {
         "navigationBarTitleText": "跨界联动"
       }
+    },
+    {
+      "path": "pages/host/index",
+      "style": {
+        "navigationBarTitleText": "借空间办活动"
+      }
+    },
+    {
+      "path": "pages/host/apply",
+      "style": {
+        "navigationBarTitleText": "申请借用"
+      }
+    },
+    {
+      "path": "pages/host/detail",
+      "style": {
+        "navigationBarTitleText": "借空间"
+      }
     }
   ],
   "tabBar": {
