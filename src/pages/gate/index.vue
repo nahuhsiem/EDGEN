@@ -4,7 +4,7 @@
     <view class="moon" />
     <view class="t">得月只在店里</view>
     <view class="p">这里没有搜索，也没有推荐。</view>
-    <view class="p">得月藏在宁波几家空间的店里：一张小卡、一只杯垫、一枚书签。找到它，扫一下，那家店就会在你的地图上亮起来。</view>
+    <view class="p">得月藏在宁波几家空间的店里：一张小卡、一只杯垫、一枚书签。找到它，扫一下，你的宁波拼图就拼上第一块。</view>
     <view class="p">之后去过的店、参加过的活动、在那里认识的人，会带你看见下一处。</view>
     <view class="en motto">近水楼台先得月</view>
 

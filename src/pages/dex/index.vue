@@ -3,15 +3,15 @@
     <view class="en kicker">ningbo · index</view>
     <view class="between head">
       <view class="h1" style="margin:0">宁波图鉴</view>
-      <view><text class="en n">{{ litN }}</text><text class="of"> 处</text></view>
+      <view><text class="en n">{{ litN }}</text><text class="of"> 块</text></view>
     </view>
-    <view class="muted intro">宁波藏着多少处，没有人知道。去过、参加过，它才会出现在这里；认识的人去过的，会留下一个问号。</view>
+    <view class="muted intro">宁波这张拼图有多大，没有人知道。去过、参加过，就拼上一块；认识的人去过的，会留下一个问号。</view>
 
     <view class="grid">
       <view v-for="(d, i) in cells" :key="i" :class="['cell', d.status]" @click="tap(d)">
         <text class="en c-no">{{ d.no || '' }}</text>
         <block v-if="d.status === 'lit'">
-          <view class="c-dot" />
+          <image class="c-pc" :src="pc(d)" />
           <text class="c-name">{{ d.name }}</text>
           <text class="c-l">{{ d.label }}</text>
         </block>
@@ -53,6 +53,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { state, dex, badges } from '../../store'
+import { pieceSvg, cellOf } from '../../store/city'
+const pc = (d) => { const k = d.s && d.s.x != null ? cellOf(d.s) : { c: 1, r: 1 }; return pieceSvg(k.c, k.r, '#e9c98e') }
 const list = computed(() => dex())
 const bs = computed(() => badges())
 const litN = computed(() => list.value.filter((d) => d.status === 'lit').length)
@@ -73,6 +75,7 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .grid { display: flex; flex-wrap: wrap; border-top: 1px solid #e9e6e1; border-left: 1px solid #e9e6e1; }
 .cell { width: 33.333%; height: 210rpx; box-sizing: border-box; border-right: 1px solid #e9e6e1; border-bottom: 1px solid #e9e6e1; padding: 18rpx; display: flex; flex-direction: column; position: relative; }
 .c-no { font-size: 20rpx; color: #b3afa8; letter-spacing: 2rpx; }
+.c-pc { width: 56rpx; height: 56rpx; margin: 4rpx 0 4rpx -8rpx; flex-shrink: 0; }
 .c-dot { flex-shrink: 0; width: 22rpx; height: 22rpx; border-radius: 50%; margin: 18rpx 0 14rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 14rpx rgba(201, 164, 106, .6); }
 .c-name { font-family: var(--f-title); font-size: 28rpx; color: #1c1b19; }
 .c-l { font-size: 20rpx; color: #8e8a83; margin-top: 6rpx; }

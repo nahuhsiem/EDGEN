@@ -36,7 +36,7 @@
 
     <view class="sec"><text class="sec-t">发起一场</text></view>
     <view class="card">
-      <view class="label">和谁一起（城里被点亮的空间）</view>
+      <view class="label">和谁一起（城里在得月上的空间）</view>
       <view><text v-for="t in partners" :key="t" :class="['tag', f.partner === t && 'on']" @click="f.partner = t">{{ short(t) }}</text></view>
       <view v-if="f.partner" class="muted" style="margin:4rpx 0 12rpx">{{ TEMPLATES[f.partner].space.intro }}</view>
       <view class="label">活动名称</view>

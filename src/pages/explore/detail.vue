@@ -1,5 +1,5 @@
 <template>
-  <view v-if="x && x.access.level === 'locked'" class="wrap"><view class="banner">这里还暗着。参加联动活动、认识去过这里的人，它会慢慢亮起来。</view></view>
+  <view v-if="x && x.access.level === 'locked'" class="wrap"><view class="banner">这一块还没拼上。参加联动活动、认识去过这里的人，这一块会慢慢拼上。</view></view>
   <view v-else-if="x" class="wrap">
     <view class="en kicker">{{ x.kind === 'collab' ? 'collab' : 'event' }}<text v-if="x.kind === 'collab'" class="zh"> · 跨界联动</text></view>
     <view class="h1">{{ x.title }}</view>
@@ -18,8 +18,8 @@
       <view class="muted">{{ TEMPLATES[t].space.intro }}</view>
       <view class="muted" style="margin-top:8rpx">他们的社群常聊：<text v-for="g in TEMPLATES[t].tags.slice(0, 3)" :key="g">#{{ g }} </text></view>
     </view>
-    <view v-if="x.access.level === 'via'" class="banner">{{ x.access.via.join('、') }} 去过这个空间，所以你看得见这场。参加一次，就点亮它。</view>
-    <view v-if="x.access.bridge" class="banner">参加这场联动，会点亮{{ short(x.access.bridge) }}的社群。</view>
+    <view v-if="x.access.level === 'via'" class="banner">{{ x.access.via.join('、') }} 去过这个空间，所以你看得见这场。参加一次，就拼上它。</view>
+    <view v-if="x.access.bridge" class="banner">参加这场联动，会拼上{{ short(x.access.bridge) }}的社群。</view>
     <view v-if="x.hosts.length > 1" class="banner">来的人一半来自{{ short(x.hosts[0]) }}，一半来自{{ short(x.hosts[1]) }}。开场会有一个破冰问题，让你认识另一边的人。</view>
 
     <view class="row" style="gap:20rpx;margin-top:24rpx">

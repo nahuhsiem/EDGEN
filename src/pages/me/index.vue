@@ -17,11 +17,11 @@
     </block>
 
     <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/dex/index')">
-      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">已收集 {{ dexLit }} 处 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
+      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
     </view>
     <block v-if="me">
       <view class="card between" @click="go('/pages/me/trail')">
-        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">点亮了 {{ unlockN }} 个空间 · 认识 {{ friendN }} 人</view></view><text class="arr">→</text>
+        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">拼上了 {{ unlockN }} 块 · 认识 {{ friendN }} 人</view></view><text class="arr">→</text>
       </view>
       <view class="card host-cta" @click="go('/pages/host/index')">
         <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>

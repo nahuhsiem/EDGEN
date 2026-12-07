@@ -54,3 +54,47 @@ export function cityMapSvg() {
 </svg>`
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
+
+// ---------- 拼图：城市地图是一张没拼完的拼图 ----------
+// 5 列 × 7 行盖在示意地图上（viewBox 400×560）。去过的空间所在那一块被拼上，其余盖住。
+export const PZ = { cols: 5, rows: 7, W: 400, H: 560 }
+export const cellOf = (p) => ({ c: Math.min(PZ.cols - 1, Math.floor((p.x / 100) * PZ.cols)), r: Math.min(PZ.rows - 1, Math.floor((p.y / 100) * PZ.rows)) })
+const sgn = (a, b) => (((a * 73856093) ^ (b * 19349663)) >>> 0) % 2 ? 1 : -1
+// 一条边：P0→P1，k 为凸起方向（全局坐标，+1 向下/向右），0 为平边
+function edge(x0, y0, x1, y1, k) {
+  if (!k) return `L${x1},${y1}`
+  const L = Math.hypot(x1 - x0, y1 - y0), ux = (x1 - x0) / L, uy = (y1 - y0) / L
+  const nx = uy === 0 ? 0 : k, ny = uy === 0 ? k : 0
+  const p = (a, b) => `${(x0 + ux * a * L + nx * b * L).toFixed(1)},${(y0 + uy * a * L + ny * b * L).toFixed(1)}`
+  return `L${p(0.36, 0)}C${p(0.4, 0)} ${p(0.28, 0.24)} ${p(0.5, 0.24)}C${p(0.72, 0.24)} ${p(0.6, 0)} ${p(0.64, 0)}L${x1},${y1}`
+}
+export function piecePath(c, r, w = PZ.W / PZ.cols, h = PZ.H / PZ.rows, ox = 0, oy = 0) {
+  const x = ox + c * w, y = oy + r * h
+  const H = (rr, cc) => sgn(rr + 11, cc + 3), V = (rr, cc) => sgn(rr + 5, cc + 17)
+  return `M${x},${y}` +
+    edge(x, y, x + w, y, r > 0 ? H(r - 1, c) : 0) +
+    edge(x + w, y, x + w, y + h, c < PZ.cols - 1 ? V(r, c) : 0) +
+    edge(x + w, y + h, x, y + h, r < PZ.rows - 1 ? H(r, c) : 0) +
+    edge(x, y + h, x, y, c > 0 ? V(r, c - 1) : 0) + 'Z'
+}
+// 覆盖层：没拼上的块盖住（深色），拼上的露出地图，线索块用虚线
+export function puzzleSvg(open, clue) {
+  const has = (set, c, r) => set.some((p) => p.c === c && p.r === r)
+  let covered = '', outline = '', clues = ''
+  for (let r = 0; r < PZ.rows; r++) for (let c = 0; c < PZ.cols; c++) {
+    const d = piecePath(c, r)
+    if (has(open, c, r)) { outline += `<path d="${d}" fill="none" stroke="rgba(233,201,142,.55)" stroke-width="1.2"/>`; continue }
+    const tone = ['#171512', '#1a1814', '#151310'][(c * 7 + r * 3) % 3]
+    covered += `<path d="${d}" fill="${tone}" stroke="#2e2a24" stroke-width="1"/>`
+    if (has(clue, c, r)) clues += `<path d="${d}" fill="none" stroke="#c9a46a" stroke-width="1.2" stroke-dasharray="4 4"/>`
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PZ.W} ${PZ.H}" preserveAspectRatio="xMidYMid slice">${covered}${clues}${outline}</svg>`
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}
+// 单独一块（拼上那一刻、图鉴里用）
+export function pieceSvg(c = 1, r = 1, fill = '#e9c98e', stroke = 'none') {
+  const w = 80, h = 80, pad = 24
+  const d = piecePath(c, r, w, h, pad - c * w, pad - r * h)
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w + pad * 2} ${h + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}

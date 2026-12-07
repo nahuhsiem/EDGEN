@@ -2,10 +2,10 @@
   <view class="wrap">
     <view class="ce-head">
       <view class="en ce-k">near you · {{ RADIUS_KM }}km<text class="zh"> · 宁波</text></view>
-      <view class="h1" style="margin-top:8rpx">{{ nearCount ? `你看得见 ${nearCount} 场好玩的` : '你的宁波还是暗的' }}</view>
+      <view class="h1" style="margin-top:8rpx">{{ nearCount ? `你看得见 ${nearCount} 场好玩的` : '你的宁波拼图还是空的' }}</view>
       <view class="muted">从{{ ME_POS.name }}出发 {{ RADIUS_KM }} 公里内。<text class="link" @click="toMap">在地图上看 ›</text></view>
       <view v-if="!isOwner" class="lit-line" @click="go('/pages/me/trail')">
-        <text>已点亮 {{ unlocks.length }} 个空间<text v-if="hidden"> · 还有 {{ hidden }} 场藏在暗处</text></text><text class="link">我的足迹 ›</text>
+        <text>已拼上 {{ unlocks.length }} 块<text v-if="hidden"> · 还有 {{ hidden }} 场藏在暗处</text></text><text class="link">我的足迹 ›</text>
       </view>
     </view>
 
@@ -29,7 +29,7 @@
         <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
         <view class="muted">{{ x.time }} · {{ x.placeName }} · {{ x.km }} km<text v-if="!x.near"> · 10km 外</text></view>
         <view v-if="x.access.level === 'via'" class="via-line">{{ x.access.via.join('、') }} 去过这里</view>
-        <view v-else-if="x.access.bridge" class="via-line">参加会点亮{{ short(x.access.bridge) }}</view>
+        <view v-else-if="x.access.bridge" class="via-line">参加会拼上{{ short(x.access.bridge) }}</view>
         <view class="row" style="margin-top:8rpx;gap:12rpx">
           <text v-if="joined(x)" class="tag ok">已报名</text>
           <text v-if="x.kind === 'collab' && x.hosts.includes(state.type)" class="tag moon">你常去的</text>

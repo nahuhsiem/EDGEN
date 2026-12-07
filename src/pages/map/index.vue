@@ -11,9 +11,9 @@
         <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还有一些藏在暗处，参加活动、认识更多人，它们会慢慢出现。</text></view>
       </block>
       <block v-else>
-      <view class="title">{{ litN ? `你点亮了 ${litN} 处` : '你的宁波，还是暗的' }}</view>
-      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '宁波藏着很多地方，没人知道有多少。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
-      <view class="dex-link" @click="toDex">宁波图鉴 · 已收集 {{ litN }} 处 →</view>
+      <view class="title">{{ litN ? `你拼上了 ${litN} 块` : '你的宁波拼图，还是空的' }}</view>
+      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会拼上。' : '宁波藏着很多地方，没人知道有多少。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
+      <view class="dex-link" @click="toDex">宁波拼图 · 已拼上 {{ litN }} 块 →</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
@@ -23,8 +23,9 @@
 
     <view class="map">
       <image class="map-bg" :src="bg" mode="aspectFill" />
-      <text v-for="d in city.districts" :key="d.name" class="district" :style="pos(d)">{{ d.name }}</text>
-      <text v-for="l in city.landmarks" :key="l.name" class="landmark" :style="pos(l)">{{ l.name }}</text>
+      <text v-for="d in city.districts.filter(isOpen)" :key="d.name" class="district" :style="pos(d)">{{ d.name }}</text>
+      <text v-for="l in city.landmarks.filter(isOpen)" :key="l.name" class="landmark" :style="pos(l)">{{ l.name }}</text>
+      <image class="map-bg pz" :src="pz" mode="aspectFill" />
       <block v-if="mode === 'events'">
         <view class="ring" :style="ringStyle" />
         <view class="me" :style="pos(ME_POS)"><view class="me-dot" /><text class="me-t">我在{{ ME_POS.name }}</text></view>
@@ -33,7 +34,6 @@
         </view>
       </block>
       <view v-for="s in (mode === 'spaces' ? city.spaces.filter((x) => light(x) !== 'dim') : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="tap(s)">
-        <view v-if="light(s) === 'lit'" class="glow" />
         <view v-if="light(s) === 'via'" class="q">？</view>
         <view v-else class="dot" />
         <text v-if="light(s) === 'lit' && shown(s)" class="pt-name">{{ name(s) }}</text>
@@ -41,7 +41,7 @@
     </view>
 
     <view v-if="mode === 'spaces'" class="legend">
-      <view class="row"><view class="lg lit" /><text>{{ isOwner ? '亮着' : '我点亮的' }}</text></view>
+      <view class="row"><view class="lg lit" /><text>{{ isOwner ? '拼上的' : '我拼上的' }}</text></view>
       <view v-if="!isOwner" class="row"><text class="lg-q">？</text><text>线索：认识的人去过</text></view>
     </view>
     <view v-if="state.role === 'owner'" class="mutual-link" @click="goMutual">主理人之间 · 互借场地、互相帮忙 ›</view>
@@ -57,7 +57,7 @@
       </view>
       <view class="why">{{ selE.desc }}</view>
       <view v-if="selE.access.level === 'via'" class="by">{{ selE.access.via.join('、') }} 去过这个空间，所以你看得见这场。</view>
-      <view v-else-if="selE.access.bridge" class="by">参加这场联动，会点亮{{ short(selE.access.bridge) }}。</view>
+      <view v-else-if="selE.access.bridge" class="by">参加这场联动，会拼上{{ short(selE.access.bridge) }}。</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
         <button class="btn" style="flex:1" @click="openE(selE)">看看 · {{ selE.going }} 人想去</button>
         <button class="btn ghost light" style="flex:1" @click="navTo(selE)">去这里</button>
@@ -68,12 +68,12 @@
         <view>
           <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
           <view class="s-name">{{ light(sel) === 'lit' ? name(sel) : '？？？' }}</view>
-          <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : '还没点亮' }}</view>
+          <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : '还没拼上' }}</view>
         </view>
         <text class="close" @click="sel = null">×</text>
       </view>
       <view v-if="light(sel) === 'lit'" class="why">“{{ sel.why }}”</view>
-      <view v-if="light(sel) === 'lit' && how(sel)" class="by">{{ how(sel) }}，点亮了这里</view>
+      <view v-if="light(sel) === 'lit' && how(sel)" class="by">{{ how(sel) }}，拼上了这里</view>
       <view v-if="light(sel) === 'via'" class="by">线索：{{ viaOf(sel).join('、') }} 去过这里。名字、活动都还藏着，留意你常去的空间有没有和它联动。</view>
       <view v-if="light(sel) === 'lit'" class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
@@ -92,7 +92,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
-import { CITIES, cityMapSvg } from '../../store/city'
+import { CITIES, cityMapSvg, puzzleSvg, cellOf } from '../../store/city'
 
 const city = computed(() => CITIES[state.space.city] || CITIES['宁波'])
 const bg = cityMapSvg()
@@ -106,6 +106,11 @@ const rev = computed(() => (isOwner.value ? [] : revealed()))
 const hiddenSp = computed(() => city.value.spaces.filter((s) => light(s) !== 'lit').length)
 const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.some((v) => v.type === s.type) ? 'via' : 'dim')
+// 拼图：去过的空间所在那一块拼上，认识的人去过的那一块是虚线
+const openCells = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'lit').map(cellOf))
+const clueCells = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'via').map(cellOf))
+const pz = computed(() => puzzleSvg(openCells.value, clueCells.value))
+const isOpen = (p) => { const k = cellOf(p); return openCells.value.some((o) => o.c === k.c && o.r === k.r) }
 const litN = computed(() => city.value.spaces.filter((s) => light(s) === 'lit').length)
 const viaOf = (s) => rev.value.find((v) => v.type === s.type)?.via || []
 const how = (s) => myUnlocks().find((u) => u.type === s.type)?.how || ''
@@ -219,4 +224,6 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .q { width: 36rpx; height: 36rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 22rpx; text-align: center; line-height: 36rpx; }
 .lg-q { width: 28rpx; height: 28rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 18rpx; text-align: center; line-height: 28rpx; margin-right: 12rpx; }
 .dex-link { font-size: 24rpx; color: #e9c98e; margin-top: 16rpx; }
+.pz { z-index: 1; pointer-events: none; }
+.pt, .ev, .me { z-index: 3; }
 </style>

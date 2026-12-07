@@ -23,7 +23,7 @@
 
     <view class="near" @click="yue('city')">
       <view class="en near-k">near you</view>
-      <view class="between"><text class="disp near-t">{{ nearN ? `附近有 ${nearN} 场好玩的` : '你的宁波还是暗的' }}</text><text class="near-go">→</text></view>
+      <view class="between"><text class="disp near-t">{{ nearN ? `附近有 ${nearN} 场好玩的` : '你的宁波拼图还是空的' }}</text><text class="near-go">→</text></view>
       <view v-if="collabN" class="muted">其中 {{ collabN }} 场是{{ shortName }}的跨界联动</view>
     </view>
 

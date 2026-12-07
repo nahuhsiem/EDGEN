@@ -2,16 +2,16 @@
   <view class="wrap">
     <view class="en kicker">my ningbo</view>
     <view class="h1">我的足迹</view>
-    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，会在图鉴里留下一个问号。</view>
+    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">每个人的宁波拼图一开始都是空的。预约、参加活动、参加两个空间的联动，会一块一块拼上。认识的人去过的地方，会在图鉴里留下一个问号。</view>
 
     <view class="row meter">
       <view v-for="u in unlocks" :key="u.type" class="m-dot lit" />
       <view v-for="t in viaTypes" :key="'v' + t" class="m-dot via" />
       <view class="m-dot" />
-      <text class="en m-n">{{ unlocks.length }}<text class="m-of"> 处</text></text>
+      <text class="en m-n">{{ unlocks.length }}<text class="m-of"> 块</text></text>
     </view>
 
-    <view class="sec"><text class="sec-t">点亮了</text></view>
+    <view class="sec"><text class="sec-t">拼上了</text></view>
     <view v-for="u in unlocks" :key="u.type" class="card">
       <view class="between"><text class="h2" style="margin:0">{{ short(u.type) }}</text><text class="muted">{{ u.date.slice(5) }}</text></view>
       <view class="muted">{{ u.how }}</view>
@@ -38,8 +38,8 @@
 
     <view class="next">
       <view class="en" style="color:#e9c98e;font-size:22rpx">next</view>
-      <view class="disp" style="font-size:34rpx;margin:8rpx 0">下一处，怎么点亮？</view>
-      <view style="font-size:24rpx;color:#e9e6e1;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时点亮对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
+      <view class="disp" style="font-size:34rpx;margin:8rpx 0">下一处，怎么拼上？</view>
+      <view style="font-size:24rpx;color:#e9e6e1;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时拼上对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
       <view class="next-go" @click="toCity">去「附近好玩」›</view>
       <view class="next-go" @click="toDex">看宁波图鉴 ›</view>
     </view>
