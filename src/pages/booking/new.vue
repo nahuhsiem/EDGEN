@@ -97,22 +97,22 @@ function submit() {
 </script>
 
 <style>
-.notice { border: 1px solid #e6ded3; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
-.notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #b8925a; margin-bottom: 8rpx; }
+.notice { border: 1px solid #e9e6e1; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
+.notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #a8844e; margin-bottom: 8rpx; }
 .slot.flex { background: transparent; border: 1px dashed #b8a998; }
-.slot.flex.on { background: #2b2620; border-color: #2b2620; }
+.slot.flex.on { background: #1c1b19; border-color: #1c1b19; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
-.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 16rpx; background: #faf7f2; }
-.date.on { background: #2b2620; color: #faf7f2; }
+.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #fbfaf8; }
+.date.on { background: #1c1b19; color: #fbfaf8; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; font-weight: 600; }
 .slots { display: flex; flex-wrap: wrap; gap: 16rpx; margin-bottom: 24rpx; }
-.slot { width: calc((100% - 48rpx) / 4); background: #faf7f2; border-radius: 14rpx; text-align: center; padding: 14rpx 0; }
-.slot.on { background: #2b2620; color: #faf7f2; }
+.slot { width: calc((100% - 48rpx) / 4); background: #fbfaf8; border-radius: 0; text-align: center; padding: 14rpx 0; }
+.slot.on { background: #1c1b19; color: #fbfaf8; }
 .slot.off { opacity: .35; }
 .slot-t { font-weight: 600; }
 .slot-l { font-size: 20rpx; opacity: .7; }
 .stepper { gap: 24rpx; }
-.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 50%; border: 2rpx solid #e6ded3; font-size: 32rpx; }
+.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 50%; border: 2rpx solid #e9e6e1; font-size: 32rpx; }
 .st-n { min-width: 40rpx; text-align: center; font-weight: 600; }
 </style>

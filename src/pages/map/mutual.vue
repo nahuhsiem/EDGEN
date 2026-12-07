@@ -40,6 +40,6 @@ function reply(u) { u.replied = true; uni.showToast({ title: '已告诉对方，
 
 <style>
 .kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #b8925a; margin-top: 24rpx; }
-.kind { font-size: 20rpx; color: #6f8f6a; border: 1px solid #6f8f6a; border-radius: 6rpx; padding: 0 8rpx; margin-right: 14rpx; line-height: 32rpx; }
+.kind { font-size: 20rpx; color: #6f8f6a; border: 1px solid #6f8f6a; border-radius: 0; padding: 0 8rpx; margin-right: 14rpx; line-height: 32rpx; }
 .kind.ask { color: #b8925a; border-color: #b8925a; }
 </style>

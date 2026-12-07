@@ -51,13 +51,13 @@ const openM = (mid) => uni.navigateTo({ url: '/pages/members/detail?id=' + mid }
 </script>
 
 <style>
-.kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #b8925a; margin-top: 24rpx; }
-.meta { border-top: 1px solid #e6ded3; border-bottom: 1px solid #e6ded3; padding: 24rpx 0; margin-top: 24rpx; }
+.kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #a8844e; margin-top: 24rpx; }
+.meta { border-top: 1px solid #e9e6e1; border-bottom: 1px solid #e9e6e1; padding: 24rpx 0; margin-top: 24rpx; }
 .meta .stat { flex: 1; }
 .meta .num { font-size: 28rpx; }
 .step { align-items: flex-start; gap: 24rpx; }
-.step-n { color: #b8925a; font-size: 28rpx; line-height: 1.9; }
-.ice { background: #2b2620; color: #faf7f2; margin: 48rpx -40rpx 24rpx; padding: 40rpx; }
+.step-n { color: #a8844e; font-size: 28rpx; line-height: 1.9; }
+.ice { background: #1c1b19; color: #fbfaf8; margin: 48rpx -40rpx 24rpx; padding: 40rpx; }
 .ice-k { font-size: 20rpx; letter-spacing: 6rpx; color: #e9c98e; }
 .ice-q { font-size: 40rpx; margin: 16rpx 0; line-height: 1.4; }
 </style>

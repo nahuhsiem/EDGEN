@@ -12,18 +12,18 @@
     <block v-if="isOwner">
       <view class="sec" style="margin-top:32rpx"><text class="sec-t">主理人工具</text></view>
       <view v-for="t in tools" :key="t.url" class="card between" @click="go(t.url)">
-        <view><view class="h2" style="margin:0">{{ t.t }}</view><view class="muted">{{ t.d }}</view></view><text class="link">›</text>
+        <view><view class="h2" style="margin:0">{{ t.t }}</view><view class="muted">{{ t.d }}</view></view><text class="arr">→</text>
       </view>
     </block>
 
     <block v-if="me">
       <view class="card between" style="margin-top:24rpx" @click="go('/pages/me/trail')">
-        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">点亮了 {{ unlockN }} 个空间 · 认识 {{ friendN }} 人</view></view><text class="link">›</text>
+        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">点亮了 {{ unlockN }} 个空间 · 认识 {{ friendN }} 人</view></view><text class="arr">→</text>
       </view>
       <view class="card host-cta" @click="go('/pages/host/index')">
         <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>
         <view class="disp" style="font-size:36rpx;margin:6rpx 0">借空间，办你自己的活动</view>
-        <view style="font-size:24rpx;color:#e8dfd3">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
+        <view style="font-size:24rpx;color:#e9e6e1">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
       </view>
       <view class="sec" style="margin-top:32rpx"><text class="sec-t">我可以分享</text></view>
       <view class="card">
@@ -101,5 +101,5 @@ function switchType(k) {
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>
 <style>
-.host-cta { background: #2b2620; color: #faf7f2; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
+.host-cta { background: #1c1b19; color: #fbfaf8; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
 </style>

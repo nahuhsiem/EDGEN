@@ -2,7 +2,7 @@
   <view v-if="isOwner" class="wrap">
     <view class="en kicker">cross intro · <text class="zh">跨界联动</text></view>
     <view class="h1">和另一个空间，一起办一场</view>
-    <view class="body" style="color:#6b6158;margin:12rpx 0 8rpx">两个社群互相介绍，各带一半的人来。同意后，会在双方的公告里各发一条，介绍对方的空间。</view>
+    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">两个社群互相介绍，各带一半的人来。同意后，会在双方的公告里各发一条，介绍对方的空间。</view>
 
     <block v-if="incoming.length">
       <view class="sec"><text class="sec-t">有人想和你合作</text></view>
@@ -76,6 +76,6 @@ function send() { proposeCollab(f); Object.assign(f, { partner: '', title: '', d
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; margin-top: 24rpx; }
-.x-k { font-size: 22rpx; color: #b8925a; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
+.x-k { font-size: 22rpx; color: #a8844e; }
 </style>

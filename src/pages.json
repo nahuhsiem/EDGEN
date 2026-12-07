@@ -209,9 +209,9 @@
     }
   ],
   "tabBar": {
-    "color": "#9a8f83",
-    "selectedColor": "#2b2620",
-    "backgroundColor": "#faf7f2",
+    "color": "#b3afa8",
+    "selectedColor": "#1c1b19",
+    "backgroundColor": "#fbfaf8",
     "borderStyle": "white",
     "list": [
       {
@@ -239,7 +239,7 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "得月 EDGEN",
-    "navigationBarBackgroundColor": "#faf7f2",
-    "backgroundColor": "#faf7f2"
+    "navigationBarBackgroundColor": "#fbfaf8",
+    "backgroundColor": "#fbfaf8"
   }
 }

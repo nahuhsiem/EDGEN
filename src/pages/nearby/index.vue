@@ -57,15 +57,15 @@ const go = (url) => uni.navigateTo({ url })
 </script>
 
 <style>
-.muted-ink { color: #6b6158; margin: 16rpx 0 32rpx; }
-.walk { background: #2b2620; color: #faf7f2; padding: 40rpx; margin: 0 -40rpx 40rpx; }
+.muted-ink { color: #5f5b55; margin: 16rpx 0 32rpx; }
+.walk { background: #1c1b19; color: #fbfaf8; padding: 40rpx; margin: 0 -40rpx 40rpx; }
 .walk-k { font-size: 20rpx; letter-spacing: 6rpx; color: #e9c98e; }
 .walk-t { font-size: 36rpx; margin: 12rpx 0 24rpx; }
-.stop { display: flex; align-items: center; gap: 20rpx; padding: 8rpx 0; font-size: 26rpx; color: #e8dfd3; }
-.stop-n { width: 40rpx; height: 40rpx; border-radius: 50%; border: 1px solid #b8925a; color: #e9c98e; font-size: 20rpx; text-align: center; line-height: 40rpx; flex-shrink: 0; }
+.stop { display: flex; align-items: center; gap: 20rpx; padding: 8rpx 0; font-size: 26rpx; color: #e9e6e1; }
+.stop-n { width: 40rpx; height: 40rpx; border-radius: 50%; border: 1px solid #a8844e; color: #e9c98e; font-size: 20rpx; text-align: center; line-height: 40rpx; flex-shrink: 0; }
 .walk-btn { margin-top: 24rpx; font-size: 24rpx; color: #e9c98e; }
 .chips { margin-bottom: 8rpx; }
-.kind { font-size: 20rpx; color: #b8925a; border: 1px solid #b8925a; border-radius: 6rpx; padding: 0 8rpx; margin-right: 14rpx; line-height: 32rpx; }
+.kind { font-size: 20rpx; color: #a8844e; border: 1px solid #a8844e; border-radius: 0; padding: 0 8rpx; margin-right: 14rpx; line-height: 32rpx; }
 .del { text-decoration: underline; }
 .foot { text-align: center; margin-top: 48rpx; }
 .input, .textarea { margin-top: 16rpx; }

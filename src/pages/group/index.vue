@@ -81,25 +81,24 @@ const go = (url) => uni.navigateTo({ url })
 .g { padding-top: 16rpx; }
 .g-head { margin-bottom: 20rpx; }
 .g-title { font-size: 44rpx; }
-.weekly { background: #2b2620; color: #faf7f2; border-radius: 20rpx; padding: 32rpx; margin-bottom: 28rpx; }
 .w-k { font-size: 20rpx; letter-spacing: 4rpx; color: #e9c98e; }
 .w-q { font-size: 36rpx; margin: 12rpx 0 16rpx; }
 .weekly .link { color: #e9c98e; border-color: #e9c98e; }
 .topics { white-space: nowrap; margin-bottom: 20rpx; }
-.chip { display: inline-block; padding: 6rpx 24rpx; margin-right: 12rpx; border: 1px solid #e6ded3; border-radius: 999rpx; font-size: 24rpx; color: #9a8f83; }
-.chip.on { background: #2b2620; border-color: #2b2620; color: #faf7f2; }
+.chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #8e8a83; border-bottom: 1px solid transparent; }
+.chip.on { color: #1c1b19; border-bottom-color: #1c1b19; }
 .owner-tools { margin-bottom: 20rpx; }
 .fall { display: flex; gap: 20rpx; align-items: flex-start; }
 .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20rpx; }
-.pc { position: relative; background: #fff; border-radius: 16rpx; overflow: hidden; }
+.pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e9e6e1; }
 .pc.hid { opacity: .4; }
-.pc-img { width: 100%; display: block; background: #f1ebe2; }
+.pc-img { width: 100%; display: block; background: #f3f1ed; }
 .pc-body { padding: 16rpx 18rpx 18rpx; }
 .pc-t { font-size: 26rpx; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12rpx; }
-.pc-a { font-size: 22rpx; color: #9a8f83; min-width: 0; }
-.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f1ebe2; color: #b8925a; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
-.like { font-size: 22rpx; color: #9a8f83; padding: 4rpx 0 4rpx 12rpx; }
+.pc-a { font-size: 22rpx; color: #8e8a83; min-width: 0; }
+.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f3f1ed; color: #a8844e; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
+.like { font-size: 22rpx; color: #8e8a83; padding: 4rpx 0 4rpx 12rpx; }
 .like.on { color: #9b4a2f; }
-.badge { position: absolute; left: 14rpx; top: 14rpx; font-size: 20rpx; padding: 2rpx 14rpx; border-radius: 999rpx; background: rgba(250, 247, 242, .92); color: #2b2620; }
+.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #fbfaf8; color: #1c1b19; }
 .badge.hb { left: auto; right: 14rpx; }
 </style>

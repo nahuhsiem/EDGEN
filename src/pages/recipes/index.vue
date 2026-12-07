@@ -1,7 +1,7 @@
 <template>
   <view class="wrap">
     <view class="h1" style="margin-top:24rpx">活动配方</view>
-    <view class="body" style="color:#6b6158;margin:16rpx 0 24rpx">一个人也办得起来。挑一个，改一改就能发布。最好的活动不靠预算，靠让人开口说话。</view>
+    <view class="body" style="color:#5f5b55;margin:16rpx 0 24rpx">一个人也办得起来。挑一个，改一改就能发布。最好的活动不靠预算，靠让人开口说话。</view>
     <view>
       <text v-for="g in goods" :key="g" :class="['tag', good === g && 'on']" @click="good = good === g ? '' : g">{{ g }}</text>
     </view>

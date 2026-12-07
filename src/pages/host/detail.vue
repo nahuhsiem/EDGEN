@@ -39,7 +39,7 @@
     <view v-if="h.status === 'agreed'" class="done">
       <view class="en" style="font-size:22rpx;color:#e9c98e">it's on · <text class="zh">谈好了</text></view>
       <view class="disp" style="font-size:36rpx;margin:8rpx 0">活动已经上线</view>
-      <view style="font-size:24rpx;color:#e8dfd3">{{ h.space === state.type ? '已出现在本空间的活动列表，' : '' }}也会出现在「附近好玩」和城市地图上。报名费在活动结束后按 {{ h.split }} / {{ 100 - h.split }} 自动分给双方（接入微信支付后）。</view>
+      <view style="font-size:24rpx;color:#e9e6e1">{{ h.space === state.type ? '已出现在本空间的活动列表，' : '' }}也会出现在「附近好玩」和城市地图上。报名费在活动结束后按 {{ h.split }} / {{ 100 - h.split }} 自动分给双方（接入微信支付后）。</view>
     </view>
 
     <view class="sec" style="margin-top:40rpx"><text class="sec-t">来回记录</text></view>
@@ -71,10 +71,10 @@ function agree(w) { agreeHost(h.value, w); toast('谈好了，活动已上线') 
 function decline(w) { declineHost(h.value, w) }
 </script>
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; margin-top: 24rpx; }
-.split-bar { height: 12rpx; background: #e6ded3; border-radius: 999rpx; overflow: hidden; }
-.split-in { height: 100%; background: #b8925a; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
+.split-bar { height: 12rpx; background: #e9e6e1; border-radius: 0; overflow: hidden; }
+.split-in { height: 100%; background: #a8844e; }
 .big { font-size: 40rpx; font-weight: 300; }
-.done { background: #2b2620; color: #faf7f2; margin: 32rpx -40rpx 0; padding: 36rpx 40rpx; }
+.done { background: #1c1b19; color: #fbfaf8; margin: 32rpx -40rpx 0; padding: 36rpx 40rpx; }
 .log { padding: 20rpx 0; }
 </style>

@@ -106,6 +106,6 @@ const open = (rid) => uni.navigateTo({ url: '/pages/members/detail?id=' + rid })
 </script>
 
 <style>
-.intro { border-top: 1px solid #f1ebe2; padding-top: 14rpx; margin-top: 14rpx; display: flex; flex-direction: column; }
+.intro { border-top: 1px solid #f3f1ed; padding-top: 14rpx; margin-top: 14rpx; display: flex; flex-direction: column; }
 .name-in { margin: 0; padding: 0; height: 52rpx; }
 </style>

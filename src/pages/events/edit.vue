@@ -16,8 +16,8 @@
       <input class="input" type="digit" v-model="f.price" />
       <view class="label">介绍</view>
       <textarea class="textarea" v-model="f.desc" />
-      <view class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#2b2620" /></view>
-      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#2b2620" /></view>
+      <view class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#1c1b19" /></view>
+      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#1c1b19" /></view>
     </view>
     <view class="muted" style="margin:0 4rpx 20rpx">名额满了会自动进入候补，有人取消按顺序补位。付费活动的微信支付在接入后端时开通。</view>
     <button class="btn" :disabled="!f.title" @click="save">创建活动</button>

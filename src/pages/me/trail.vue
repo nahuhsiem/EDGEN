@@ -2,7 +2,7 @@
   <view class="wrap">
     <view class="en kicker">my ningbo</view>
     <view class="h1">我的足迹</view>
-    <view class="body" style="color:#6b6158;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，你也能看见。</view>
+    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，你也能看见。</view>
 
     <view class="row meter">
       <view v-for="t in TYPE_KEYS" :key="t" :class="['m-dot', isUnlocked(t) ? 'lit' : viaTypes.includes(t) ? 'via' : '']" />
@@ -37,7 +37,7 @@
     <view class="next">
       <view class="en" style="color:#e9c98e;font-size:22rpx">next</view>
       <view class="disp" style="font-size:34rpx;margin:8rpx 0">下一处，怎么点亮？</view>
-      <view style="font-size:24rpx;color:#e8dfd3;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时点亮对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
+      <view style="font-size:24rpx;color:#e9e6e1;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时点亮对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
       <view class="next-go" @click="toCity">去「附近好玩」›</view>
     </view>
   </view>
@@ -57,14 +57,14 @@ const toCity = () => { state.yueTab = 'city'; uni.switchTab({ url: '/pages/yue/i
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
 .meter { gap: 16rpx; margin: 28rpx 0 8rpx; }
-.m-dot { width: 28rpx; height: 28rpx; border-radius: 50%; background: #e6ded3; }
+.m-dot { width: 28rpx; height: 28rpx; border-radius: 50%; background: #e9e6e1; }
 .m-dot.lit { background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 16rpx rgba(201, 164, 106, .6); }
 .m-dot.via { background: transparent; border: 2px solid #c9a46a; }
 .m-n { font-size: 56rpx; margin-left: auto; }
-.m-of { font-size: 28rpx; color: #9a8f83; }
+.m-of { font-size: 28rpx; color: #8e8a83; }
 .trail { display: flex; gap: 16rpx; font-size: 24rpx; padding-top: 10rpx; }
-.next { background: #2b2620; color: #faf7f2; margin: 48rpx -40rpx 0; padding: 40rpx; }
+.next { background: #1c1b19; color: #fbfaf8; margin: 48rpx -40rpx 0; padding: 40rpx; }
 .next-go { color: #e9c98e; font-size: 26rpx; margin-top: 16rpx; }
 </style>

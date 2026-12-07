@@ -45,7 +45,7 @@
       <block v-else>
         <view v-if="blocked" class="banner">这是仅限社群成员的活动，加入社群后即可报名。</view>
         <view v-if="ev.allowPlusOne && !blocked" class="card between">
-          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#2b2620" />
+          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#1c1b19" />
         </view>
         <button v-if="blocked" class="btn" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
         <button v-else-if="state.role === 'guest'" class="btn" @click="go('/pages/invite/join?inv=ch_store&ev=' + ev.id)">加入社群并报名</button>
@@ -87,6 +87,6 @@ onShareAppMessage(() => ({
 </script>
 
 <style>
-.ticket { text-align: center; border: 1px solid #2b2620; padding: 40rpx 32rpx; }
+.ticket { text-align: center; border: 1px solid #1c1b19; padding: 40rpx 32rpx; }
 .code { font-size: 96rpx; letter-spacing: 12rpx; font-weight: 200; margin: 16rpx 0; }
 </style>

@@ -4,9 +4,9 @@
     <block v-if="isOwner">
       <view class="en kicker">open your space · <text class="zh">借场地</text></view>
       <view class="h1">把空着的时间，借给有手艺的人</view>
-      <view class="body" style="color:#6b6158;margin:12rpx 0">会针织、做手工、讲书、做饭的人，很多没有自己的空间。借给他们办活动，收入按比例分成（默认一半一半，可以谈）。空间多了人气，社群多了新面孔。</view>
+      <view class="body" style="color:#5f5b55;margin:12rpx 0">会针织、做手工、讲书、做饭的人，很多没有自己的空间。借给他们办活动，收入按比例分成（默认一半一半，可以谈）。空间多了人气，社群多了新面孔。</view>
       <view class="card">
-        <view class="between"><text style="font-weight:600">开放借用</text><switch :checked="state.lend.enabled" @change="state.lend.enabled = $event.detail.value" color="#2b2620" /></view>
+        <view class="between"><text style="font-weight:600">开放借用</text><switch :checked="state.lend.enabled" @change="state.lend.enabled = $event.detail.value" color="#1c1b19" /></view>
         <view class="label">什么时候可以借</view><input class="input" v-model="state.lend.when" />
         <view class="label">最多容纳</view><input class="input" type="number" :value="state.lend.cap" @input="state.lend.cap = Number($event.detail.value) || 1" />
         <view class="label">空间介绍（借用的人会看到）</view><textarea class="textarea" style="height:140rpx" v-model="state.lend.note" />
@@ -24,7 +24,7 @@
     <block v-else>
       <view class="en kicker">host your own · <text class="zh">借空间办活动</text></view>
       <view class="h1">你会的事，也可以办成一场活动</view>
-      <view class="body" style="color:#6b6158;margin:12rpx 0">没有自己的店也没关系。挑一个喜欢的空间，申请借用时段，报名费按比例分成，默认一半一半，和主理人商量着定。</view>
+      <view class="body" style="color:#5f5b55;margin:12rpx 0">没有自己的店也没关系。挑一个喜欢的空间，申请借用时段，报名费按比例分成，默认一半一半，和主理人商量着定。</view>
 
       <block v-if="mine.length">
         <view class="sec"><text class="sec-t">我发起的</text></view>
@@ -60,6 +60,6 @@ const go = (url) => uni.navigateTo({ url })
 const open = (id) => go('/pages/host/detail?id=' + id)
 </script>
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; margin-top: 24rpx; }
-.x-k { font-size: 22rpx; color: #b8925a; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
+.x-k { font-size: 22rpx; color: #a8844e; }
 </style>

@@ -1,7 +1,7 @@
 <template>
   <view v-if="a" class="wrap">
     <view class="h1" style="margin-top:24rpx">把{{ a.name }}介绍给…</view>
-    <view class="body" style="color:#6b6158;margin:16rpx 0 24rpx">你最了解谁和谁会聊得来。牵一次线，比任何算法都准。</view>
+    <view class="body" style="color:#5f5b55;margin:16rpx 0 24rpx">你最了解谁和谁会聊得来。牵一次线，比任何算法都准。</view>
 
     <view class="sec" style="margin-top:24rpx"><text class="sec-t">可能聊得来</text></view>
     <view v-for="s in suggest" :key="s.m.id" :class="['card', 'between', b === s.m.id && 'picked']" @click="pick(s)">
@@ -47,5 +47,5 @@ function save() { introduce(aid.value, b.value, why.value); uni.showToast({ titl
 </script>
 
 <style>
-.picked { background: #f1ebe2; margin: 0 -20rpx; padding-left: 20rpx; padding-right: 20rpx; }
+.picked { background: #f3f1ed; margin: 0 -20rpx; padding-left: 20rpx; padding-right: 20rpx; }
 </style>

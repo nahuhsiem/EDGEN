@@ -2,7 +2,7 @@
   <view class="wrap">
     <view class="sec" style="margin-top:0"><text class="sec-t">预约方式</text></view>
     <view class="card">
-      <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#2b2620" /></view>
+      <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#1c1b19" /></view>
       <view class="label" style="margin-top:20rpx">预约须知（客人预约时会看到）</view>
       <textarea class="textarea" style="height:180rpx" v-model="state.space.bookingNote" placeholder="比如：迟到 15 分钟时段顺延；忌口请写在备注" />
       <view class="label">地址（导航用）</view>
@@ -18,7 +18,7 @@
     <view v-for="bt in state.bookingTypes" :key="bt.id" class="card">
       <view class="between">
         <input class="name-in" v-model="bt.name" />
-        <switch :checked="bt.enabled" @change="bt.enabled = $event.detail.value" color="#2b2620" />
+        <switch :checked="bt.enabled" @change="bt.enabled = $event.detail.value" color="#1c1b19" />
       </view>
       <input class="muted desc-in" v-model="bt.desc" placeholder="一句话介绍" />
       <view class="grid">
@@ -33,8 +33,8 @@
       </view>
       <view class="label">时段（用逗号分开）</view>
       <input class="input" :value="bt.slots.join(', ')" @blur="setSlots(bt, $event.detail.value)" />
-      <view class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#2b2620" /></view>
-      <view class="between line"><text>需要我确认</text><switch :checked="bt.approval" @change="bt.approval = $event.detail.value" color="#2b2620" /></view>
+      <view class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#1c1b19" /></view>
+      <view class="between line"><text>需要我确认</text><switch :checked="bt.approval" @change="bt.approval = $event.detail.value" color="#1c1b19" /></view>
     </view>
     <button class="btn ghost" @click="add">新增预约项目</button>
   </view>
@@ -57,10 +57,10 @@ const add = () => addBookingType({ name: '新的预约项目', desc: '', duratio
 
 <style>
 .days { display: flex; gap: 12rpx; }
-.day { flex: 1; text-align: center; padding: 16rpx 0; border: 1px solid #e6ded3; border-radius: 999rpx; color: #9a8f83; }
-.day.on { background: #2b2620; color: #faf7f2; border-color: #2b2620; }
+.day { flex: 1; text-align: center; padding: 16rpx 0; border: 1px solid #e9e6e1; border-radius: 0; color: #8e8a83; }
+.day.on { background: #1c1b19; color: #fbfaf8; border-color: #1c1b19; }
 .name-in { font-size: 32rpx; font-weight: 600; flex: 1; height: 56rpx; }
 .desc-in { height: 48rpx; margin-bottom: 16rpx; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24rpx; }
-.line { padding: 14rpx 0; border-top: 1px solid #f1ebe2; }
+.line { padding: 14rpx 0; border-top: 1px solid #f3f1ed; }
 </style>

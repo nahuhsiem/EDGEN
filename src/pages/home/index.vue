@@ -1,50 +1,49 @@
 <template>
   <view class="wrap">
     <view class="cover">
-      <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'NINGBO' : state.space.city }}</view>
-      <view class="cover-name">{{ state.space.name }}</view>
-      <view class="cover-sub">{{ tpl.label }} · {{ state.space.district }}</view>
-      <view v-if="state.space.appointmentOnly" class="appt en">BY APPOINTMENT<text class="zh"> · 预约制</text></view>
-      <view class="cover-mark en"><text class="zh">得月</text> EDGEN</view>
-      <view class="moon" @click="go('/pages/map/index')" />
-      <view class="map-link" @click="go('/pages/map/index')">城市地图 ›</view>
-    </view>
-
-    <view class="card" style="border-top:0">
-      <view class="greet serif">{{ greeting }}</view>
-      <view class="body">{{ state.space.intro }}</view>
-      <view class="gap" />
-      <view class="muted">营业时间：{{ state.space.hours }}</view>
-      <view class="gap" />
-      <view class="row stats">
-        <view class="stat"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
-        <view class="stat"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
-        <view class="stat" @click="tab('/pages/group/index')"><view class="stat-n">{{ state.posts.length }}</view><view class="muted">小组帖子</view></view>
+      <view class="between">
+        <view class="cover-type en">{{ EN[state.type] }} — {{ state.space.city === '宁波' ? 'ningbo' : state.space.city }}</view>
+        <view class="moon-wrap" @click="go('/pages/map/index')"><view class="moon" /><text class="map-link">城市地图</text></view>
       </view>
+      <view class="cover-name">{{ shortName }}</view>
+      <view class="cover-sub">{{ tpl.label }}<text class="dot">·</text>{{ state.space.district }}<text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
     </view>
 
-    <view class="near-strip" @click="yue('city')">
-      <view><view class="en near-k">near you · 10km</view><view class="disp near-t">{{ nearN ? `附近有 ${nearN} 场好玩的` : '你的宁波还是暗的，先预约一次'}}<text v-if="collabN"> · {{ collabN }} 场跨界联动</text></view></view>
-      <text class="near-go">›</text>
+    <view class="greet serif">{{ greeting }}</view>
+    <view class="body intro">{{ state.space.intro }}</view>
+    <view class="muted">{{ state.space.hours }}</view>
+
+    <button v-if="state.role !== 'owner' && firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
+
+    <view class="row stats">
+      <view class="stat"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
+      <view class="stat"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
+      <view class="stat" @click="tab('/pages/group/index')"><view class="stat-n">{{ state.posts.length }}</view><view class="muted">小组帖子</view></view>
+    </view>
+
+    <view class="near" @click="yue('city')">
+      <view class="en near-k">near you</view>
+      <view class="between"><text class="disp near-t">{{ nearN ? `附近有 ${nearN} 场好玩的` : '你的宁波还是暗的' }}</text><text class="near-go">→</text></view>
+      <view v-if="collabN" class="muted">其中 {{ collabN }} 场是{{ shortName }}的跨界联动</view>
     </view>
 
     <view v-if="state.role === 'guest'" class="card">
       <view class="h2">你还不是社群成员</view>
       <view class="muted">加入后可以收到公告、报名仅限社群成员的活动。</view>
       <view class="gap" />
-      <button v-if="state.space.appointmentOnly && firstType" class="btn" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
-      <button :class="['btn', state.space.appointmentOnly && 'ghost']" :style="state.space.appointmentOnly ? 'margin-top:20rpx' : ''" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
+      <button class="btn ghost" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
     </view>
-    <view v-else class="row" style="gap:20rpx">
-      <button class="btn ghost" style="flex:1" @click="go('/pages/invite/index')">{{ isOwner ? '邀请与推荐' : '邀请朋友' }}</button>
-      <button v-if="isOwner" class="btn" style="flex:1" @click="go('/pages/feed/post?kind=announce')">发公告</button>
+    <view v-else class="row actions">
+      <text class="link" @click="go('/pages/invite/index')">{{ isOwner ? '邀请与推荐' : '邀请朋友' }}</text>
+      <text v-if="isOwner" class="link" @click="go('/pages/feed/post?kind=announce')">发公告</text>
+      <text v-if="isOwner" class="link" @click="go('/pages/booking/types')">预约设置</text>
     </view>
 
     <view class="sec"><text class="sec-t">预约</text><text class="link" @click="yue('booking')">{{ isOwner ? '管理预约' : '我的预约' }}</text></view>
     <view class="card">
       <view v-for="bt in openTypes" :key="bt.id" class="between bt-row" @click="go('/pages/booking/new?type=' + bt.id)">
         <view>
-          <view style="font-weight:600">{{ bt.name }}<text v-if="bt.membersOnly" class="tag" style="margin-left:12rpx">仅社群成员</text></view>
+          <view class="h2" style="margin:0">{{ bt.name }}<text v-if="bt.membersOnly" class="tag moon" style="margin-left:20rpx">仅社群成员</text></view>
           <view class="muted">{{ bt.desc }}</view>
         </view>
         <text class="link">预约 ›</text>
@@ -117,6 +116,7 @@ const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookst
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const upcoming = computed(() => { const t = new Date(); const d = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`; return state.events.filter((e) => e.date >= d).sort((a, b) => (a.date > b.date ? 1 : -1)).slice(0, 3) })
+const shortName = computed(() => state.space.name.replace(/（.*）/, ''))
 const nearN = computed(() => visibleEvents().filter((x) => x.near).length)
 const collabN = computed(() => myCollabs().length)
 const nearbyTop = computed(() => [...state.nearby].sort((a, b) => a.dist - b.dist).slice(0, 3))
@@ -136,30 +136,33 @@ onShareAppMessage(() => ({
 </script>
 
 <style>
-.cover { background: #2b2620; color: #faf7f2; margin: -8rpx -40rpx 0; padding: 120rpx 40rpx 48rpx; position: relative; }
-.cover-type { font-size: 22rpx; letter-spacing: 8rpx; font-weight: 300; opacity: .8; }
-.cover-name { font-family: var(--f-title); font-size: 60rpx; font-weight: var(--w-title); line-height: 1.2; margin: 24rpx 0 16rpx; letter-spacing: 2rpx; }
-.cover-sub { font-size: 24rpx; color: #b5aa9c; }
-.moon { position: absolute; right: 48rpx; top: 40rpx; width: 64rpx; height: 64rpx; border-radius: 50%; background: radial-gradient(circle at 38% 36%, #f3e3c3, #c9a46a 70%); box-shadow: 0 0 60rpx 10rpx rgba(201,164,106,.28); opacity: .92; }
-.map-link { position: absolute; right: 40rpx; top: 118rpx; font-size: 22rpx; color: #e9c98e; border-bottom: 1px solid rgba(233,201,142,.5); line-height: 1.4; }
-.cover-mark { position: absolute; right: 40rpx; bottom: 48rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #b5aa9c; }
-.appt { display: inline-block; margin-top: 24rpx; font-size: 20rpx; letter-spacing: 4rpx; color: #e9c98e; border: 1px solid rgba(233,201,142,.6); border-radius: 999rpx; padding: 4rpx 20rpx; }
-.near-strip { display: flex; justify-content: space-between; align-items: center; background: #f1ebe2; margin: 8rpx -40rpx 32rpx; padding: 28rpx 40rpx; }
-.near-k { font-size: 20rpx; color: #b8925a; letter-spacing: 2rpx; }
-.near-t { font-size: 32rpx; margin-top: 4rpx; }
-.near-go { font-size: 44rpx; color: #b8925a; }
-.stats { border-top: 1px solid #e6ded3; padding-top: 24rpx; margin-top: 8rpx; }
-.feat { white-space: nowrap; }
-.feat-i { display: inline-block; width: 280rpx; margin-right: 24rpx; vertical-align: top; white-space: normal; }
-.feat-img { width: 280rpx; height: 340rpx; border-radius: 12rpx; background: #f1ebe2; }
-.feat-t { font-size: 24rpx; line-height: 1.5; margin: 10rpx 0 4rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
-.greet { font-size: 30rpx; margin-bottom: 16rpx; color: #2b2620; }
-.brand { text-align: center; color: #9a8f83; font-size: 20rpx; letter-spacing: 8rpx; margin-top: 80rpx; font-family: var(--f-num); }
-.bt-row { padding: 20rpx 0; border-bottom: 1px solid #f1ebe2; }
+.cover { padding: 40rpx 0 56rpx; border-bottom: 1px solid var(--ink); margin-bottom: 48rpx; }
+.cover-type { font-size: 26rpx; color: var(--stone); }
+.cover-name { font-family: var(--f-title); font-size: 72rpx; font-weight: 400; line-height: 1.2; margin: 72rpx 0 20rpx; letter-spacing: 2rpx; }
+.cover-sub { font-size: 24rpx; color: var(--stone); letter-spacing: 2rpx; }
+.dot { margin: 0 14rpx; }
+.moon-wrap { display: flex; align-items: center; gap: 14rpx; }
+.moon { width: 22rpx; height: 22rpx; border-radius: 50%; background: var(--moon); box-shadow: 0 0 24rpx rgba(168, 132, 78, .45); }
+.map-link { font-size: 22rpx; color: var(--stone); }
+.greet { font-size: 32rpx; line-height: 1.7; margin-bottom: 20rpx; }
+.intro { color: #4a4740; font-size: 26rpx; margin-bottom: 12rpx; }
+.cta { margin-top: 56rpx; }
+.stats { margin: 72rpx 0 0; padding-top: 32rpx; border-top: 1px solid var(--line); }
+.near { margin-top: 72rpx; padding: 36rpx 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.near-k { font-size: 24rpx; color: var(--moon); }
+.near-t { font-size: 36rpx; margin: 8rpx 0 4rpx; }
+.near-go { font-size: 36rpx; color: var(--ink); font-family: var(--f-num); }
+.actions { gap: 48rpx; margin-top: 56rpx; }
+.feat { white-space: nowrap; margin-top: 24rpx; }
+.feat-i { display: inline-block; width: 300rpx; margin-right: 28rpx; vertical-align: top; white-space: normal; }
+.feat-img { width: 300rpx; height: 380rpx; background: var(--wall); display: block; }
+.feat-t { font-size: 24rpx; line-height: 1.6; margin: 16rpx 0 4rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.brand { text-align: center; color: var(--stone); font-size: 26rpx; margin-top: 120rpx; font-family: var(--f-num); font-style: italic; }
+.bt-row { padding: 28rpx 0; border-bottom: 1px solid var(--line); }
 .bt-row:last-child { border-bottom: 0; }
-.nb { padding: 10rpx 0; }
-.nb-k { font-size: 20rpx; color: #b8925a; border: 1px solid #b8925a; border-radius: 6rpx; padding: 0 8rpx; margin-right: 12rpx; }
-.clamp1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.walk-line { margin-top: 16rpx; font-size: 24rpx; color: #b8925a; }
 .clamp { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.nb { padding: 14rpx 0; }
+.nb-k { font-size: 22rpx; color: var(--moon); margin-right: 16rpx; }
+.clamp1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.walk-line { margin-top: 20rpx; font-size: 24rpx; color: var(--moon); }
 </style>

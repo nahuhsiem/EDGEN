@@ -56,8 +56,8 @@ function join() {
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #b8925a; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e6ded3; border-bottom: 1px solid #e6ded3; padding: 28rpx 0; margin: 28rpx 0; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e9e6e1; border-bottom: 1px solid #e9e6e1; padding: 28rpx 0; margin: 28rpx 0; }
 .when-d { font-size: 80rpx; font-weight: 300; line-height: 1; }
-.x-k { font-size: 22rpx; color: #b8925a; }
+.x-k { font-size: 22rpx; color: #a8844e; }
 </style>
