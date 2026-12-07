@@ -23,11 +23,12 @@
     <view v-for="x in list" :key="x.id" :class="['card', 'ce', !x.near && 'far']" @click="open(x.id)">
       <view class="ce-date"><text class="ce-d en">{{ x.date.slice(8) }}</text><text class="muted">{{ wk(x.date) }}</text></view>
       <view style="flex:1;min-width:0">
-        <view v-if="x.kind === 'collab'" class="en x-k">collab · {{ x.hosts.map(short).join(' × ') }}</view>
+        <view v-if="x.kind === 'blind'" class="x-k">盲盒 · {{ short(x.hosts[0]) }} 发起</view>
+        <view v-else-if="x.kind === 'collab'" class="en x-k">collab · {{ x.hosts.map(short).join(' × ') }}</view>
         <view v-else-if="x.hostName" class="x-k">{{ x.hostName }} 借{{ short(x.hosts[0]) }}办</view>
         <view v-else class="en x-k">{{ short(x.hosts[0]) }}</view>
         <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
-        <view class="muted">{{ x.time }} · {{ x.placeName }} · {{ x.km }} km<text v-if="!x.near"> · 10km 外</text></view>
+        <view class="muted">{{ x.time }} · {{ x.placeName }}<text v-if="x.kind !== 'blind' || x.revealed"> · {{ x.km }} km</text><text v-if="!x.near && x.kind !== 'blind'"> · 10km 外</text></view>
         <view v-if="x.access.level === 'via'" class="via-line">{{ x.access.via.join('、') }} 去过这里</view>
         <view v-else-if="x.access.bridge" class="via-line">参加会拼上{{ short(x.access.bridge) }}</view>
         <view class="row" style="margin-top:8rpx;gap:12rpx">

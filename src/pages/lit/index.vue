@@ -8,6 +8,7 @@
     <view class="how">{{ how }}</view>
     <view class="count"><text class="c-t">你的宁波拼图，第</text><text class="en c-n"> {{ litN }} </text><text class="c-t">块</text></view>
     <view v-if="badge" class="badge">得到徽章「{{ badge }}」</view>
+    <view v-if="first" class="badge" @click="toBox">还有一个盲盒，等你拆 →</view>
     <view class="acts">
       <view class="go" @click="next">{{ first ? '进店看看' : '继续' }}</view>
       <view class="dex" @click="toDex">看图鉴</view>
@@ -36,6 +37,7 @@ const litN = computed(() => d.value.filter((x) => x.status === 'lit').length)
 // 这一类空间里第一处被拼上时，得到这一类的徽章
 const badge = computed(() => (d.value.filter((x) => x.status === 'lit' && x.s.type === type.value).length === 1 ? label.value : ''))
 const next = () => (back.value ? uni.navigateBack() : uni.switchTab({ url: '/pages/home/index' }))
+const toBox = () => uni.redirectTo({ url: '/pages/box/index' })
 const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
 </script>
 

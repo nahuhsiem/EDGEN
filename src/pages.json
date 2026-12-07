@@ -224,6 +224,12 @@
       "style": {
         "navigationStyle": "custom"
       }
+    },
+    {
+      "path": "pages/box/index",
+      "style": {
+        "navigationBarTitleText": "盲盒"
+      }
     }
   ],
   "tabBar": {

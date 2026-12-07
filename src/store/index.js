@@ -177,6 +177,7 @@ function seed(type) {
     hostApps: seedHostApps(type),
     cityJoined: {},
     scanned: {}, // 在店里扫「得月码」进来的空间
+    ...seedBlind(type),
     mutual: MUTUAL.map((u) => ({ ...u, at: daysFromNow(u.at).date })),
     ...seedGroup(type, tpl, events),
   }
@@ -196,6 +197,7 @@ watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (
 // 字体风格（演示）：cute（现为「高级」）= 细宋体 + Instrument Serif；warm = 宋体 + Jost
 if (!state.font) state.font = 'cute'
 if (!state.scanned) state.scanned = {}
+if (!state.boxes) Object.assign(state, seedBlind(state.type))
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
@@ -521,19 +523,26 @@ export function cityEvents() {
     const pos = spacePos(h.space)
     return { id: 'host-' + h.id, kind: 'hosted', hostName: authorName(h.by), hosts: [h.space], title: h.title, date: h.date, time: h.time, placeName: spaceShort(h.space), ...pos, desc: h.note || `${authorName(h.by)} 借${spaceShort(h.space)}办的活动。`, price: h.price, capacity: h.capacity, going: h.going || 0 }
   })
-  return [...own, ...collabs, ...others, ...hosted].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
+  const blinds = (state.blinds || []).filter((b) => b.date >= today).map((b) => {
+    const pos = spacePos(b.dest)
+    return { id: 'blind-' + b.id, kind: 'blind', blindId: b.id, hosts: [b.from], title: b.title, date: b.date, time: b.time, placeName: b.revealed ? spaceShort(b.dest) : '？？？', ...pos, desc: b.hint, price: b.price, capacity: b.capacity, going: b.going + (b.joined ? 1 : 0), revealed: b.revealed }
+  })
+  return [...own, ...collabs, ...others, ...hosted, ...blinds].map((x) => ({ ...x, km: Math.round(km(ME_POS, x) * 10) / 10 }))
     .map((x) => ({ ...x, near: x.km <= RADIUS_KM, access: accessOf(x) })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
 }
 export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
 // 我看得见的活动（暗处的不显示）
 export const visibleEvents = () => cityEvents().filter((x) => x.access.level !== 'locked')
 export function isJoined(x) {
+  if (x.kind === 'blind') return blindById(x.blindId).joined
   if (x.kind === 'own') { const e = eventById(x.eventId); return !!(me.value && e && myReg(e, me.value.id)) }
   if (x.kind === 'collab') return !!(me.value && collabById(x.id).joined.includes(me.value.id))
   return !!state.cityJoined[x.id]
 }
 export function joinCity(x) {
   if (!me.value) return { ok: false, msg: '先加入社群' }
+  if (x.kind === 'blind') { blindById(x.blindId).joined = true; giveBox(x.hosts[0], '报名了盲盒之夜'); return { ok: true, msg: '报名成功，前一天中午揭晓去哪' } }
+  giveBox(x.hosts[0], '报名了' + qt(x.title))
   if (x.kind === 'own') return register(eventById(x.eventId), me.value.id, false)
   if (x.kind === 'collab') { const c = collabById(x.id); if (!c.joined.includes(me.value.id)) c.joined.push(me.value.id); return { ok: true, msg: '报名成功' } }
   state.cityJoined[x.id] = true
@@ -606,6 +615,7 @@ export function myUnlocks() {
   const ev = state.events.find((e) => myReg(e, id))
   if (ev) add(state.type, `参加了「${ev.title}」`, ev.date)
   state.collabs.filter((c) => c.joined.includes(id)).forEach((c) => c.hosts.forEach((t) => add(t, `参加了联动「${c.title}」`, c.date)))
+  ;(state.blinds || []).filter((b) => b.joined && b.revealed).forEach((b) => { add(b.dest, '去了一场盲盒之夜', b.date); add(b.from, '它发起的盲盒之夜', b.date) })
   Object.keys(state.cityJoined).forEach((k) => {
     if (k.startsWith('other-')) add(k.slice(6), '报名了这里的活动', ymd(new Date()))
     if (k.startsWith('host-')) { const h = hostAppById(k.slice(5)); if (h) add(h.space, `参加了「${h.title}」`, h.date) }
@@ -631,10 +641,12 @@ export function revealed() {
     if (isUnlocked(t.type)) return
     ;(out[t.type] = out[t.type] || []).push(f.m.name)
   }))
+  ;(state.boxClues || []).forEach((t) => { if (!isUnlocked(t)) (out[t] = out[t] || []).push('一个盲盒') })
   return Object.entries(out).map(([type, via]) => ({ type, via: [...new Set(via)] }))
 }
 // 一场活动对「我」是否可见：open = 在我点亮的空间 / 联动里有我点亮的空间；via = 认识的人去过；locked = 看不到
 export function accessOf(x) {
+  if (x.kind === 'blind') { const b = blindById(x.blindId); return state.role === 'owner' || b.invited || isUnlocked(b.from) ? { level: 'open' } : { level: 'locked' } }
   if (state.role === 'owner') return { level: 'open' }
   if (x.hosts.some((t) => isUnlocked(t))) return { level: 'open', bridge: x.kind === 'collab' ? x.hosts.find((t) => !isUnlocked(t)) : null }
   // 认识的人去过，只给一条线索（在图鉴和地图上是问号），活动本身仍然看不到
@@ -647,6 +659,8 @@ export function scanIn(type) {
   state.role = 'guest'
   state.scanned = { [type]: ymd(new Date()) }
   state.entered = true
+  state.boxes = []; state.boxClues = []
+  giveBox(type, '第一次在店里扫码')
 }
 export function resetGate() { state.entered = false; state.scanned = {}; state.cityJoined = {} }
 
@@ -678,3 +692,63 @@ export function badges() {
     { k: 'intro', t: '被牵线见面', on: intro },
   ]
 }
+
+// ---------- 盲盒 ----------
+// 去店里、扫码、报名活动，都会收到一个盲盒。拆开可能是：主理人的小礼物、一块拼图的线索、
+// 主理人帮你安排一位同桌，或者隐藏款——一场你本来看不到的「盲盒之夜」的邀请。
+function giftsTable() { return {
+  gallery: ['一张限量版画明信片', '开幕夜的一杯香槟', '策展人带你看一次库房'],
+  cafe: ['一杯主理人手冲', '一块当天的司康', '下次来，豆子任你挑'],
+  restaurant: ['一份餐前小食', '主厨手写的一张菜单', '一碗冬至汤圆'],
+  bookstore: ['一枚手工书签', '一本主理人的旧书', '二楼靠窗的位子，留给你一个下午'],
+  boutique: ['一次私人搭配', '一只帆布袋', '新品到店先给你看'],
+  bar: ['一杯特调', '吧台边的一个好位子', '调酒师的一杯「看心情」'],
+} }
+export const GIFTS = giftsTable()
+export const BOX_KIND = { gift: '小礼物', clue: '拼图线索', meet: '同桌', secret: '隐藏款' }
+function seedBlind(type) {
+  const others = TYPE_KEYS.filter((t) => t !== type)
+  return {
+    boxes: [
+      { id: 'bx1', from: type, why: '上次预约到访', at: daysFromNow(-3).date, opened: false, prize: null },
+      { id: 'bx2', from: type, why: '参加了' + qt(TEMPLATES[type].sampleEvents[0].title), at: daysFromNow(-1).date, opened: false, prize: null },
+    ],
+    boxClues: [],
+    giftPool: [...giftsTable()[type]],
+    blinds: [
+      // 由「你常去的空间」发起：报名时不知道去哪，前一天中午揭晓
+      { id: 'b1', from: type, dest: others[3], title: '盲盒之夜', date: daysFromNow(6).date, time: '19:30', hint: '走路能到。带一样你愿意交换的小东西，别带名片。', price: 88, capacity: 12, going: 7, invited: false, joined: false, revealed: false },
+      // 隐藏款才看得到的一场
+      { id: 'b2', from: others[1], dest: others[4], title: '隐藏款 · 深夜盲盒', date: daysFromNow(9).date, time: '21:00', hint: '只发给抽到隐藏款的人。十个人，一张长桌，一个你没去过的地方。', price: 0, capacity: 10, going: 4, invited: false, joined: false, revealed: false },
+    ],
+  }
+}
+function qt(t) { return t.includes('「') ? t : `「${t}」` }
+export const blindById = (id) => (state.blinds || []).find((b) => b.id === id)
+export function giveBox(from, why) {
+  if (!state.boxes) state.boxes = []
+  const b = { id: uid('bx'), from, why, at: ymd(new Date()), opened: false, prize: null }
+  state.boxes.unshift(b)
+  return b
+}
+export const sealedBoxes = () => (state.boxes || []).filter((b) => !b.opened)
+export const openedBoxes = () => (state.boxes || []).filter((b) => b.opened)
+// 拆盒：第一次拆到拼图线索，第二次拆到隐藏款（演示里保证都能看到），之后随机
+export function openBox(b) {
+  if (b.opened) return b.prize
+  const n = openedBoxes().length
+  const clueable = TYPE_KEYS.filter((t) => !isUnlocked(t) && !(state.boxClues || []).includes(t) && !revealed().some((r) => r.type === t))
+  const hidden = (state.blinds || []).find((x) => !x.invited && !isUnlocked(x.from))
+  let kind
+  if (n === 0 && clueable.length) kind = 'clue'
+  else if (n === 1 && hidden) kind = 'secret'
+  else { const r = Math.random(); kind = r < 0.5 ? 'gift' : r < 0.75 && clueable.length ? 'clue' : r < 0.92 ? 'meet' : hidden ? 'secret' : 'gift' }
+  let prize
+  if (kind === 'clue') { const t = clueable[0]; state.boxClues.push(t); prize = { kind, type: t, text: `一家${TEMPLATES[t].label}的线索`, note: '地图上多了一块虚线拼图。名字还藏着，去过才算拼上。' } }
+  else if (kind === 'secret') { hidden.invited = true; prize = { kind, blindId: hidden.id, text: hidden.title, note: `${hidden.date.slice(5)} ${hidden.time}，地点前一天揭晓。这场只有抽到隐藏款的人看得见。` } }
+  else if (kind === 'meet') prize = { kind, text: '下次活动，主理人帮你安排一位同桌', note: `${spaceShort(b.from)}的主理人会挑一位可能和你聊得来的人，坐在你旁边。` }
+  else { const pool = b.from === state.type && state.giftPool?.length ? state.giftPool : GIFTS[b.from]; const g = pool[Math.floor(Math.random() * pool.length)]; prize = { kind: 'gift', text: g, note: `下次去${spaceShort(b.from)}，打开这一页给主理人看。` } }
+  b.opened = true; b.prize = prize
+  return prize
+}
+export function revealBlind(b) { b.revealed = true }

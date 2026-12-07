@@ -38,7 +38,7 @@
         </block>
         <block v-else-if="sel.status === 'clue'">
           <view class="pop-t">？？？</view>
-          <view class="muted">一家{{ sel.label }}。线索：{{ sel.via.join('、') }} 去过这里。</view>
+          <view class="muted">一家{{ sel.label }}。线索来自 {{ sel.via.join('、') }}。</view>
           <view class="muted" style="margin-top:16rpx">问问他们，或者留意你常去的空间有没有和它联动。</view>
         </block>
         <block v-else>

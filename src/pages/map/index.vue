@@ -13,6 +13,7 @@
       <block v-else>
       <view class="title">{{ litN ? `你拼上了 ${litN} 块` : '你的宁波拼图，还是空的' }}</view>
       <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会拼上。' : '宁波藏着很多地方，没人知道有多少。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
+      <view v-if="!isOwner && boxN" class="dex-link" @click="toBox">你有 {{ boxN }} 个盲盒没拆 →</view>
       <view class="dex-link" @click="toDex">宁波拼图 · 已拼上 {{ litN }} 块 →</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
@@ -74,7 +75,7 @@
       </view>
       <view v-if="light(sel) === 'lit'" class="why">“{{ sel.why }}”</view>
       <view v-if="light(sel) === 'lit' && how(sel)" class="by">{{ how(sel) }}，拼上了这里</view>
-      <view v-if="light(sel) === 'via'" class="by">线索：{{ viaOf(sel).join('、') }} 去过这里。名字、活动都还藏着，留意你常去的空间有没有和它联动。</view>
+      <view v-if="light(sel) === 'via'" class="by">线索来自 {{ viaOf(sel).join('、') }}。名字、活动都还藏着，留意你常去的空间有没有和它联动。</view>
       <view v-if="light(sel) === 'lit'" class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
         <button v-if="light(sel) === 'lit'" class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
@@ -89,7 +90,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
-import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf } from '../../store'
+import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf, sealedBoxes } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 import { CITIES, cityMapSvg, puzzleSvg, cellOf } from '../../store/city'
@@ -99,11 +100,13 @@ const bg = cityMapSvg()
 const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
 const filter = ref(''), sel = ref(null), selE = ref(null), mode = ref('spaces')
 // 同一个地点的多场活动错开一点，免得叠在一起
-const evts = computed(() => { const seen = {}; return visibleEvents().map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
+const evts = computed(() => { const seen = {}; return visibleEvents().filter((e) => e.kind !== 'blind' || e.revealed).map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
 const nearCount = computed(() => evts.value.filter((e) => e.near).length)
 const hiddenN = computed(() => cityEvents().length - evts.value.length)
 const rev = computed(() => (isOwner.value ? [] : revealed()))
 const hiddenSp = computed(() => city.value.spaces.filter((s) => light(s) !== 'lit').length)
+const boxN = computed(() => sealedBoxes().length)
+const toBox = () => uni.navigateTo({ url: '/pages/box/index' })
 const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.some((v) => v.type === s.type) ? 'via' : 'dim')
 // 拼图：去过的空间所在那一块拼上，认识的人去过的那一块是虚线

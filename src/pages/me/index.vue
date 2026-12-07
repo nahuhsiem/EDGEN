@@ -16,7 +16,10 @@
       </view>
     </block>
 
-    <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/dex/index')">
+    <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/box/index')">
+      <view><view class="h2" style="margin:0">我的盲盒</view><view class="muted">{{ boxSealed ? boxSealed + ' 个没拆' : '都拆完了' }} · 拆开 {{ boxOpened }} 个</view></view><text class="arr">→</text>
+    </view>
+    <view v-if="!isOwner" class="card between" @click="go('/pages/dex/index')">
       <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
     </view>
     <block v-if="me">
@@ -76,7 +79,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends, dex, badges, resetGate } from '../../store'
+import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends, dex, badges, resetGate, sealedBoxes, openedBoxes } from '../../store'
 const myApps = computed(() => myHostApps())
 const unlockN = computed(() => myUnlocks().length)
 const friendN = computed(() => friends().length)
@@ -88,6 +91,7 @@ const tools = [
   { t: '跨界联动', d: '和别的空间互相介绍社群、合办活动', url: '/pages/explore/collab' },
   { t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
   { t: '社群成员', d: '名单、标签、谁带来了谁', url: '/pages/members/index' },
+  { t: '盲盒奖池', d: '社群成员到访时随机抽到的小礼物', url: '/pages/box/index' },
 ]
 const go = (url) => uni.navigateTo({ url })
 const myIntros = computed(() => (me.value ? introsOf(me.value.id) : []))
@@ -102,6 +106,8 @@ function switchType(k) {
   if (k === state.type) return
   uni.showModal({ title: `切换为${TEMPLATES[k].label}？`, content: '会换成该类型的示例数据', success: (r) => r.confirm && resetDemo(k) })
 }
+const boxSealed = computed(() => sealedBoxes().length)
+const boxOpened = computed(() => openedBoxes().length)
 const dexList = computed(() => dex())
 const dexLit = computed(() => dexList.value.filter((d) => d.status === 'lit').length)
 const badgeN = computed(() => badges().filter((b) => b.on).length)
