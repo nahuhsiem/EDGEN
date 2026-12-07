@@ -2,7 +2,7 @@
   <view class="wrap">
     <view class="en kicker">my ningbo</view>
     <view class="h1">我的足迹</view>
-    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，你也能看见。</view>
+    <view class="body" style="color:#5f5b55;margin:12rpx 0 8rpx">地图一开始是暗的。预约、参加活动、参加两个空间的联动，会一处一处点亮。认识的人去过的地方，会在图鉴里留下一个问号。</view>
 
     <view class="row meter">
       <view v-for="t in TYPE_KEYS" :key="t" :class="['m-dot', isUnlocked(t) ? 'lit' : viaTypes.includes(t) ? 'via' : '']" />
@@ -39,6 +39,7 @@
       <view class="disp" style="font-size:34rpx;margin:8rpx 0">下一处，怎么点亮？</view>
       <view style="font-size:24rpx;color:#e9e6e1;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时点亮对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
       <view class="next-go" @click="toCity">去「附近好玩」›</view>
+      <view class="next-go" @click="toDex">看宁波图鉴 ›</view>
     </view>
   </view>
 </template>
@@ -54,6 +55,7 @@ const fr = computed(() => friends())
 const bridges = computed(() => visibleEvents().filter((x) => x.access.bridge).slice(0, 2))
 const short = (t) => spaceShort(t)
 const toCity = () => { state.yueTab = 'city'; uni.switchTab({ url: '/pages/yue/index' }) }
+const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 </script>
 
 <style>

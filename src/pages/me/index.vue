@@ -16,8 +16,11 @@
       </view>
     </block>
 
+    <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/dex/index')">
+      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">收集了 {{ dexLit }} / {{ dexAll }} · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
+    </view>
     <block v-if="me">
-      <view class="card between" style="margin-top:24rpx" @click="go('/pages/me/trail')">
+      <view class="card between" @click="go('/pages/me/trail')">
         <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">点亮了 {{ unlockN }} 个空间 · 认识 {{ friendN }} 人</view></view><text class="arr">→</text>
       </view>
       <view class="card host-cta" @click="go('/pages/host/index')">
@@ -66,13 +69,14 @@
     </view>
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
+    <view class="regate" @click="regate">演示：从店里扫码重新进入</view>
     <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.4 · 数据只保存在本机</view>
   </view>
 </template>
 
 <script setup>
 import { computed } from 'vue'
-import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends } from '../../store'
+import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends, dex, badges, resetGate } from '../../store'
 const myApps = computed(() => myHostApps())
 const unlockN = computed(() => myUnlocks().length)
 const friendN = computed(() => friends().length)
@@ -98,8 +102,14 @@ function switchType(k) {
   if (k === state.type) return
   uni.showModal({ title: `切换为${TEMPLATES[k].label}？`, content: '会换成该类型的示例数据', success: (r) => r.confirm && resetDemo(k) })
 }
+const dexList = computed(() => dex())
+const dexLit = computed(() => dexList.value.filter((d) => d.status === 'lit').length)
+const dexAll = computed(() => dexList.value.length)
+const badgeN = computed(() => badges().filter((b) => b.on).length)
+const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>
 <style>
 .host-cta { background: #1c1b19; color: #fbfaf8; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
+.regate { text-align: center; font-size: 24rpx; color: #8e8a83; text-decoration: underline; margin: 28rpx 0 8rpx; }
 </style>

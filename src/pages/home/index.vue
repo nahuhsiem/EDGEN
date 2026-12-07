@@ -98,9 +98,12 @@
 
 <script setup>
 import { computed } from 'vue'
-import { onShareAppMessage } from '@dcloudio/uni-app'
+import { onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import { state, tpl, isOwner, me, authorName, recipes, whoOffers, visibleEvents, myCollabs } from '../../store'
 import { imgSrc } from '../../store/img'
+// 得月只在店里：没扫过店内码的人，先看到入口页（自动化测试可跳过）
+const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
+onShow(() => { if (!state.entered && !skipGate()) uni.reLaunch({ url: '/pages/gate/index' }) })
 
 const greeting = computed(() => {
   const h = new Date().getHours()

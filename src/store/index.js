@@ -4,6 +4,7 @@ import { reactive, watch, computed } from 'vue'
 import { TEMPLATES, TYPE_KEYS } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
+import { CITIES } from './city'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -175,6 +176,7 @@ function seed(type) {
     lend: { enabled: true, ...LENDABLE[type] },
     hostApps: seedHostApps(type),
     cityJoined: {},
+    scanned: {}, // 在店里扫「得月码」进来的空间
     mutual: MUTUAL.map((u) => ({ ...u, at: daysFromNow(u.at).date })),
     ...seedGroup(type, tpl, events),
   }
@@ -193,15 +195,16 @@ watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (
 
 // 字体风格（演示）：cute（现为「高级」）= 细宋体 + Instrument Serif；warm = 宋体 + Jost
 if (!state.font) state.font = 'cute'
+if (!state.scanned) state.scanned = {}
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
 export const me = computed(() => (state.role === 'member' ? state.members.find((m) => m.id === state.meId) : null))
 
 export function resetDemo(type = state.type) {
-  const font = state.font
+  const font = state.font, entered = state.entered
   const fresh = seed(type)
-  fresh.font = font
+  fresh.font = font; fresh.entered = entered
   Object.keys(state).forEach((k) => delete state[k])
   Object.assign(state, fresh)
 }
@@ -594,9 +597,10 @@ export const HOST_STATUS = { applied: '等空间回复', countered: '空间提�
 const ACTIVE_B = ['pending', 'confirmed', 'proposed', 'arrived']
 export function myUnlocks() {
   const out = [] // { type, how, date }
+  const add = (type, how, date) => { if (!out.some((u) => u.type === type)) out.push({ type, how, date }) }
+  Object.entries(state.scanned || {}).forEach(([t, d]) => add(t, '在店里扫了得月码', d))
   if (!me.value) return out
   const id = me.value.id
-  const add = (type, how, date) => { if (!out.some((u) => u.type === type)) out.push({ type, how, date }) }
   const b = state.bookings.filter((x) => x.memberId === id && ACTIVE_B.includes(x.status)).sort((a, c) => (a.date > c.date ? 1 : -1))[0]
   if (b) add(state.type, `预约了「${bookingTypeById(b.typeId)?.name || '到访'}」`, b.date)
   const ev = state.events.find((e) => myReg(e, id))
@@ -633,6 +637,47 @@ export function revealed() {
 export function accessOf(x) {
   if (state.role === 'owner') return { level: 'open' }
   if (x.hosts.some((t) => isUnlocked(t))) return { level: 'open', bridge: x.kind === 'collab' ? x.hosts.find((t) => !isUnlocked(t)) : null }
-  const r = revealed().find((v) => x.hosts.includes(v.type))
-  return r ? { level: 'via', via: r.via } : { level: 'locked' }
+  // 认识的人去过，只给一条线索（在图鉴和地图上是问号），活动本身仍然看不到
+  return { level: 'locked' }
+}
+
+// ---------- 入口：只能在店里扫码进来 ----------
+export function scanIn(type) {
+  if (type !== state.type) resetDemo(type)
+  state.role = 'guest'
+  state.scanned = { [type]: ymd(new Date()) }
+  state.entered = true
+}
+export function resetGate() { state.entered = false; state.scanned = {}; state.cityJoined = {} }
+
+// ---------- 宁波图鉴：像收集一样，一处一处点亮 ----------
+export function dex() {
+  const city = CITIES[state.space.city] || CITIES['宁波']
+  const rev = state.role === 'owner' ? [] : revealed()
+  const un = state.role === 'owner' ? [] : myUnlocks()
+  return city.spaces.map((s, i) => {
+    const no = String(i + 1).padStart(3, '0')
+    if (s.type && isUnlocked(s.type)) {
+      const u = un.find((x) => x.type === s.type)
+      return { no, s, status: 'lit', name: spaceShort(s.type), label: TEMPLATES[s.type].label, how: u ? u.how : (s.type === state.type ? '你的空间' : '一起联动过'), date: u ? u.date : '' }
+    }
+    const r = s.type && rev.find((v) => v.type === s.type)
+    if (r) return { no, s, status: 'clue', label: TEMPLATES[s.type].label, via: r.via }
+    return { no, s, status: 'unknown' }
+  })
+}
+export const dexNoOf = (t) => dex().find((d) => d.s.type === t)?.no || '—'
+// 徽章：每一类空间点亮一处，就得到那一类的徽章；再加几枚「真实连结」的里程碑
+export function badges() {
+  const lit = TYPE_KEYS.filter((t) => isUnlocked(t))
+  const id = me.value && me.value.id
+  const fr = state.role === 'owner' ? [] : friends()
+  const went = id ? state.collabs.some((c) => c.joined.includes(id)) : false
+  const intro = id ? introsOf(id).some((i) => i.met) : false
+  return [
+    ...TYPE_KEYS.map((t) => ({ k: t, t: TEMPLATES[t].label, on: lit.includes(t) })),
+    { k: 'collab', t: '第一场联动', on: went },
+    { k: 'met3', t: '认识三个人', on: fr.length >= 3 },
+    { k: 'intro', t: '被牵线见面', on: intro },
+  ]
 }

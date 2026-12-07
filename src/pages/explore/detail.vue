@@ -50,8 +50,9 @@ const toMap = () => go('/pages/map/index?mode=events&focus=' + id.value)
 function join() {
   const before = myUnlocks().map((u) => u.type)
   const r = joinCity(x.value); tick.value++
-  const lit = myUnlocks().filter((u) => !before.includes(u.type)).map((u) => short(u.type))
-  uni.showToast({ title: lit.length ? `点亮了${lit.join('、')}` : r.msg, icon: 'none' })
+  const litTypes = myUnlocks().filter((u) => !before.includes(u.type)).map((u) => u.type)
+  if (litTypes.length) return uni.navigateTo({ url: `/pages/lit/index?back=1&type=${litTypes[0]}&how=${encodeURIComponent('参加了「' + x.value.title + '」')}` })
+  uni.showToast({ title: r.msg, icon: 'none' })
 }
 </script>
 

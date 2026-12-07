@@ -12,7 +12,8 @@
       </block>
       <block v-else>
       <view class="title">{{ litN ? `你点亮了 ${litN} 处` : '你的宁波，还是暗的' }}</view>
-      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '每个人的地图一开始都是暗的。预约一个空间、参加活动、参加联动，地图会一点点亮起来；认识的人去过的地方，会微微发光。' }}</view>
+      <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会亮着。' : '宁波还有 ' + hiddenSp + ' 处藏着。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
+      <view class="dex-link" @click="toDex">宁波图鉴 {{ litN }} / {{ city.spaces.length }} →</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
@@ -31,17 +32,17 @@
           <view class="ev-dot" /><text class="ev-t en">{{ e.date.slice(5).replace('-', '.') }}</text>
         </view>
       </block>
-      <view v-for="s in (mode === 'spaces' ? city.spaces : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="tap(s)">
+      <view v-for="s in (mode === 'spaces' ? city.spaces.filter((x) => light(x) !== 'dim') : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="tap(s)">
         <view v-if="light(s) === 'lit'" class="glow" />
-        <view class="dot" />
-        <text v-if="light(s) !== 'dim' && shown(s)" class="pt-name">{{ name(s) }}</text>
+        <view v-if="light(s) === 'via'" class="q">？</view>
+        <view v-else class="dot" />
+        <text v-if="light(s) === 'lit' && shown(s)" class="pt-name">{{ name(s) }}</text>
       </view>
     </view>
 
     <view v-if="mode === 'spaces'" class="legend">
       <view class="row"><view class="lg lit" /><text>{{ isOwner ? '亮着' : '我点亮的' }}</text></view>
-      <view v-if="!isOwner" class="row"><view class="lg via" /><text>认识的人去过</text></view>
-      <view class="row"><view class="lg dim" /><text>还暗着</text></view>
+      <view v-if="!isOwner" class="row"><text class="lg-q">？</text><text>线索：认识的人去过</text></view>
     </view>
     <view v-if="state.role === 'owner'" class="mutual-link" @click="goMutual">主理人之间 · 互借场地、互相帮忙 ›</view>
 
@@ -66,19 +67,20 @@
       <view class="between">
         <view>
           <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
-          <view class="s-name">{{ name(sel) }}</view>
-          <view class="s-dist">{{ TEMPLATES[sel.type].space.district }} · {{ TEMPLATES[sel.type].space.hours }}</view>
+          <view class="s-name">{{ light(sel) === 'lit' ? name(sel) : '？？？' }}</view>
+          <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : 'no. ' + dexNoOf(sel.type) + ' · 还没点亮' }}</view>
         </view>
         <text class="close" @click="sel = null">×</text>
       </view>
-      <view class="why">“{{ sel.why }}”</view>
+      <view v-if="light(sel) === 'lit'" class="why">“{{ sel.why }}”</view>
       <view v-if="light(sel) === 'lit' && how(sel)" class="by">{{ how(sel) }}，点亮了这里</view>
-      <view v-if="light(sel) === 'via'" class="by">{{ viaOf(sel).join('、') }} 去过这里。你自己去一次，才算点亮。</view>
-      <view class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
+      <view v-if="light(sel) === 'via'" class="by">线索：{{ viaOf(sel).join('、') }} 去过这里。名字、活动都还藏着，留意你常去的空间有没有和它联动。</view>
+      <view v-if="light(sel) === 'lit'" class="week"><text class="week-k">本周</text>{{ sel.week }}</view>
       <view class="row" style="gap:20rpx;margin-top:28rpx">
         <button v-if="light(sel) === 'lit'" class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
         <button v-else class="btn" style="flex:1" @click="toCity">看看能参加的活动</button>
-        <button class="btn ghost light" style="flex:1" @click="navTo(sel)">去这里</button>
+        <button v-if="light(sel) === 'lit'" class="btn ghost light" style="flex:1" @click="navTo(sel)">去这里</button>
+        <button v-else class="btn ghost light" style="flex:1" @click="toDex">看图鉴</button>
       </view>
     </view>
   </view>
@@ -87,7 +89,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks } from '../../store'
+import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 import { CITIES, cityMapSvg } from '../../store/city'
@@ -100,14 +102,16 @@ const filter = ref(''), sel = ref(null), selE = ref(null), mode = ref('spaces')
 const evts = computed(() => { const seen = {}; return visibleEvents().map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
 const nearCount = computed(() => evts.value.filter((e) => e.near).length)
 const hiddenN = computed(() => cityEvents().length - evts.value.length)
-const rev = computed(() => revealed())
+const rev = computed(() => (isOwner.value ? [] : revealed()))
+const hiddenSp = computed(() => city.value.spaces.filter((s) => light(s) !== 'lit').length)
+const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.some((v) => v.type === s.type) ? 'via' : 'dim')
 const litN = computed(() => city.value.spaces.filter((s) => light(s) === 'lit').length)
 const viaOf = (s) => rev.value.find((v) => v.type === s.type)?.via || []
 const how = (s) => myUnlocks().find((u) => u.type === s.type)?.how || ''
 function tap(s) {
   const l = light(s)
-  if (l === 'dim') return uni.showToast({ title: s.type ? '这里还暗着：参加联动活动，或认识去过的人' : '这里还暗着', icon: 'none' })
+  if (l === 'dim') return
   pick(s)
 }
 const toCity = () => { state.yueTab = 'city'; uni.switchTab({ url: '/pages/yue/index' }) }
@@ -204,4 +208,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .week { margin-top: 20rpx; padding-top: 20rpx; border-top: 1px solid #e6ded3; font-size: 26rpx; }
 .week-k { font-size: 20rpx; letter-spacing: 4rpx; color: #9a8f83; margin-right: 16rpx; }
 .btn.ghost.light { color: #1c1b19; }
+.q { width: 36rpx; height: 36rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 22rpx; text-align: center; line-height: 36rpx; }
+.lg-q { width: 28rpx; height: 28rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 18rpx; text-align: center; line-height: 28rpx; margin-right: 12rpx; }
+.dex-link { font-size: 24rpx; color: #e9c98e; margin-top: 16rpx; }
 </style>

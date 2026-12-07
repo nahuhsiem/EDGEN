@@ -206,7 +206,10 @@
       "style": {
         "navigationBarTitleText": "我的足迹"
       }
-    }
+    },
+    { "path": "pages/dex/index", "style": { "navigationBarTitleText": "宁波图鉴" } },
+    { "path": "pages/gate/index", "style": { "navigationStyle": "custom" } },
+    { "path": "pages/lit/index", "style": { "navigationStyle": "custom" } }
   ],
   "tabBar": {
     "color": "#b3afa8",
