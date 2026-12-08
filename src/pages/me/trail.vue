@@ -41,7 +41,7 @@
       <view class="disp" style="font-size:34rpx;margin:8rpx 0">下一处，怎么拼上？</view>
       <view style="font-size:24rpx;color:#e9e6e1;line-height:1.9">参加你常去的空间和别的空间的联动活动，会同时拼上对方。<text v-if="bridges.length">眼下就有：{{ bridges.map((b) => b.title).join('、') }}。</text></view>
       <view class="next-go" @click="toCity">去「附近好玩」›</view>
-      <view class="next-go" @click="toDex">看宁波图鉴 ›</view>
+      <view class="next-go" @click="toDex">看我的拼图 ›</view>
     </view>
   </view>
 </template>

@@ -68,13 +68,13 @@ function edge(x0, y0, x1, y1, k) {
   const p = (a, b) => `${(x0 + ux * a * L + nx * b * L).toFixed(1)},${(y0 + uy * a * L + ny * b * L).toFixed(1)}`
   return `L${p(0.36, 0)}C${p(0.4, 0)} ${p(0.28, 0.24)} ${p(0.5, 0.24)}C${p(0.72, 0.24)} ${p(0.6, 0)} ${p(0.64, 0)}L${x1},${y1}`
 }
-export function piecePath(c, r, w = PZ.W / PZ.cols, h = PZ.H / PZ.rows, ox = 0, oy = 0) {
+export function piecePath(c, r, w = PZ.W / PZ.cols, h = PZ.H / PZ.rows, ox = 0, oy = 0, cols = PZ.cols, rows = PZ.rows, seed = 0) {
   const x = ox + c * w, y = oy + r * h
-  const H = (rr, cc) => sgn(rr + 11, cc + 3), V = (rr, cc) => sgn(rr + 5, cc + 17)
+  const H = (rr, cc) => sgn(rr + 11 + seed, cc + 3), V = (rr, cc) => sgn(rr + 5, cc + 17 + seed)
   return `M${x},${y}` +
     edge(x, y, x + w, y, r > 0 ? H(r - 1, c) : 0) +
-    edge(x + w, y, x + w, y + h, c < PZ.cols - 1 ? V(r, c) : 0) +
-    edge(x + w, y + h, x, y + h, r < PZ.rows - 1 ? H(r, c) : 0) +
+    edge(x + w, y, x + w, y + h, c < cols - 1 ? V(r, c) : 0) +
+    edge(x + w, y + h, x, y + h, r < rows - 1 ? H(r, c) : 0) +
     edge(x, y + h, x, y, c > 0 ? V(r, c - 1) : 0) + 'Z'
 }
 // 覆盖层：没拼上的块盖住（深色），拼上的露出地图，线索块用虚线
@@ -96,5 +96,86 @@ export function pieceSvg(c = 1, r = 1, fill = '#e9c98e', stroke = 'none') {
   const w = 80, h = 80, pad = 24
   const d = piecePath(c, r, w, h, pad - c * w, pad - r * h)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w + pad * 2} ${h + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}
+
+// 一家店永远是一块拼图。空间集中的街区（同一块里有好几家），这一块本身就是一张小拼图：
+// 点开它，每家店是里面的一小块。大块只要拼上其中一家就会露出来。
+export const SUB = 3
+export const pieceOf = (s) => cellOf(s)
+export const pinOf = (s) => ({ x: s.x, y: s.y })
+export function clusterAt(cell) {
+  return CITIES['宁波'].spaces.filter((s) => { const k = cellOf(s); return k.c === cell.c && k.r === cell.r })
+}
+// 小拼图里的位置：按店在这一块里的相对位置落格，撞了就顺延到下一个空格
+export function subLayout(cell) {
+  const list = clusterAt(cell), taken = {}, out = {}
+  const w = 100 / PZ.cols, h = 100 / PZ.rows
+  list.forEach((s) => {
+    let c = Math.min(SUB - 1, Math.floor(((s.x - cell.c * w) / w) * SUB)), r = Math.min(SUB - 1, Math.floor(((s.y - cell.r * h) / h) * SUB))
+    let i = r * SUB + c
+    while (taken[i]) i = (i + 1) % (SUB * SUB)
+    taken[i] = 1; out[s.id] = { c: i % SUB, r: Math.floor(i / SUB) }
+  })
+  return out
+}
+export function subPuzzleSvg(cell, open, clue) {
+  const W = 300, w = W / SUB, seed = cell.c * 7 + cell.r * 13
+  const has = (set, c, r) => set.some((p) => p.c === c && p.r === r)
+  let covered = '', clues = '', outline = ''
+  for (let r = 0; r < SUB; r++) for (let c = 0; c < SUB; c++) {
+    const d = piecePath(c, r, w, w, 0, 0, SUB, SUB, seed)
+    if (has(open, c, r)) { outline += `<path d="${d}" fill="#e9c98e" stroke="#1c1b19" stroke-width="1.5"/>`; continue }
+    covered += `<path d="${d}" fill="#24211c" stroke="#3a352f" stroke-width="1"/>`
+    if (has(clue, c, r)) clues += `<path d="${d}" fill="none" stroke="#c9a46a" stroke-width="1.5" stroke-dasharray="5 5"/>`
+  }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 ${W + 12} ${W + 12}">${covered}${clues}${outline}</svg>`
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+}
+// 这一块叫什么：离它中心最近的地标
+export function areaName(cell) {
+  const cx = ((cell.c + 0.5) / PZ.cols) * 100, cy = ((cell.r + 0.5) / PZ.rows) * 100
+  return CITIES['宁波'].landmarks.slice().sort((a, b) => Math.hypot(a.x - cx, a.y - cy) - Math.hypot(b.x - cx, b.y - cy))[0].name
+}
+
+// 我的拼图画出来：拼上的块是金色、写着店名；周围留几个虚线空位（还能往外长）
+const TONE = { gallery: '#e9c98e', cafe: '#dcb88a', restaurant: '#d9a98a', bookstore: '#c9c79a', boutique: '#d8bfa6', bar: '#c8b38f' }
+export function myPuzzleSvg(pieces, names, labels) {
+  const S = 120, OFF = 50 // 网格偏移，保证凸起方向在全局一致
+  if (!pieces.length) {
+    const d = piecePath(OFF, OFF, S, S, -OFF * S + 40, -OFF * S + 40, 999, 999)
+    return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="${d}" fill="none" stroke="#b3afa8" stroke-dasharray="5 5"/></svg>`), ratio: 1 }
+  }
+  const xs = pieces.map((p) => p.x), ys = pieces.map((p) => p.y)
+  const minX = Math.min(...xs) - 1, maxX = Math.max(...xs) + 1, minY = Math.min(...ys) - 1, maxY = Math.max(...ys) + 1
+  const pad = 30, W = (maxX - minX + 1) * S + pad * 2, H = (maxY - minY + 1) * S + pad * 2
+  const at = {}; pieces.forEach((p) => (at[p.x + ',' + p.y] = p))
+  const path = (x, y) => piecePath(x + OFF, y + OFF, S, S, (-minX - OFF) * S + pad, (-minY - OFF) * S + pad, 999, 999)
+  let ghosts = '', solid = '', text = ''
+  const seen = {}
+  pieces.forEach((p) => [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(([dx, dy]) => {
+    const k = p.x + dx + ',' + (p.y + dy); if (at[k] || seen[k]) return; seen[k] = 1
+    ghosts += `<path d="${path(p.x + dx, p.y + dy)}" fill="none" stroke="#cfcac2" stroke-width="1.5" stroke-dasharray="6 6"/>`
+  }))
+  pieces.forEach((p) => {
+    solid += `<path d="${path(p.x, p.y)}" fill="${TONE[p.type] || '#e9c98e'}" stroke="#1c1b19" stroke-width="1.5"/>`
+    const cx = (p.x - minX) * S + pad + S / 2, cy = (p.y - minY) * S + pad + S / 2
+    text += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="17" fill="#1c1b19" font-family="serif">${names[p.type]}</text>`
+    text += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="#5f5b55" font-style="italic" font-family="serif">${labels[p.type]}</text>`
+  })
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${ghosts}${solid}${text}</svg>`
+  return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), ratio: H / W }
+}
+// 单独一块（按它在我的拼图里的位置取形状）
+export function myPieceSvg(x, y, fill = '#e9c98e', stroke = 'none') {
+  const S = 80, pad = 24, OFF = 50
+  const d = piecePath(x + OFF, y + OFF, S, S, pad - (x + OFF) * S, pad - (y + OFF) * S, 999, 999)
+  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S + pad * 2} ${S + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`)
+}
+// 地图：一整片夜色，只在你去过的店周围透出一圈；线索处是虚线问号（由页面画）
+export function veilSvg(pts) {
+  const W = 400, H = 560
+  const holes = pts.map((p, i) => `<circle cx="${(p.x / 100) * W}" cy="${(p.y / 100) * H}" r="78" fill="url(#h)"/>`).join('')
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="h"><stop offset="0.45" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="m"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="#141210" fill-opacity=".94" mask="url(#m)"/></svg>`
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }

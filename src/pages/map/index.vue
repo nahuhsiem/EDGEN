@@ -14,7 +14,7 @@
       <view class="title">{{ litN ? `你拼上了 ${litN} 块` : '你的宁波拼图，还是空的' }}</view>
       <view class="sub">{{ isOwner ? '你的空间和一起联动过的空间会拼上。' : '宁波藏着很多地方，没人知道有多少。去过、参加过，它们才会出现；认识的人去过的地方，会留下一个问号。' }}</view>
       <view v-if="!isOwner && boxN" class="dex-link" @click="toBox">你有 {{ boxN }} 个盲盒没拆 →</view>
-      <view class="dex-link" @click="toDex">宁波拼图 · 已拼上 {{ litN }} 块 →</view>
+      <view class="dex-link" @click="toDex">我的拼图 · 已拼上 {{ litN }} 块 →</view>
       </block>
       <scroll-view v-if="mode === 'spaces'" scroll-x class="chips">
         <text :class="['chip', !filter && 'on']" @click="filter = ''">全部</text>
@@ -34,7 +34,7 @@
           <view class="ev-dot" /><text class="ev-t en">{{ e.date.slice(5).replace('-', '.') }}</text>
         </view>
       </block>
-      <view v-for="s in (mode === 'spaces' ? city.spaces.filter((x) => light(x) !== 'dim') : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(s)" @click="tap(s)">
+      <view v-for="s in (mode === 'spaces' ? city.spaces.filter((x) => light(x) !== 'dim') : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(pinOf(s))" @click="tap(s)">
         <view v-if="light(s) === 'via'" class="q">？</view>
         <view v-else class="dot" />
         <text v-if="light(s) === 'lit' && shown(s)" class="pt-name">{{ name(s) }}</text>
@@ -81,7 +81,7 @@
         <button v-if="light(sel) === 'lit'" class="btn" style="flex:1" @click="enter(sel)">进入空间</button>
         <button v-else class="btn" style="flex:1" @click="toCity">看看能参加的活动</button>
         <button v-if="light(sel) === 'lit'" class="btn ghost light" style="flex:1" @click="navTo(sel)">去这里</button>
-        <button v-else class="btn ghost light" style="flex:1" @click="toDex">看图鉴</button>
+        <button v-else class="btn ghost light" style="flex:1" @click="toDex">看我的拼图</button>
       </view>
     </view>
   </view>
@@ -93,7 +93,7 @@ import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf, sealedBoxes } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
-import { CITIES, cityMapSvg, puzzleSvg, cellOf } from '../../store/city'
+import { CITIES, cityMapSvg, veilSvg, pinOf } from '../../store/city'
 
 const city = computed(() => CITIES[state.space.city] || CITIES['宁波'])
 const bg = cityMapSvg()
@@ -110,10 +110,10 @@ const toBox = () => uni.navigateTo({ url: '/pages/box/index' })
 const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.some((v) => v.type === s.type) ? 'via' : 'dim')
 // 拼图：去过的空间所在那一块拼上，认识的人去过的那一块是虚线
-const openCells = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'lit').map(cellOf))
-const clueCells = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'via').map(cellOf))
-const pz = computed(() => puzzleSvg(openCells.value, clueCells.value))
-const isOpen = (p) => { const k = cellOf(p); return openCells.value.some((o) => o.c === k.c && o.r === k.r) }
+// 地图只是地图：一整片夜色，只在你去过的店周围透出一圈
+const openPts = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'lit').map(pinOf))
+const pz = computed(() => veilSvg(openPts.value))
+const isOpen = (p) => openPts.value.some((o) => Math.hypot(o.x - p.x, (o.y - p.y) * 1.4) < 14)
 const litN = computed(() => city.value.spaces.filter((s) => light(s) === 'lit').length)
 const viaOf = (s) => rev.value.find((v) => v.type === s.type)?.via || []
 const how = (s) => myUnlocks().find((u) => u.type === s.type)?.how || ''

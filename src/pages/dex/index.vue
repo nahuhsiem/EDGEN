@@ -1,12 +1,14 @@
 <template>
   <view class="wrap">
-    <view class="en kicker">ningbo · index</view>
+    <view class="en kicker">my puzzle · ningbo</view>
     <view class="between head">
-      <view class="h1" style="margin:0">宁波图鉴</view>
+      <view class="h1" style="margin:0">我的拼图</view>
       <view><text class="en n">{{ litN }}</text><text class="of"> 块</text></view>
     </view>
-    <view class="muted intro">宁波这张拼图有多大，没有人知道。去过、参加过，就拼上一块；认识的人去过的，会留下一个问号。</view>
+    <view class="muted intro">第一块是你最先去的那家。之后每拼上一家，它就接在带你去的那家旁边。拼图没有边，拼到哪儿，就是你在宁波认识的样子。</view>
 
+    <view class="pz-wrap"><image class="pz-img" :src="pz.src" mode="widthFix" /></view>
+    <view class="sec" style="margin-top:48rpx"><text class="sec-t">每一块</text></view>
     <view class="grid">
       <view v-for="(d, i) in cells" :key="i" :class="['cell', d.status]" @click="tap(d)">
         <text class="en c-no">{{ d.no || '' }}</text>
@@ -53,8 +55,14 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { state, dex, badges } from '../../store'
-import { pieceSvg, cellOf } from '../../store/city'
-const pc = (d) => { const k = d.s && d.s.x != null ? cellOf(d.s) : { c: 1, r: 1 }; return pieceSvg(k.c, k.r, '#e9c98e') }
+import { pieceSvg, pieceOf as cellOf, myPuzzleSvg, myPieceSvg } from '../../store/city'
+import { myPuzzle, spaceShort } from '../../store'
+import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+const EN = { gallery: 'gallery', cafe: 'café', restaurant: 'restaurant', bookstore: 'bookstore', boutique: 'boutique', bar: 'bar' }
+const names = Object.fromEntries(TYPE_KEYS.map((t) => [t, spaceShort(t)]))
+const pieces = computed(() => myPuzzle())
+const pz = computed(() => myPuzzleSvg(pieces.value, names, EN))
+const pc = (d) => { const p = pieces.value.find((q) => q.type === d.s.type); return p ? myPieceSvg(p.x, p.y, '#e9c98e') : pieceSvg(1, 1, '#e9c98e') }
 const list = computed(() => dex())
 const bs = computed(() => badges())
 const litN = computed(() => list.value.filter((d) => d.status === 'lit').length)
@@ -92,4 +100,6 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .pop { position: fixed; inset: 0; background: rgba(28, 27, 25, .35); z-index: 30; display: flex; align-items: flex-end; }
 .pop-in { width: 100%; background: #fbfaf8; padding: 48rpx 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
 .pop-t { font-family: var(--f-title); font-size: 48rpx; margin: 12rpx 0; }
+.pz-wrap { margin: 8rpx -20rpx 0; padding: 24rpx 0; background: #f3f1ed; display: flex; justify-content: center; }
+.pz-img { width: 100%; max-width: 640rpx; }
 </style>

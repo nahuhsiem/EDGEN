@@ -6,12 +6,13 @@
     <view class="name">{{ name }}</view>
     <view class="label">{{ label }} · {{ district }}</view>
     <view class="how">{{ how }}</view>
-    <view class="count"><text class="c-t">你的宁波拼图，第</text><text class="en c-n"> {{ litN }} </text><text class="c-t">块</text></view>
+    <view v-if="nextTo" class="label" style="margin-top:12rpx">接在「{{ nextTo }}」旁边</view>
+    <view class="count"><text class="c-t">你的拼图，第</text><text class="en c-n"> {{ litN }} </text><text class="c-t">块</text></view>
     <view v-if="badge" class="badge">得到徽章「{{ badge }}」</view>
     <view v-if="first" class="badge" @click="toBox">还有一个盲盒，等你拆 →</view>
     <view class="acts">
       <view class="go" @click="next">{{ first ? '进店看看' : '继续' }}</view>
-      <view class="dex" @click="toDex">看图鉴</view>
+      <view class="dex" @click="toDex">看我的拼图</view>
     </view>
   </view>
 </template>
@@ -21,15 +22,17 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { dex, spaceShort } from '../../store'
 import { TEMPLATES } from '../../store/templates'
-import { pieceSvg, cellOf, CITIES } from '../../store/city'
-// 用这家店在地图上那一块的真实形状
-const cell = computed(() => { const s = CITIES['宁波'].spaces.find((x) => x.type === type.value); return s ? cellOf(s) : { c: 1, r: 1 } })
-const piece = computed(() => pieceSvg(cell.value.c, cell.value.r, '#e9c98e'))
-const slot = computed(() => pieceSvg(cell.value.c, cell.value.r, 'none', '#5a5046'))
+import { myPieceSvg } from '../../store/city'
+import { myPuzzle } from '../../store'
+// 用这一块在「我的拼图」里的真实形状
+const me_p = computed(() => myPuzzle().find((p) => p.type === type.value) || { x: 0, y: 0 })
+const piece = computed(() => myPieceSvg(me_p.value.x, me_p.value.y, '#e9c98e'))
+const slot = computed(() => myPieceSvg(me_p.value.x, me_p.value.y, 'none', '#5a5046'))
+const nextTo = computed(() => (me_p.value.parentType ? spaceShort(me_p.value.parentType) : ''))
 const type = ref('gallery'), how = ref(''), first = ref(false), back = ref(false)
 onLoad((q) => { type.value = q.type || 'gallery'; how.value = decodeURIComponent(q.how || ''); first.value = !!q.first; back.value = !!q.back })
 const d = computed(() => dex())
-const no = computed(() => d.value.find((x) => x.s.type === type.value && x.status === 'lit')?.no || '—')
+const no = computed(() => String(me_p.value.no || 1).padStart(3, '0'))
 const name = computed(() => spaceShort(type.value))
 const label = computed(() => TEMPLATES[type.value].label)
 const district = computed(() => TEMPLATES[type.value].space.district)

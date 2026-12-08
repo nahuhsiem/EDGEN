@@ -20,7 +20,7 @@
       <view><view class="h2" style="margin:0">我的盲盒</view><view class="muted">{{ boxSealed ? boxSealed + ' 个没拆' : '都拆完了' }} · 拆开 {{ boxOpened }} 个</view></view><text class="arr">→</text>
     </view>
     <view v-if="!isOwner" class="card between" @click="go('/pages/dex/index')">
-      <view><view class="h2" style="margin:0">宁波图鉴</view><view class="muted">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
+      <view><view class="h2" style="margin:0">我的拼图</view><view class="muted">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
     </view>
     <block v-if="me">
       <view class="card between" @click="go('/pages/me/trail')">

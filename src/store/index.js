@@ -606,7 +606,7 @@ export const HOST_STATUS = { applied: '等空间回复', countered: '空间提�
 const ACTIVE_B = ['pending', 'confirmed', 'proposed', 'arrived']
 export function myUnlocks() {
   const out = [] // { type, how, date }
-  const add = (type, how, date) => { if (!out.some((u) => u.type === type)) out.push({ type, how, date }) }
+  const add = (type, how, date, from) => { if (!out.some((u) => u.type === type)) out.push({ type, how, date, from }) }
   Object.entries(state.scanned || {}).forEach(([t, d]) => add(t, '在店里扫了得月码', d))
   if (!me.value) return out
   const id = me.value.id
@@ -614,8 +614,8 @@ export function myUnlocks() {
   if (b) add(state.type, `预约了「${bookingTypeById(b.typeId)?.name || '到访'}」`, b.date)
   const ev = state.events.find((e) => myReg(e, id))
   if (ev) add(state.type, `参加了「${ev.title}」`, ev.date)
-  state.collabs.filter((c) => c.joined.includes(id)).forEach((c) => c.hosts.forEach((t) => add(t, `参加了联动「${c.title}」`, c.date)))
-  ;(state.blinds || []).filter((b) => b.joined && b.revealed).forEach((b) => { add(b.dest, '去了一场盲盒之夜', b.date); add(b.from, '它发起的盲盒之夜', b.date) })
+  state.collabs.filter((c) => c.joined.includes(id)).forEach((c) => c.hosts.forEach((t) => add(t, `参加了联动「${c.title}」`, c.date, c.hosts.find((h) => h !== t))))
+  ;(state.blinds || []).filter((b) => b.joined && b.revealed).forEach((b) => { add(b.dest, '去了一场盲盒之夜', b.date, b.from); add(b.from, '它发起的盲盒之夜', b.date, b.dest) })
   Object.keys(state.cityJoined).forEach((k) => {
     if (k.startsWith('other-')) add(k.slice(6), '报名了这里的活动', ymd(new Date()))
     if (k.startsWith('host-')) { const h = hostAppById(k.slice(5)); if (h) add(h.space, `参加了「${h.title}」`, h.date) }
@@ -752,3 +752,29 @@ export function openBox(b) {
   return prize
 }
 export function revealBlind(b) { b.revealed = true }
+
+// ---------- 我的拼图：跟着人长，不跟着地图 ----------
+// 第一块是你最先去的那家；之后每拼上一家，就接在「带你去的那家」旁边（联动的另一家、盲盒之夜的发起方）。
+// 拼图没有固定大小，拼到最后，它就是你在宁波的连结图。
+export function myPuzzle() {
+  const un = state.role === 'owner'
+    ? ownerLit().map((t, i) => ({ type: t, how: t === state.type ? '你的空间' : '一起联动过', from: i ? state.type : undefined }))
+    : myUnlocks()
+  const placed = [], at = {}
+  const free = (x, y) => !at[x + ',' + y]
+  const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
+  un.forEach((u, i) => {
+    let x = 0, y = 0
+    if (placed.length) {
+      const parent = placed.find((p) => p.type === u.from) || placed[0]
+      let spot = null
+      for (let ring = 1; !spot && ring < 8; ring++) {
+        for (let k = 0; k < 4 && !spot; k++) { const [dx, dy] = DIRS[(k + i) % 4]; if (free(parent.x + dx * ring, parent.y + dy * ring)) spot = [parent.x + dx * ring, parent.y + dy * ring] }
+      }
+      ;[x, y] = spot || [placed.length, 0]
+    }
+    const p = { ...u, x, y, parentType: placed.length ? (placed.find((q) => q.type === u.from) || placed[0]).type : null, no: i + 1 }
+    placed.push(p); at[x + ',' + y] = p
+  })
+  return placed
+}
