@@ -113,7 +113,7 @@ const light = (s) => (!s.type ? 'dim' : isUnlocked(s.type) ? 'lit' : rev.value.s
 // 地图只是地图：一整片夜色，只在你去过的店周围透出一圈
 const openPts = computed(() => city.value.spaces.filter((s) => s.type && light(s) === 'lit').map(pinOf))
 const pz = computed(() => veilSvg(openPts.value))
-const isOpen = (p) => openPts.value.some((o) => Math.hypot(o.x - p.x, (o.y - p.y) * 1.4) < 14)
+const isOpen = (p) => openPts.value.some((o) => Math.hypot(o.x - p.x, (o.y - p.y) * 1.4) < 9)
 const litN = computed(() => city.value.spaces.filter((s) => light(s) === 'lit').length)
 const viaOf = (s) => rev.value.find((v) => v.type === s.type)?.via || []
 const how = (s) => myUnlocks().find((u) => u.type === s.type)?.how || ''
@@ -193,7 +193,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 
 .pt { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
 .dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #5a5046; }
-.pt.lit .dot { width: 22rpx; height: 22rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); }
+.pt.lit .dot { width: 12rpx; height: 12rpx; background: #f3f1ed; box-shadow: 0 0 0 4rpx rgba(233, 201, 142, .25); }
 .pt.lit .glow { position: absolute; top: 50%; left: 50%; width: 90rpx; height: 90rpx; margin: -45rpx 0 0 -45rpx; border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .45), rgba(233, 201, 142, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
 .pt.lit { z-index: 2; padding: 10rpx; }
 .pt.via { z-index: 2; padding: 10rpx; }
@@ -201,9 +201,9 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .pt.via .pt-name { color: #b5aa9c; }
 .lg.via { border: 2px solid #e9c98e; }
 .ev.via .ev-dot { background: transparent; border: 2px solid #e9c98e; }
-.pt-name { position: absolute; top: 46rpx; white-space: nowrap; font-size: 22rpx; color: #f3ece1; text-shadow: 0 0 12rpx #1f1b17; }
+.pt-name { position: absolute; top: 34rpx; white-space: nowrap; font-family: var(--f-title); font-weight: 300; font-size: 22rpx; letter-spacing: 2rpx; color: #f3f1ed; }
 .pt.sel .dot { box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35); }
-.pt.mine .dot { outline: 2px solid #f3ece1; outline-offset: 6rpx; }
+.pt.mine .dot { background: #e9c98e; }
 .pt.faded { opacity: .18; }
 @keyframes breathe { 50% { transform: scale(1.25); opacity: .6; } }
 @media (prefers-reduced-motion: reduce) { .pt.lit .glow { animation: none; } }

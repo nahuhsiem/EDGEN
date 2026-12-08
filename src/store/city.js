@@ -174,8 +174,14 @@ export function myPieceSvg(x, y, fill = '#e9c98e', stroke = 'none') {
 }
 // 地图：一整片夜色，只在你去过的店周围透出一圈；线索处是虚线问号（由页面画）
 export function veilSvg(pts) {
-  const W = 400, H = 560
-  const holes = pts.map((p, i) => `<circle cx="${(p.x / 100) * W}" cy="${(p.y / 100) * H}" r="78" fill="url(#h)"/>`).join('')
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><radialGradient id="h"><stop offset="0.45" stop-color="#000"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient><mask id="m"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="#141210" fill-opacity=".94" mask="url(#m)"/></svg>`
+  // 夜色是实的；去过的店是一扇清晰的圆窗（月亮），窗里看得见街道，边上一圈细金线
+  const W = 400, H = 560, R = 44
+  const P = pts.map((p) => [(p.x / 100) * W, (p.y / 100) * H])
+  const holes = P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${R}" fill="#000"/>`).join('')
+  const rings = P.map(([x, y]) => `<circle cx="${x}" cy="${y}" r="${R}" fill="none" stroke="#e9c98e" stroke-width="0.8" stroke-opacity=".9"/><circle cx="${x}" cy="${y}" r="${R + 7}" fill="none" stroke="#e9c98e" stroke-width="0.5" stroke-opacity=".25"/>`).join('')
+  // 远处一点点星：只是质感，不代表任何店
+  let stars = ''
+  for (let i = 0; i < 46; i++) { const x = (i * 97.3) % W, y = (i * 61.7 + (i % 7) * 23) % H; stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 5 ? 0.5 : 0.9}" fill="#f3f1ed" fill-opacity="${i % 3 ? 0.12 : 0.22}"/>` }
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><mask id="m"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="#121110" mask="url(#m)"/><g mask="url(#m)">${stars}</g>${rings}</svg>`
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
 }
