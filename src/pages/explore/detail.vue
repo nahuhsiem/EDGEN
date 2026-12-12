@@ -1,5 +1,19 @@
 <template>
-  <view v-if="x && x.access.level === 'locked'" class="wrap"><view class="banner">这一块还没拼上。参加联动活动、认识去过这里的人，这一块会慢慢拼上。</view></view>
+  <view v-if="x && x.access.level === 'locked'" class="wrap">
+    <view class="en kicker">locked<text class="zh"> · 还没解锁</text></view>
+    <view class="h1">{{ x.title }}</view>
+    <view class="when sealed-when">
+      <view class="when-d en">?</view>
+      <view><view style="font-size:28rpx">时间、地点还封着</view><view class="muted">{{ sealedWho(x) }}办的，具体是哪家，拼上才知道。</view></view>
+    </view>
+    <view class="sec"><text class="sec-t">怎么解锁</text></view>
+    <view class="unl">
+      <view v-if="x.access.via.length" class="unl-i"><text class="en unl-n">1</text><text>{{ x.access.via.join('、') }} 去过那里。下次见面，请 TA 带你去一次。</text></view>
+      <view class="unl-i"><text class="en unl-n">{{ x.access.via.length ? 2 : 1 }}</text><text>在你常去的店里，留意它和哪家店联动。参加一次联动，另一家就拼上了。</text></view>
+      <view class="unl-i"><text class="en unl-n">{{ x.access.via.length ? 3 : 2 }}</text><text>拆盲盒，有时会拆到一条线索。</text></view>
+    </view>
+    <view class="muted" style="text-align:center;margin-top:32rpx">拼上那家店的那一刻，这场活动的时间和地点就会出现。</view>
+  </view>
   <view v-else-if="x" class="wrap">
     <view class="en kicker">{{ x.kind === 'blind' ? 'blind box' : x.kind === 'collab' ? 'collab' : 'event' }}<text v-if="x.kind === 'collab'" class="zh"> · 跨界联动</text><text v-if="x.kind === 'blind'" class="zh"> · 盲盒之夜</text></view>
     <view class="h1">{{ x.title }}</view>
@@ -46,7 +60,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked } from '../../store'
+import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked, sealedWho } from '../../store'
 import { TEMPLATES } from '../../store/templates'
 const id = ref(''), tick = ref(0)
 onLoad((q) => (id.value = q.id))
@@ -79,4 +93,8 @@ function join() {
 .blind { border: 1px solid #1c1b19; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
 .bl-q { font-family: var(--f-title); font-size: 96rpx; line-height: 1; color: #a8844e; }
 .bl-t { font-size: 26rpx; color: #5f5b55; margin-top: 16rpx; line-height: 1.8; }
+.sealed-when .when-d { color: #c9c4bc; }
+.unl { margin-top: 8rpx; }
+.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e9e6e1; font-size: 26rpx; line-height: 1.6; }
+.unl-n { color: #a8844e; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
 </style>

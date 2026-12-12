@@ -533,6 +533,16 @@ export function cityEvents() {
 export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
 // 我看得见的活动（暗处的不显示）
 export const visibleEvents = () => cityEvents().filter((x) => x.access.level !== 'locked')
+// 看得见、但还没解锁的活动（只露标题和是哪一类空间）
+export const sealedEvents = () => cityEvents().filter((x) => x.access.level === 'locked')
+// 封着的活动：一句"是谁办的"，不露店名
+export function sealedWho(x) {
+  const L = (t) => TEMPLATES[t].label
+  if (x.kind === 'blind') return '一场盲盒之夜'
+  if (x.kind === 'collab') return `一家${L(x.hosts[0])} × 一家${L(x.hosts[1])}`
+  if (x.hostName) return `有人借一家${L(x.hosts[0])}办`
+  return `一家${L(x.hosts[0])}`
+}
 export function isJoined(x) {
   if (x.kind === 'blind') return blindById(x.blindId).joined
   if (x.kind === 'own') { const e = eventById(x.eventId); return !!(me.value && e && myReg(e, me.value.id)) }
@@ -646,11 +656,12 @@ export function revealed() {
 }
 // 一场活动对「我」是否可见：open = 在我点亮的空间 / 联动里有我点亮的空间；via = 认识的人去过；locked = 看不到
 export function accessOf(x) {
-  if (x.kind === 'blind') { const b = blindById(x.blindId); return state.role === 'owner' || b.invited || isUnlocked(b.from) ? { level: 'open' } : { level: 'locked' } }
+  if (x.kind === 'blind') { const b = blindById(x.blindId); return state.role === 'owner' || b.invited || isUnlocked(b.from) ? { level: 'open' } : { level: 'locked', via: [] } }
   if (state.role === 'owner') return { level: 'open' }
   if (x.hosts.some((t) => isUnlocked(t))) return { level: 'open', bridge: x.kind === 'collab' ? x.hosts.find((t) => !isUnlocked(t)) : null }
-  // 认识的人去过，只给一条线索（在图鉴和地图上是问号），活动本身仍然看不到
-  return { level: 'locked' }
+  // 没拼上：活动看得见，但时间、地点、主办都封着；认识的人去过时给一条线索
+  const r = revealed().find((v) => x.hosts.includes(v.type))
+  return { level: 'locked', via: r ? r.via : [] }
 }
 
 // ---------- 入口：只能在店里扫码进来 ----------

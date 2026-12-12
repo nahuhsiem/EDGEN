@@ -5,7 +5,7 @@
       <view class="h1" style="margin-top:8rpx">{{ nearCount ? `你看得见 ${nearCount} 场好玩的` : '你的宁波拼图还是空的' }}</view>
       <view class="muted">从{{ ME_POS.name }}出发 {{ RADIUS_KM }} 公里内。<text class="link" @click="toMap">在地图上看 ›</text></view>
       <view v-if="!isOwner" class="lit-line" @click="go('/pages/me/trail')">
-        <text>已拼上 {{ unlocks.length }} 块<text v-if="hidden"> · 还有 {{ hidden }} 场藏在暗处</text></text><text class="link">我的足迹 ›</text>
+        <text>已拼上 {{ unlocks.length }} 块<text v-if="sealed.length"> · {{ sealed.length }} 场还没解锁</text></text><text class="link">我的足迹 ›</text>
       </view>
     </view>
 
@@ -38,7 +38,21 @@
         </view>
       </view>
     </view>
-    <view v-if="!list.length" class="muted" style="text-align:center;margin-top:40rpx">这个筛选下暂时没有</view>
+    <view v-if="!list.length && !showSealed" class="muted" style="text-align:center;margin-top:40rpx">这个筛选下暂时没有</view>
+
+    <block v-if="showSealed">
+      <view class="sealed-h"><text class="en">locked</text><text> · 还没解锁</text></view>
+      <view class="muted" style="margin-bottom:8rpx">看得见有这么一场，时间和地点要拼上那家店才会出现。</view>
+      <view v-for="x in sealed" :key="x.id" class="card ce sealed" @click="open(x.id)">
+        <view class="ce-date"><text class="ce-d en">?</text></view>
+        <view style="flex:1;min-width:0">
+          <view class="x-k">{{ who(x) }}</view>
+          <view class="h2" style="margin:4rpx 0">{{ x.title }}</view>
+          <view class="seal-line"><text class="seal-bar"></text><text class="muted">时间 · 地点 · 拼上后出现</text></view>
+          <view v-if="x.access.via && x.access.via.length" class="via-line">{{ x.access.via.join('、') }} 去过那里</view>
+        </view>
+      </view>
+    </block>
     <view v-if="state.role === 'member'" class="host-line" @click="go('/pages/host/index')">你也会些什么？借一个空间，办你自己的活动 ›</view>
     <view v-if="isOwner" class="fab" @click="go('/pages/explore/collab')">×</view>
   </view>
@@ -46,13 +60,15 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { state, isOwner, cityEvents, visibleEvents, isJoined, myCollabs, spaceShort, myUnlocks } from '../store'
+import { state, isOwner, cityEvents, visibleEvents, sealedEvents, sealedWho, isJoined, myCollabs, spaceShort, myUnlocks } from '../store'
 import { ME_POS, RADIUS_KM } from '../store/collab'
 const filters = ['附近 10km', '跨界联动', '手作人办的', '我常去的', '本周', '免费', '全部']
 const filter = ref('附近 10km')
 const all = computed(() => visibleEvents())
-const hidden = computed(() => cityEvents().length - all.value.length)
 const unlocks = computed(() => myUnlocks())
+const sealed = computed(() => sealedEvents())
+const showSealed = computed(() => sealed.value.length && ['附近 10km', '全部'].includes(filter.value))
+const who = (x) => sealedWho(x)
 const nearCount = computed(() => all.value.filter((x) => x.near).length)
 const weekEnd = (() => { const t = new Date(Date.now() + 7 * 86400000); return `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}` })()
 const list = computed(() => all.value.filter((x) => ({
@@ -86,4 +102,9 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 .ce-date { width: 80rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .ce-d { font-size: 52rpx; font-weight: 300; line-height: 1.1; }
 .x-k { font-size: 22rpx; color: #a8844e; }
+.sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #8e8a83; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #e9e6e1; }
+.ce.sealed .h2 { color: #5f5b55; }
+.ce.sealed .ce-d { color: #c9c4bc; }
+.seal-line { display: flex; align-items: center; gap: 14rpx; }
+.seal-bar { display: inline-block; width: 64rpx; height: 14rpx; background: repeating-linear-gradient(90deg, #e9e6e1 0 6rpx, transparent 6rpx 10rpx); }
 </style>

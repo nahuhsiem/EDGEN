@@ -8,7 +8,7 @@
       </view>
       <block v-if="mode === 'events'">
         <view class="title">{{ RADIUS_KM }} 公里内，你看得见 {{ nearCount }} 场</view>
-        <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还有一些藏在暗处，参加活动、认识更多人，它们会慢慢出现。</text></view>
+        <view class="sub">按活动地点标出，联动用双圈。<text v-if="hiddenN">还没解锁的活动不会标在地图上，拼上那家店才会出现。</text></view>
       </block>
       <block v-else>
       <view class="title">{{ litN ? `你拼上了 ${litN} 块` : '你的宁波拼图，还是空的' }}</view>
