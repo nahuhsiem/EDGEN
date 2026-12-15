@@ -72,7 +72,10 @@ const f = reactive({ partner: '', title: '', desc: '', date: ymd(t), time: '19:0
 const go = (url) => uni.navigateTo({ url })
 function accept(c) { acceptCollab(c); uni.showToast({ title: '已同意，双方公告里各发了一条介绍', icon: 'none' }) }
 function decline(c) { declineCollab(c) }
-function send() { proposeCollab(f); Object.assign(f, { partner: '', title: '', desc: '' }); uni.showToast({ title: '已发出邀请', icon: 'none' }) }
+function send() {
+  if (!f.partner || !f.title.trim()) return uni.showToast({ title: '先选一家空间，再起个名字', icon: 'none' })
+  proposeCollab(f); Object.assign(f, { partner: '', title: '', desc: '' }); uni.showToast({ title: '已发出邀请', icon: 'none' })
+}
 </script>
 
 <style>

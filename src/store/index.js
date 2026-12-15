@@ -543,7 +543,7 @@ export function addMutual({ kind, text }) {
 }
 
 // ---------- 跨界联动与「附近 10 公里」 ----------
-export const spaceShort = (t) => (t === state.type ? state.space.name : TEMPLATES[t].space.name).replace(/（.*）/, '')
+export const spaceShort = (t) => (t === state.type ? state.space.name : TEMPLATES[t] ? TEMPLATES[t].space.name : '').replace(/（.*）/, '')
 export const collabById = (id) => state.collabs.find((c) => c.id === id)
 // 城市里所有能参加的活动：我这里的活动、联动活动、别的空间的活动；带上离「我」的距离
 export function cityEvents() {
@@ -951,7 +951,9 @@ export function removeSpace(sid) {
   delete state.g.shelf[sid]
   state.g.pieces = state.g.pieces.filter((p) => p.sid !== sid)
   if (cur) {
-    const next = Object.keys(state.g.shelf)[0]
+    // 换到剩下的空间：自己的店优先，其次才是朋友转来的
+    const keys = Object.keys(state.g.shelf)
+    const next = keys.find((k) => state.g.shelf[k].kind === 'own') || keys[0]
     if (next) { const w = plain(state.g.shelf[next]); delete state.g.shelf[next]; swapIn(w); state.entered = true }
     else { swapIn(seed('gallery')); state.entered = false }
   }

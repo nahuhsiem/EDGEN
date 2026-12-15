@@ -174,7 +174,7 @@ function setRole(k) {
 const shortName = computed(() => state.space.name.replace(/（.*）/, ''))
 const since = computed(() => (me.value ? me.value.joinedAt.slice(0, 7).replace('-', '.') : ''))
 const headName = computed(() => (isOwner.value ? shortName.value : me.value ? me.value.name : '你好'))
-const headSub = computed(() => (isOwner.value ? '你是这里的主理人' : me.value ? `${shortName.value}的社群成员` : '你还不是社群成员'))
+const headSub = computed(() => (isOwner.value ? '你是这里的主理人' : me.value ? `${shortName.value}的社群成员` : isReal.value ? `报名一场活动，${shortName.value}就记得你了` : '你还不是社群成员'))
 const boxSealed = computed(() => sealedBoxes().length)
 const boxOpened = computed(() => openedBoxes().length)
 const dexLit = computed(() => dex().filter((d) => d.status === 'lit').length)

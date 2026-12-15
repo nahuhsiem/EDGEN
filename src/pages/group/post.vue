@@ -39,6 +39,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, isOwner, authorName, postById, topicById, toggleLike, addComment, myId } from '../../store'
@@ -50,7 +51,7 @@ const topic = computed(() => topicById(p.value?.topicId))
 const liked = computed(() => p.value.likes.includes(myId()))
 const swH = computed(() => `${Math.min(1.4, p.value.images[0]?.ratio || 1.2) * 750}rpx`)
 function send() { addComment(p.value, text.value, replyTo.value); text.value = ''; replyTo.value = '' }
-const back = () => uni.navigateBack()
+const back = () => goBack()
 </script>
 
 <style>

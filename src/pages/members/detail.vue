@@ -96,6 +96,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { OFFERS } from '../../store/extras'
@@ -119,7 +120,7 @@ const open = (rid) => uni.navigateTo({ url: '/pages/members/detail?id=' + rid })
 const contact = computed(() => [m.value.phone, m.value.wechat && '微信 ' + m.value.wechat].filter(Boolean).join(' · '))
 // 主理人记错了、或者对方说不来了：从这场活动里拿掉，或者整个人从名单里删掉
 const drop = (e) => uni.showModal({ title: `取消 ${m.value.name} 的报名？`, content: e.title, confirmText: '取消报名', cancelText: '再想想', success: (r) => r.confirm && cancel(e, m.value.id) })
-const removeIt = () => uni.showModal({ title: `删除 ${m.value.name}？`, content: 'TA 的备注和报名记录会一起删掉。', confirmText: '删除', cancelText: '再想想', success: (r) => { if (r.confirm) { removeMember(m.value.id); uni.navigateBack() } } })
+const removeIt = () => uni.showModal({ title: `删除 ${m.value.name}？`, content: 'TA 的备注和报名记录会一起删掉。', confirmText: '删除', cancelText: '再想想', success: (r) => { if (r.confirm) { removeMember(m.value.id); goBack() } } })
 </script>
 
 <style>

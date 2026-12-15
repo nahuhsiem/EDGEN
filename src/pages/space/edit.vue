@@ -44,6 +44,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { reactive, ref, computed, getCurrentInstance } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, createSpace, updateSpace, removeSpace, placeOnMap, DISTRICTS, shortName } from '../../store'
@@ -129,7 +130,7 @@ function save() {
   } else {
     updateSpace(data)
     setFlash('改好了')
-    uni.navigateBack()
+    goBack()
   }
 }
 </script>

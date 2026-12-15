@@ -22,6 +22,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, memberById, coAttended, introduce, introsOf } from '../../store'
@@ -43,7 +44,7 @@ const suggest = computed(() => {
   }).sort((x, y) => y.score - x.score).slice(0, 6)
 })
 function pick(s) { b.value = s.m.id; if (!why.value) why.value = s.reason.startsWith('都') ? `你们${s.reason.split(' · ')[0]}，应该聊得来。` : '' }
-function save() { introduce(aid.value, b.value, why.value); uni.showToast({ title: '已介绍', icon: 'none' }); setTimeout(() => uni.navigateBack(), 500) }
+function save() { introduce(aid.value, b.value, why.value); uni.showToast({ title: '已介绍', icon: 'none' }); setTimeout(() => goBack(), 500) }
 </script>
 
 <style>

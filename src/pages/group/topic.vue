@@ -18,6 +18,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { state, createTopic } from '../../store'
 import { TEMPLATES } from '../../store/templates'
@@ -26,6 +27,6 @@ const prompts = computed(() => [TEMPLATES[state.type].weeklyQ, '最近让你开�
 function save() {
   createTopic({ title: title.value.trim(), desc: desc.value.trim(), kind: kind.value })
   uni.showToast({ title: '已发布' })
-  setTimeout(() => uni.navigateBack(), 500)
+  setTimeout(() => goBack(), 500)
 }
 </script>

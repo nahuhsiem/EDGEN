@@ -18,6 +18,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, dex, spaceShort } from '../../store'
@@ -45,7 +46,7 @@ const district = computed(() => (sid.value ? state.space.district || '宁波' : 
 const litN = computed(() => d.value.filter((x) => x.status === 'lit').length)
 // 这一类空间里第一处被拼上时，得到这一类的徽章
 const badge = computed(() => (d.value.filter((x) => x.status === 'lit' && x.s.type === (me_p.value.type || type.value)).length === 1 ? label.value : ''))
-const next = () => (back.value ? uni.navigateBack() : uni.switchTab({ url: '/pages/home/index' }))
+const next = () => (back.value ? goBack() : uni.switchTab({ url: '/pages/home/index' }))
 const toBox = () => uni.redirectTo({ url: '/pages/box/index' })
 const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
 </script>

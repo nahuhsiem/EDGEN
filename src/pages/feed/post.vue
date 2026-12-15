@@ -14,6 +14,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { postAnnouncement } from '../../store'
@@ -25,6 +26,6 @@ onLoad((q) => {
 function submit() {
   if (kind.value === 'announce') postAnnouncement({ title: title.value, body: body.value, pinned: pinned.value })
   uni.showToast({ title: '已发布' })
-  setTimeout(() => uni.navigateBack(), 500)
+  setTimeout(() => goBack(), 500)
 }
 </script>

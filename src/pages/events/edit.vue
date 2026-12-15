@@ -29,6 +29,7 @@
 </template>
 
 <script setup>
+import { back as goBack } from '../../store/nav'
 import { reactive, ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, recipeById, ymd, seatsUsed } from '../../store'
@@ -70,7 +71,7 @@ function save() {
     if (data.capacity < used) return uni.showToast({ title: `已经有 ${used} 位确认了，名额不能更少`, icon: 'none' })
     updateEvent(old.value, data)
     setFlash(isReal.value ? '改好了。时间地点变了的话，再转发一次，朋友那边才会更新' : '改好了')
-    return uni.navigateBack()
+    return goBack()
   }
   const ev = addEvent(data)
   if (isReal.value) setFlash('发布了。现在把它转发给朋友和熟客')
