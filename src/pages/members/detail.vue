@@ -12,7 +12,7 @@
 
     <view class="card row">
       <view class="stat"><view class="stat-n">{{ m.visits }}</view><view class="muted">到访</view></view>
-      <view class="stat"><view class="stat-n">{{ attended.length }}</view><view class="muted">参加活动</view></view>
+      <view class="stat"><view class="stat-n">{{ attended.length }}</view><view class="muted">{{ isReal ? '报名活动' : '参加活动' }}</view></view>
       <view class="stat"><view class="stat-n">{{ referred.length }}</view><view class="muted">带来新成员</view></view>
       <view v-if="!isReal" class="stat"><view class="stat-n">¥{{ m.spend }}</view><view class="muted">消费</view></view>
     </view>

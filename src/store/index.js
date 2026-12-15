@@ -1033,9 +1033,12 @@ export function importReg(ev, reg, inviter) {
   const same = (m) => !!m && (reg.gid && m.gid ? m.gid === reg.gid : m.name === reg.name)
   if (reg.code && ev.registrations.some((r) => r.code === reg.code && r.plusOne === !!reg.plusOne && same(who(r)))) return { ok: true, dup: true, msg: `${reg.name} 的报名已经记过了` }
   let m = reg.gid ? state.members.find((x) => x.gid === reg.gid) : null
+  // 客人自己改了名字：主理人没有另外改过（名字还是上一张卡片上的那个），名单就跟着改
+  if (m && reg.name && m.name !== reg.name && m.cardName === m.name) m.name = reg.name
   if (!m) m = state.members.find((x) => x.name === reg.name && !x.gid)
   if (!m) m = addMember({ name: reg.name, referredBy: refCode(inviter) })
   if (reg.gid) m.gid = reg.gid
+  m.cardName = reg.name
   const old = myReg(ev, m.id)
   if (old) {
     const changed = old.plusOne !== !!reg.plusOne
@@ -1095,7 +1098,7 @@ export function signUp(ev, name, plusOne) {
   if (!me.value) {
     if (!name) return { ok: false, msg: '怎么称呼你？' }
     joinWithInvite({ name, phone: '', inviteCode: '' })
-  }
+  } else if (name && name !== me.value.name) me.value.name = name // 上次名字打错了，这次报名时改过来
   // 预览里的「朋友」是假扮的：同一个名字算同一个人，主理人自己反复试也不会记出一串重名
   if (!me.value.gid) me.value.gid = state.preview ? 'pv-' + me.value.name : myGid()
   if (!state.preview) state.g.profile.name = me.value.name

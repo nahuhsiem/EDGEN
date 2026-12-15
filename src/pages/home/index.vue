@@ -99,7 +99,10 @@ const greeting = computed(() => {
   const t = h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
   if (isOwner.value && isReal.value) {
     if (!next.value) return state.events.length ? `${t}。近期没有活动，发一场新的吧。` : `${t}。空间建好了，接下来发第一场活动。`
-    return signups.value ? `${t}。下一场是${qt(next.value.title)}，已经有 ${signups.value} 人报名。` : `${t}。下一场是${qt(next.value.title)}，转发出去，让朋友知道。`
+    // 说的是「下一场」自己的人数（含带来的朋友），不是所有活动加起来
+    const n = seatsUsed(next.value), head = `${t}。下一场是${qt(next.value.title)}，`
+    if (n >= next.value.capacity) return head + '已经报满了。'
+    return n ? head + `已经有 ${n} 人报名。` : head + '转发出去，让朋友知道。'
   }
   if (isOwner.value) return todayBookings.value ? `${t}。今天有 ${todayBookings.value} 位客人预约，记得留意他们。` : `${t}。今天还没有预约，适合给老朋友写几句话。`
   return me.value ? `${t}，${me.value.name}。欢迎回来。` : `${t}，欢迎来坐坐。`

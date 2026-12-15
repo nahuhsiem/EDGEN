@@ -42,6 +42,7 @@
         <text :class="['tag', r.status === 'waitlist' ? 'warn' : r.checkedIn ? 'ok' : '']">{{ r.status === 'waitlist' ? '候补' : r.checkedIn ? '已签到' : '未签到' }}</text>
       </view>
       <view v-if="!ev.registrations.length" class="card muted">{{ isOwn ? '还没有人报名。把活动转发出去；朋友报名后会发回一张卡片，你点开它，名字就记在这里。' : '还没有人报名' }}</view>
+      <view v-if="isOwn && waitlist(ev).length" class="muted wl-note">候补的朋友，手机上显示的还是报名成功。记得在微信里跟 TA 说一声。</view>
       <view v-if="isOwn" class="card">
         <view class="label" style="margin-top:0">微信里说要来的人，在这里记一笔</view>
         <view class="row">
@@ -59,6 +60,7 @@
           <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中' }}</view>
           <view class="code">{{ reg.code }}</view>
           <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text> · 到场把票号给主理人看</view>
+          <view v-if="!past" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
         </view>
         <view class="tell">
           <view class="tell-t">{{ reg.told ? '已发给主理人' : '还差一步：告诉主理人' }}</view>
@@ -76,7 +78,7 @@
         <view class="acts"><text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text></view>
       </block>
       <block v-else>
-        <view v-if="!me" class="card">
+        <view class="card">
           <view class="label" style="margin-top:0">怎么称呼你（主理人会看到）</view>
           <input class="input" v-model="myName" placeholder="名字" maxlength="20" />
         </view>
@@ -131,7 +133,7 @@ import { showFlash } from '../../store/flash'
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
 const coverOf = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
-const id = ref(''), plusOne = ref(false), myName = ref(state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null)
+const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null)
 onLoad((q) => (id.value = q.id))
 // 从卡片直接进来时，这一页前面没有别的页，给一个回主页的入口
 const solo = ref(false)
@@ -204,6 +206,8 @@ onShareAppMessage((res) => {
 .acts { display: flex; flex-wrap: wrap; align-items: center; gap: 24rpx 44rpx; margin: 36rpx 0 8rpx; }
 .copy { margin-left: 20rpx; color: var(--moon); border-bottom: 1px solid var(--moon); }
 .add-in { flex: 1; margin: 0; }
+.wl-note { margin: 4rpx 0 28rpx; }
+.tk-qr-l { margin-top: 24rpx; }
 .tell { margin: 40rpx 0 8rpx; padding: 36rpx 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
 .tell-t { font-family: var(--f-title); font-size: 36rpx; margin-bottom: 8rpx; }
 

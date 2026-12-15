@@ -111,7 +111,7 @@
       </view>
       <view class="between"><text class="muted">同一个空间，三种身份看到的不一样</text><text class="link" @click="go('/pages/me/demo')">更多演示设置</text></view>
     </view>
-    <view class="muted foot">得月 WITH MOON · 原型 v0.18 · 数据只保存在本机</view>
+    <view class="muted foot">得月 WITH MOON · 原型 v0.18.2 · 数据只保存在本机</view>
     <PillBar current="me" />
   </view>
 </template>
