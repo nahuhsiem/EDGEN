@@ -31,10 +31,10 @@ const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 </script>
 
 <style>
-.tk { border: 1px solid #1c1b19; padding: 40rpx; margin-top: 24rpx; }
-.tk-k { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; }
+.tk { border: 1px solid #22252b; padding: 40rpx; margin-top: 24rpx; }
+.tk-k { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; }
 .tk-when { display: flex; align-items: center; gap: 28rpx; margin: 28rpx 0 8rpx; }
 .tk-d { font-size: 72rpx; font-weight: 300; line-height: 1; }
-.tk-cut { border-top: 1px dashed #c9c4bc; margin: 32rpx -40rpx; }
+.tk-cut { border-top: 1px dashed #c5c8ce; margin: 32rpx -40rpx; }
 .tk-qr { width: 360rpx; height: 360rpx; display: block; margin: 0 auto 16rpx; }
 </style>

@@ -30,15 +30,15 @@ function asOwner() { state.entered = true; state.role = 'owner'; uni.switchTab({
 </script>
 
 <style>
-.gate { min-height: 100vh; padding: 120rpx 64rpx 80rpx; background: #fbfaf8; box-sizing: border-box; }
-.top { font-size: 24rpx; letter-spacing: 4rpx; color: #8e8a83; }
-.moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #1c1b19; margin: 120rpx 0 64rpx; }
-.t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #1c1b19; margin-bottom: 40rpx; }
-.p { font-size: 28rpx; line-height: 1.9; color: #5f5b55; margin-bottom: 20rpx; }
-.motto { font-size: 26rpx; color: #a8844e; margin-top: 40rpx; }
-.demo { margin-top: 120rpx; border-top: 1px solid #1c1b19; padding-top: 32rpx; }
-.demo-k { font-size: 22rpx; letter-spacing: 2rpx; color: #8e8a83; margin-bottom: 12rpx; }
-.pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e9e6e1; font-size: 30rpx; color: #1c1b19; }
-.pick-l { font-size: 24rpx; color: #8e8a83; }
-.owner { margin-top: 40rpx; font-size: 24rpx; color: #8e8a83; text-decoration: underline; }
+.gate { min-height: 100vh; padding: 120rpx 64rpx 80rpx; background: #ffffff; box-sizing: border-box; }
+.top { font-size: 24rpx; letter-spacing: 4rpx; color: #8a8d94; }
+.moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #22252b; margin: 120rpx 0 64rpx; }
+.t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #22252b; margin-bottom: 40rpx; }
+.p { font-size: 28rpx; line-height: 1.9; color: #5a5e66; margin-bottom: 20rpx; }
+.motto { font-size: 26rpx; color: #24386b; margin-top: 40rpx; }
+.demo { margin-top: 120rpx; border-top: 1px solid #22252b; padding-top: 32rpx; }
+.demo-k { font-size: 22rpx; letter-spacing: 2rpx; color: #8a8d94; margin-bottom: 12rpx; }
+.pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e6e7ea; font-size: 30rpx; color: #22252b; }
+.pick-l { font-size: 24rpx; color: #8a8d94; }
+.owner { margin-top: 40rpx; font-size: 24rpx; color: #8a8d94; text-decoration: underline; }
 </style>

@@ -50,5 +50,5 @@ function submit() {
 }
 </script>
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; margin-top: 24rpx; }
 </style>

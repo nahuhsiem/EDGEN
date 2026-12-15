@@ -85,20 +85,20 @@ const go = (url) => uni.navigateTo({ url })
 .w-q { font-size: 36rpx; margin: 12rpx 0 16rpx; }
 .weekly .link { color: #e9c98e; border-color: #e9c98e; }
 .topics { white-space: nowrap; margin-bottom: 20rpx; }
-.chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #8e8a83; border-bottom: 1px solid transparent; }
-.chip.on { color: #1c1b19; border-bottom-color: #1c1b19; }
+.chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #8a8d94; border-bottom: 1px solid transparent; }
+.chip.on { color: #22252b; border-bottom-color: #22252b; }
 .owner-tools { margin-bottom: 20rpx; }
 .fall { display: flex; gap: 20rpx; align-items: flex-start; }
 .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20rpx; }
-.pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e9e6e1; }
+.pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e6e7ea; }
 .pc.hid { opacity: .4; }
-.pc-img { width: 100%; display: block; background: #f3f1ed; }
+.pc-img { width: 100%; display: block; background: #f4f5f7; }
 .pc-body { padding: 16rpx 18rpx 18rpx; }
 .pc-t { font-size: 26rpx; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12rpx; }
-.pc-a { font-size: 22rpx; color: #8e8a83; min-width: 0; }
-.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f3f1ed; color: #a8844e; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
-.like { font-size: 22rpx; color: #8e8a83; padding: 4rpx 0 4rpx 12rpx; }
+.pc-a { font-size: 22rpx; color: #8a8d94; min-width: 0; }
+.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f4f5f7; color: #24386b; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
+.like { font-size: 22rpx; color: #8a8d94; padding: 4rpx 0 4rpx 12rpx; }
 .like.on { color: #9b4a2f; }
-.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #fbfaf8; color: #1c1b19; }
+.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #ffffff; color: #22252b; }
 .badge.hb { left: auto; right: 14rpx; }
 </style>

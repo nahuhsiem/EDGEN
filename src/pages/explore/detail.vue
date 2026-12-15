@@ -86,15 +86,15 @@ function join() {
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e9e6e1; border-bottom: 1px solid #e9e6e1; padding: 28rpx 0; margin: 28rpx 0; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; margin-top: 24rpx; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; padding: 28rpx 0; margin: 28rpx 0; }
 .when-d { font-size: 80rpx; font-weight: 300; line-height: 1; }
-.x-k { font-size: 22rpx; color: #a8844e; }
-.blind { border: 1px solid #1c1b19; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
-.bl-q { font-family: var(--f-title); font-size: 96rpx; line-height: 1; color: #a8844e; }
-.bl-t { font-size: 26rpx; color: #5f5b55; margin-top: 16rpx; line-height: 1.8; }
-.sealed-when .when-d { color: #c9c4bc; }
+.x-k { font-size: 22rpx; color: #24386b; }
+.blind { border: 1px solid #22252b; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
+.bl-q { font-family: var(--f-title); font-size: 96rpx; line-height: 1; color: #24386b; }
+.bl-t { font-size: 26rpx; color: #5a5e66; margin-top: 16rpx; line-height: 1.8; }
+.sealed-when .when-d { color: #c5c8ce; }
 .unl { margin-top: 8rpx; }
-.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e9e6e1; font-size: 26rpx; line-height: 1.6; }
-.unl-n { color: #a8844e; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
+.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e6e7ea; font-size: 26rpx; line-height: 1.6; }
+.unl-n { color: #24386b; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
 </style>

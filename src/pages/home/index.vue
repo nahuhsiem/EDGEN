@@ -11,7 +11,11 @@
 
     <view class="greet serif">{{ greeting }}</view>
     <view class="body intro">{{ state.space.intro }}</view>
-    <view class="muted">{{ state.space.hours }}</view>
+    <view class="open">
+      <view class="open-ic"><view class="open-h"></view><view class="open-m"></view></view>
+      <view class="open-t">今天开门</view>
+      <view class="open-s">{{ state.space.hours }}</view>
+    </view>
 
     <button v-if="state.role !== 'owner' && firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
 
@@ -169,4 +173,11 @@ onShareAppMessage(() => ({
 .nb-k { font-size: 22rpx; color: var(--moon); margin-right: 16rpx; }
 .clamp1 { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .walk-line { margin-top: 20rpx; font-size: 24rpx; color: var(--moon); }
+.open { border-top: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; padding: 32rpx 0 28rpx; margin: 32rpx 0; }
+.open-ic { width: 40rpx; height: 40rpx; border: 3rpx solid #24386b; border-radius: 50%; position: relative; box-sizing: border-box; }
+.open-h, .open-m { position: absolute; left: 50%; bottom: 50%; width: 3rpx; background: #24386b; transform-origin: bottom center; }
+.open-h { height: 10rpx; transform: rotate(-60deg); }
+.open-m { height: 14rpx; }
+.open-t { font-family: var(--f-title); font-size: 48rpx; color: #24386b; margin-top: 12rpx; letter-spacing: 2rpx; }
+.open-s { font-size: 20rpx; letter-spacing: 5rpx; color: #4a4e57; margin-top: 6rpx; }
 </style>

@@ -237,9 +237,9 @@
     }
   ],
   "tabBar": {
-    "color": "#b3afa8",
-    "selectedColor": "#1c1b19",
-    "backgroundColor": "#fbfaf8",
+    "color": "#a9adb5",
+    "selectedColor": "#24386b",
+    "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [
       {
@@ -267,7 +267,7 @@
   "globalStyle": {
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "得月 WITH MOON",
-    "navigationBarBackgroundColor": "#fbfaf8",
-    "backgroundColor": "#fbfaf8"
+    "navigationBarBackgroundColor": "#ffffff",
+    "backgroundColor": "#ffffff"
   }
 }

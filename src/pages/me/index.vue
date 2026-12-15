@@ -36,7 +36,7 @@
       <view class="card host-cta" @click="go('/pages/host/index')">
         <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>
         <view class="disp" style="font-size:36rpx;margin:6rpx 0">借空间，办你自己的活动</view>
-        <view style="font-size:24rpx;color:#e9e6e1">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
+        <view style="font-size:24rpx;color:#e6e7ea">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
       </view>
       <view class="sec" style="margin-top:32rpx"><text class="sec-t">我可以分享</text></view>
       <view class="card">
@@ -126,6 +126,6 @@ const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>
 <style>
-.host-cta { background: #1c1b19; color: #fbfaf8; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
-.regate { text-align: center; font-size: 24rpx; color: #8e8a83; text-decoration: underline; margin: 28rpx 0 8rpx; }
+.host-cta { background: #22252b; color: #ffffff; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
+.regate { text-align: center; font-size: 24rpx; color: #8a8d94; text-decoration: underline; margin: 28rpx 0 8rpx; }
 </style>

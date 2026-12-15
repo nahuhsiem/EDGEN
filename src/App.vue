@@ -12,9 +12,9 @@ export default {}
    5. 标签、筛选只用文字，选中加下划线
    ───────────────────────────────────────────── */
 page {
-  --paper: #fbfaf8; --ink: #1c1b19; --wall: #f3f1ed; --stone: #8e8a83; --line: #e9e6e1; --moon: #a8844e;
+  --paper: #ffffff; --ink: #22252b; --wall: #f4f5f7; --stone: #8a8d94; --line: #e6e7ea; --moon: #24386b;
   --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 400;
-  --f-num: "Instrument Serif", "Noto Serif SC", serif; --w-num: 400; --en-style: italic;
+  --f-num: "Instrument Serif", "Noto Serif SC", serif; --w-num: 400; --en-style: normal; --en-case: uppercase;
   --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
   --f-body: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", sans-serif;
   background: var(--paper); color: var(--ink); font-size: 28rpx; line-height: 1.75; letter-spacing: .4rpx;
@@ -24,7 +24,8 @@ page {
 
 /* 字 */
 .en, .stat-n, .date-d, .slot-t, .code, .num { font-family: var(--f-num); }
-.en { text-transform: var(--en-case, lowercase); font-style: var(--en-style, normal); letter-spacing: .5rpx; }
+.en { text-transform: var(--en-case, lowercase); font-style: var(--en-style, normal); letter-spacing: .14em; }
+.ce-d, .when-d, .tk-d, .stat-n, .mc-v, .date-d { letter-spacing: 0 !important; }
 .en .zh, .zh-mix { font-style: normal; font-family: var(--f-body); }
 .stat-n, .date-d, .num { font-weight: var(--w-num) !important; }
 .serif { font-family: var(--f-quote); }
