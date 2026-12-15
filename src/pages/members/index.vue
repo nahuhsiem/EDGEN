@@ -13,8 +13,8 @@
       <view v-for="m in list" :key="m.id" class="card row" @click="go('/pages/members/detail?id=' + m.id)">
         <view class="avatar">{{ m.name.slice(0, 1) }}</view>
         <view style="flex:1; min-width:0">
-          <view class="between"><text style="font-weight:600">{{ m.name }}</text><text class="tag">{{ m.tier }}</text></view>
-          <view class="muted">到访 {{ m.visits }} 次 · {{ referrerLabel(m.referredBy) }}</view>
+          <view class="between"><text style="font-weight:600;flex:1;min-width:0">{{ m.name }}</text><text class="tag" style="flex-shrink:0;margin-left:20rpx;margin-right:0">{{ m.tier }}</text></view>
+          <view class="muted">到访 {{ m.visits }} 次<text v-if="m.referredBy || !isReal"> · {{ referrerLabel(m.referredBy) }}</text></view>
           <view style="margin-top:8rpx"><text v-for="t in m.tags" :key="t" class="tag">#{{ t }}</text></view>
         </view>
       </view>

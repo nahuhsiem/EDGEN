@@ -85,7 +85,7 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .c-no { font-size: 20rpx; color: #a8a8a8; letter-spacing: 2rpx; }
 .c-pc { width: 56rpx; height: 56rpx; margin: 4rpx 0 4rpx -8rpx; flex-shrink: 0; }
 .c-dot { flex-shrink: 0; width: 22rpx; height: 22rpx; border-radius: 50%; margin: 18rpx 0 14rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 14rpx rgba(201, 164, 106, .6); }
-.c-name { font-family: var(--f-title); font-size: 28rpx; color: #3a3a3a; }
+.c-name { font-family: var(--f-title); font-size: 28rpx; color: #3a3a3a; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-l { font-size: 20rpx; color: #777777; margin-top: 6rpx; }
 .c-q { font-family: var(--f-title); font-size: 48rpx; color: #3a3a3a; margin: 14rpx 0 4rpx; }
 .c-q.dim { color: #d6d2cb; }

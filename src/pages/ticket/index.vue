@@ -10,7 +10,7 @@
       <view class="tk-cut"></view>
       <image class="tk-qr" :src="qr" mode="aspectFit" />
       <view v-if="code" class="en tk-code">{{ code }}</view>
-      <view class="muted" style="text-align:center">{{ holder }} · {{ code ? '到了把票号给主理人看' : '到了给主理人扫一下' }}</view>
+      <view class="muted" style="text-align:center">{{ holder }} · {{ code ? '到了给主理人扫一下，或者报票号' : '到了给主理人扫一下' }}</view>
     </view>
     <view class="muted" style="text-align:center;margin-top:28rpx">票也在「我的」里，随时打开。</view>
   </view>
@@ -28,7 +28,8 @@ const x = computed(() => cityEventById(id.value))
 const holder = computed(() => me.value?.name || state.g.profile.name || '你')
 // 真实空间的票带一个 6 位票号，主理人签到时用
 const code = computed(() => (x.value ? ticketCode(x.value) : ''))
-const qr = computed(() => qrSvg(`withmoon:ticket:${id.value}:${me.value?.id || 'guest'}`))
+// 真实空间的票，二维码里就是票号（WM + 6 位），主理人在签到页扫一下就签上
+const qr = computed(() => qrSvg(code.value ? 'WM' + code.value : `withmoon:ticket:${id.value}:${me.value?.id || 'guest'}`))
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 </script>

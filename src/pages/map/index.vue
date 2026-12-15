@@ -38,7 +38,7 @@
       <view v-for="s in (mode === 'spaces' ? spaces.filter((x) => light(x) !== 'dim') : [])" :key="s.id" :class="['pt', light(s), shown(s) ? '' : 'faded', sel && sel.id === s.id && 'sel', mine(s) && 'mine']" :style="pos(pinOf(s))" @click="tap(s)">
         <view v-if="light(s) === 'via'" class="q">{{ s.sid ? '' : '？' }}</view>
         <view v-else class="dot" />
-        <text v-if="(light(s) === 'lit' || s.sid) && shown(s)" class="pt-name">{{ name(s) }}</text>
+        <text v-if="(light(s) === 'lit' || s.sid) && shown(s)" class="pt-name">{{ cap(name(s)) }}</text>
       </view>
     </view>
 
@@ -172,6 +172,8 @@ onShow(() => {
 })
 const pos = (p) => `left:${p.x}%;top:${p.y}%`
 const name = (s) => (s.sid ? s.name : TEMPLATES[s.type].space.name.replace(/（示例.*?）|（示例）/, ''))
+// 地图上的名字只有一行：太长的店名截一下，点开底下的卡片能看到全名
+const cap = (n) => (n.length > 9 ? n.slice(0, 8) + '…' : n)
 const shown = (s) => !filter.value || s.type === filter.value
 const mine = (s) => (s.sid ? s.cur : state.role === 'member' && s.type === state.type)
 const pick = (s) => { sel.value = s }

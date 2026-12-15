@@ -8,6 +8,9 @@
       <view class="label">输入社群成员出示的 6 位票号</view>
       <input class="input code-in" type="number" maxlength="6" v-model="code" placeholder="000000" @confirm="doCheck" />
       <button class="btn" :disabled="code.length !== 6" @click="doCheck">签到</button>
+      <!-- #ifdef MP-WEIXIN -->
+      <view v-if="isReal" class="scan"><text class="link" @click="scan">扫票上的二维码</text></view>
+      <!-- #endif -->
       <view v-if="msg" :class="['banner', ok && 'okb']" style="margin-top:20rpx">{{ msg }}</view>
     </view>
     <view class="sec"><text class="sec-t">未签到</text></view>
@@ -22,7 +25,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { eventById, memberById, seatsUsed, checkInByCode, checkInReg } from '../../store'
+import { eventById, memberById, seatsUsed, checkInByCode, checkInReg, isReal } from '../../store'
 const id = ref(''), code = ref(''), msg = ref(''), ok = ref(false)
 onLoad((q) => (id.value = q.id))
 const ev = computed(() => eventById(id.value))
@@ -34,9 +37,25 @@ function doCheck() {
   msg.value = r.msg; ok.value = r.ok; code.value = ''
 }
 const quick = (r) => { const x = checkInReg(r); msg.value = x.msg; ok.value = x.ok; code.value = '' }
+// #ifdef MP-WEIXIN
+// 扫客人票上的二维码：里面是 WM + 6 位票号。扫不了（或者对方的票是手记的）就照旧输入票号、手动签到
+function scan() {
+  uni.scanCode({
+    scanType: ['qrCode'],
+    success: (res) => {
+      const m = /^WM(\d{6})$/.exec(String((res && res.result) || '').trim())
+      if (!m) { msg.value = '这不是得月的票'; ok.value = false; return }
+      code.value = m[1]
+      doCheck()
+    },
+    fail: (e) => { if (!/cancel/i.test((e && e.errMsg) || '')) uni.showToast({ title: '扫不了，输入票号也可以', icon: 'none' }) },
+  })
+}
+// #endif
 </script>
 
 <style>
 .code-in { font-size: 48rpx; letter-spacing: 10rpx; text-align: center; height: 80rpx; }
 .okb { background: #e3efe3; color: #2f6b3a; }
+.scan { text-align: center; margin-top: 32rpx; }
 </style>

@@ -2,11 +2,11 @@
   <view v-if="m && isOwner" class="wrap">
     <view class="card row">
       <view class="avatar" style="width:96rpx;height:96rpx;font-size:36rpx">{{ m.name.slice(0, 1) }}</view>
-      <view style="flex:1">
-        <input class="h2 name-in" v-model="m.name" />
+      <view style="flex:1;min-width:0">
+        <input class="h2 name-in" v-model="m.name" maxlength="20" />
         <view v-if="!isReal" class="muted">{{ m.phone }} · 微信 {{ m.wechat || '未填' }}</view>
         <view v-else-if="contact" class="muted">{{ contact }}</view>
-        <view class="muted">{{ m.joinedAt }} 加入 · {{ referrerLabel(m.referredBy) }}</view>
+        <view class="muted">{{ m.joinedAt }} 加入<text v-if="m.referredBy || !isReal"> · {{ referrerLabel(m.referredBy) }}</text></view>
       </view>
     </view>
 

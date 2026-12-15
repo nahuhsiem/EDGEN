@@ -200,7 +200,8 @@ if (!state.font) state.font = 'cute'
 if (!state.scanned) state.scanned = {}
 if (!state.boxes) Object.assign(state, seedBlind(state.type))
 // 跨空间保留的东西：收起来的其他空间、拼图的先后、报名时填过的名字
-if (!state.g) state.g = { shelf: {}, pieces: [], profile: { name: '', phone: '' } }
+// 0.18 之前存下的数据里没有 g：升级后第一次打开先回入口页，让人看见「添加我的空间」（示例数据原样留着）
+if (!state.g) { state.g = { shelf: {}, pieces: [], profile: { name: '', phone: '' } }; state.entered = false }
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
@@ -294,6 +295,8 @@ export function addMember({ name, phone = '', notes = '', referredBy = '' }) {
   const id = uid('m')
   const m = { id, name: String(name).trim(), phone, wechat: '', tier: tpl.value.tiers[0], tags: [], notes, joinedAt: ymd(new Date()), referredBy, inviteCode: id, visits: 0, spend: 0, extra: {}, offers: [], trail: [] }
   state.members.push(m)
+  // 之前有人是「这个名字转发来的」，那时名单上还没有这个人：现在连到这个人身上，TA 带来了谁才数得对
+  state.members.forEach((x) => { if (x.id !== id && x.referredBy === 'by:' + m.name) x.referredBy = id })
   return m
 }
 // 从名单里删掉一位：报名一起拿掉（空出来的位置给候补），牵线记录也清掉
@@ -977,8 +980,10 @@ const byTime = (a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)
 export function cardOf(ev, reg) {
   const today = ymd(new Date())
   const more = ev ? [] : state.events.filter((e) => e.date >= today).sort(byTime).slice(0, 2)
-  // 是谁转发的：成员转发记成员的名字；还没报名的人转发，沿用带他来的那个人
-  const inviter = state.role === 'member' && me.value ? me.value.name : state.kind === 'remote' ? state.inviter || '' : ''
+  // 是谁转发的：成员转发记成员的名字；还没报名的人转发，沿用带他来的那个人。
+  // 报名卡片是「我」发给主理人的，上面要写的是当初把活动转给我的人，不是我自己
+  const broughtBy = state.kind === 'remote' ? state.inviter || '' : ''
+  const inviter = reg ? broughtBy : state.role === 'member' && me.value ? me.value.name : broughtBy
   return { sid: state.sid, type: state.type, openDays: state.openDays, space: state.space, event: ev || null, more, inviter,
     reg: reg && me.value ? { name: me.value.name, plusOne: reg.plusOne, code: reg.code, gid: me.value.gid || '' } : null }
 }

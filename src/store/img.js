@@ -22,7 +22,8 @@ export function pickCover() {
         img.src = path
         // #endif
         // #ifndef H5
-        uni.saveFile({ tempFilePath: path, success: (s) => resolve(s.savedFilePath), fail: () => resolve(path) })
+        // 临时文件过后会被微信清掉，存不下来就老实说，不拿一张过几天会消失的照片当封面
+        uni.saveFile({ tempFilePath: path, success: (s) => resolve(s.savedFilePath), fail: () => { uni.showToast({ title: '照片没存下来，再试一次', icon: 'none' }); resolve('') } })
         // #endif
       },
       // 自己点了取消不用提示；别的失败（比如小程序后台还没声明「选照片」的用途）说一声，不然点了没反应

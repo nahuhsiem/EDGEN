@@ -12,6 +12,10 @@
     </view>
 
     <view class="greet">{{ greeting }}</view>
+    <view v-if="ownerEmpty" class="first">
+      <button class="btn" @click="go('/pages/events/edit')">发一场活动</button>
+      <view class="muted first-s">一场小小的就好：杯测、共读、开幕、长桌。发布后转发给朋友和熟客。</view>
+    </view>
     <view v-if="state.role === 'guest' || (isRemote && state.space.intro)" class="intro">{{ state.space.intro }}</view>
 
     <view class="open">
@@ -42,12 +46,7 @@
     </view>
     <view v-else-if="isReal" class="feature">
       <image class="feature-img" :src="spaceCover" mode="aspectFill" />
-      <block v-if="isOwner">
-        <view class="feature-t" style="margin-top:28rpx">发第一场活动</view>
-        <view class="muted">一场小小的就好：杯测、共读、开幕、长桌。发布后转发给朋友和熟客。</view>
-        <button class="btn cta" @click="go('/pages/events/edit')">发一场活动</button>
-      </block>
-      <view v-else class="muted" style="margin-top:28rpx">这里暂时没有新的活动。</view>
+      <view v-if="!isOwner" class="muted" style="margin-top:28rpx">这里暂时没有新的活动。</view>
     </view>
 
     <view v-if="isReal" class="links">
@@ -99,7 +98,7 @@ const greeting = computed(() => {
   const h = new Date().getHours()
   const t = h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
   if (isOwner.value && isReal.value) {
-    if (!next.value) return `${t}。空间建好了，接下来发第一场活动。`
+    if (!next.value) return state.events.length ? `${t}。近期没有活动，发一场新的吧。` : `${t}。空间建好了，接下来发第一场活动。`
     return signups.value ? `${t}。下一场是${qt(next.value.title)}，已经有 ${signups.value} 人报名。` : `${t}。下一场是${qt(next.value.title)}，转发出去，让朋友知道。`
   }
   if (isOwner.value) return todayBookings.value ? `${t}。今天有 ${todayBookings.value} 位客人预约，记得留意他们。` : `${t}。今天还没有预约，适合给老朋友写几句话。`
@@ -111,6 +110,8 @@ const upcoming = computed(() => state.events.filter((e) => e.date >= today).sort
 // 访客先看公开的那一场
 const next = computed(() => (state.role === 'guest' ? upcoming.value.find((e) => !e.membersOnly) : null) || upcoming.value[0])
 const cover = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
+// 自己的空间里近期没有活动：把「发一场活动」放在第一屏
+const ownerEmpty = computed(() => isOwner.value && isReal.value && !next.value)
 const spaceCover = computed(() => state.space.cover || art('sp-' + (state.sid || state.type), state.type, 0.66))
 // 即将举办的活动一共有多少人报名（含带来的朋友）
 const signups = computed(() => upcoming.value.reduce((n, e) => n + seatsUsed(e), 0))
@@ -156,6 +157,8 @@ onShareAppMessage(() => (isReal.value ? shareInfo(null) : {
 .open-t { font-family: var(--f-body); font-size: 46rpx; color: var(--moon); margin-top: 10rpx; letter-spacing: 2rpx; }
 .open-s { font-size: 20rpx; letter-spacing: 5rpx; color: #4a4a4a; margin-top: 4rpx; }
 .cta { margin-top: 40rpx; }
+.first { margin-top: 36rpx; }
+.first-s { margin-top: 20rpx; }
 .stats { margin: 40rpx 0 0; padding-top: 28rpx; border-top: 1px solid var(--line); }
 .feature { margin-top: 56rpx; padding-top: 40rpx; border-top: 1px solid var(--line); }
 .feature-img { width: 100%; height: 400rpx; display: block; background: var(--wall); }

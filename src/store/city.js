@@ -162,9 +162,11 @@ export function myPuzzleSvg(pieces, names, labels) {
   pieces.forEach((p) => {
     solid += `<path d="${path(p.x, p.y)}" fill="${TONE[p.type] || '#e9c98e'}" stroke="#1c1b19" stroke-width="1.5"/>`
     const cx = (p.x - minX) * S + pad + S / 2, cy = (p.y - minY) * S + pad + S / 2
-    // 真实空间的块自己带名字；名字长了就缩小一点，免得顶出这一块
-    const nm = esc(p.name || names[p.type] || '')
-    const fs = nm.length > 6 ? Math.max(10, Math.floor(100 / nm.length)) : 17
+    // 真实空间的块自己带名字；名字长了先截到 8 个字，再缩小一点，免得顶出这一块（全名在下面的格子和弹层里）
+    const full = String(p.name || names[p.type] || '')
+    const cut = full.length > 8 ? full.slice(0, 7) + '…' : full
+    const nm = esc(cut)
+    const fs = cut.length > 6 ? Math.max(11, Math.floor(100 / cut.length)) : 17
     text += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="${fs}" fill="#1c1b19" font-family="serif">${nm}</text>`
     text += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="#5f5b55" font-style="italic" font-family="serif">${labels[p.type] || ''}</text>`
   })

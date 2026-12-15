@@ -66,6 +66,6 @@ function back(s) { switchSpace(s.sid); uni.switchTab({ url: '/pages/home/index' 
 .g-p { font-size: 26rpx; line-height: 1.8; color: #555555; }
 .g-btn { margin-top: 28rpx; }
 .pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 30rpx; color: #3a3a3a; }
-.pick-l { font-size: 24rpx; color: #777777; }
+.pick-l { font-size: 24rpx; color: #777777; flex-shrink: 0; margin-left: 24rpx; white-space: nowrap; }
 .owner { margin-top: 40rpx; font-size: 24rpx; color: #777777; text-decoration: underline; }
 </style>

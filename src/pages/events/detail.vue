@@ -62,7 +62,7 @@
         </view>
         <view class="tell">
           <view class="tell-t">{{ reg.told ? '已发给主理人' : '还差一步：告诉主理人' }}</view>
-          <view class="muted">{{ reg.told ? '主理人点开那张卡片，你就在名单上了。名额满了的话，TA 会在微信里告诉你。没发成可以再发一次。' : '得月还没有接上服务器，报名要靠微信带给主理人：把这张卡片发给 TA，或者发到 TA 在的群里。' }}</view>
+          <view class="muted">{{ reg.told ? '主理人点开那张卡片，你就在名单上了。名额满了的话，TA 会在微信里告诉你。没发成可以再发一次。' : '把这张报名卡片发给主理人，或者发到 TA 在的群里。TA 点开，你的名字就在名单上了。' }}</view>
           <button :class="['btn', reg.told && 'ghost']" style="margin-top:28rpx" open-type="share" data-kind="reg" @click="shareTap('reg')">{{ reg.told ? '再发一次' : '发给主理人' }}</button>
         </view>
         <view class="acts">
