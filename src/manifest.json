@@ -1,5 +1,5 @@
 {
-  "name": "得月 EDGEN",
+  "name": "得月 WITH MOON",
   "appid": "",
   "description": "独立空间的私域社群工具（宁波试点）",
   "versionName": "0.1.0",
@@ -11,7 +11,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "得月 EDGEN · 宁波",
+    "title": "得月 WITH MOON · 宁波",
     "router": { "mode": "hash", "base": "./" },
     "publicPath": "./"
   },

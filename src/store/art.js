@@ -1,3 +1,4 @@
+import { svgUri } from './svguri'
 // 演示用的「照片」：按种子生成的暖色抽象画（SVG），不依赖外部图片。
 const PALETTES = {
   gallery: [['#efe8dc', '#2b2620', '#b8925a', '#c9bfae'], ['#d9d3c7', '#5b6a6e', '#e9c98e', '#2b2620']],
@@ -23,5 +24,5 @@ ${r() > 0.4 ? arch : `<rect x="${40 + r() * 120}" y="${H * 0.3}" width="${140 + 
 <circle cx="${cx}" cy="${cy}" r="${rad}" fill="${b}" opacity=".92"/>
 <path d="M0 ${H * 0.86} Q ${W / 2} ${H * (0.78 + r() * 0.1)} ${W} ${H * 0.9}" stroke="${a}" stroke-width="2" fill="none" opacity=".35"/>
 </svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }

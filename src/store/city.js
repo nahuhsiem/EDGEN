@@ -1,3 +1,4 @@
+import { svgUri } from './svguri'
 // 城市地图数据。x / y 是示意地图上的位置（0–100，百分比），lat / lng 为大致坐标，
 // 正式版换成小程序 <map> 组件时直接用 lat / lng。
 // 「点亮」= 被选中的空间：由在得月上的主理人互相推荐，编辑部每月复核。
@@ -52,7 +53,7 @@ export function cityMapSvg() {
   <ellipse cx="138" cy="282" rx="14" ry="22" fill="#5b6a6e" opacity=".8"/>
   <ellipse cx="150" cy="300" rx="7" ry="10" fill="#5b6a6e" opacity=".7"/>
 </svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }
 
 // ---------- 拼图：城市地图是一张没拼完的拼图 ----------
@@ -89,14 +90,14 @@ export function puzzleSvg(open, clue) {
     if (has(clue, c, r)) clues += `<path d="${d}" fill="none" stroke="#c9a46a" stroke-width="1.2" stroke-dasharray="4 4"/>`
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${PZ.W} ${PZ.H}" preserveAspectRatio="xMidYMid slice">${covered}${clues}${outline}</svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }
 // 单独一块（拼上那一刻、图鉴里用）
 export function pieceSvg(c = 1, r = 1, fill = '#e9c98e', stroke = 'none') {
   const w = 80, h = 80, pad = 24
   const d = piecePath(c, r, w, h, pad - c * w, pad - r * h)
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w + pad * 2} ${h + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }
 
 // 一家店永远是一块拼图。空间集中的街区（同一块里有好几家），这一块本身就是一张小拼图：
@@ -130,7 +131,7 @@ export function subPuzzleSvg(cell, open, clue) {
     if (has(clue, c, r)) clues += `<path d="${d}" fill="none" stroke="#c9a46a" stroke-width="1.5" stroke-dasharray="5 5"/>`
   }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="-6 -6 ${W + 12} ${W + 12}">${covered}${clues}${outline}</svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }
 // 这一块叫什么：离它中心最近的地标
 export function areaName(cell) {
@@ -144,7 +145,7 @@ export function myPuzzleSvg(pieces, names, labels) {
   const S = 120, OFF = 50 // 网格偏移，保证凸起方向在全局一致
   if (!pieces.length) {
     const d = piecePath(OFF, OFF, S, S, -OFF * S + 40, -OFF * S + 40, 999, 999)
-    return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="${d}" fill="none" stroke="#b3afa8" stroke-dasharray="5 5"/></svg>`), ratio: 1 }
+    return { src: svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 200"><path d="${d}" fill="none" stroke="#b3afa8" stroke-dasharray="5 5"/></svg>`), ratio: 1 }
   }
   const xs = pieces.map((p) => p.x), ys = pieces.map((p) => p.y)
   const minX = Math.min(...xs) - 1, maxX = Math.max(...xs) + 1, minY = Math.min(...ys) - 1, maxY = Math.max(...ys) + 1
@@ -164,13 +165,13 @@ export function myPuzzleSvg(pieces, names, labels) {
     text += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="#5f5b55" font-style="italic" font-family="serif">${labels[p.type]}</text>`
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${ghosts}${solid}${text}</svg>`
-  return { src: 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg), ratio: H / W }
+  return { src: svgUri(svg), ratio: H / W }
 }
 // 单独一块（按它在我的拼图里的位置取形状）
 export function myPieceSvg(x, y, fill = '#e9c98e', stroke = 'none') {
   const S = 80, pad = 24, OFF = 50
   const d = piecePath(x + OFF, y + OFF, S, S, pad - (x + OFF) * S, pad - (y + OFF) * S, 999, 999)
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S + pad * 2} ${S + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`)
+  return svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${S + pad * 2} ${S + pad * 2}"><path d="${d}" fill="${fill}" stroke="${stroke}" stroke-width="1.5"/></svg>`)
 }
 // 地图：一整片夜色，只在你去过的店周围透出一圈；线索处是虚线问号（由页面画）
 export function veilSvg(pts) {
@@ -183,5 +184,5 @@ export function veilSvg(pts) {
   let stars = ''
   for (let i = 0; i < 46; i++) { const x = (i * 97.3) % W, y = (i * 61.7 + (i % 7) * 23) % H; stars += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="${i % 5 ? 0.5 : 0.9}" fill="#f3f1ed" fill-opacity="${i % 3 ? 0.12 : 0.22}"/>` }
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" preserveAspectRatio="xMidYMid slice"><defs><mask id="m"><rect width="${W}" height="${H}" fill="#fff"/>${holes}</mask></defs><rect width="${W}" height="${H}" fill="#121110" mask="url(#m)"/><g mask="url(#m)">${stars}</g>${rings}</svg>`
-  return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg)
+  return svgUri(svg)
 }

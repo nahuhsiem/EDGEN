@@ -92,7 +92,7 @@
       <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.membersOnly" class="tag">仅社群成员</text></view>
       <view class="muted">{{ e.date }} {{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
     </view>
-    <view class="brand">得月 EDGEN</view>
+    <view class="brand">得月 WITH MOON</view>
   </view>
 </template>
 

@@ -1,6 +1,6 @@
 <template>
   <view class="gate">
-    <view class="en top">edgen<text class="zh"> · 得月</text></view>
+    <view class="en top">with moon<text class="zh"> · 得月</text></view>
     <view class="moon" />
     <view class="t">得月只在店里</view>
     <view class="p">这里没有搜索，也没有推荐。</view>

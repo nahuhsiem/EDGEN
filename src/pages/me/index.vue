@@ -73,7 +73,7 @@
 
     <button class="btn ghost" @click="reset">恢复演示数据</button>
     <view class="regate" @click="regate">演示：从店里扫码重新进入</view>
-    <view class="muted" style="text-align:center;margin-top:20rpx">得月 EDGEN · 原型 v0.4 · 数据只保存在本机</view>
+    <view class="muted" style="text-align:center;margin-top:20rpx">得月 WITH MOON · 原型 v0.13 · 数据只保存在本机</view>
   </view>
 </template>
 

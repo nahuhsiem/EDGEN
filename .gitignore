@@ -2,3 +2,7 @@ node_modules/
 dist/
 unpackage/
 .DS_Store
+
+# 微信上传密钥，不要提交
+*.key
+private.*
