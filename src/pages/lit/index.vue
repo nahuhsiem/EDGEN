@@ -1,6 +1,6 @@
 <template>
   <view class="lit">
-    <view class="en no">no. {{ no }}</view>
+    <view class="en no">No. {{ no }}</view>
     <view class="orb-wrap"><image class="pslot" :src="slot" /><image class="piece" :src="piece" /></view>
     <view class="k">{{ first ? '你的第一块' : '新拼上一块' }}</view>
     <view class="name">{{ name }}</view>
@@ -45,7 +45,7 @@ const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
 </script>
 
 <style>
-.lit { min-height: 100vh; background: #22252b; color: #f4f5f7; padding: 140rpx 64rpx 80rpx; box-sizing: border-box; text-align: center; }
+.lit { min-height: 100vh; background: #1c1b19; color: #f5f5f5; padding: 140rpx 64rpx 80rpx; box-sizing: border-box; text-align: center; }
 .no { font-size: 26rpx; letter-spacing: 6rpx; color: #8a7f73; }
 .orb-wrap { position: relative; width: 240rpx; height: 240rpx; margin: 80rpx auto 72rpx; }
 .pslot, .piece { position: absolute; left: 0; top: 0; width: 240rpx; height: 240rpx; }
@@ -63,6 +63,6 @@ const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
 .badge { margin-top: 28rpx; font-size: 24rpx; color: #e9c98e; animation: up .8s ease-out 1.6s both; }
 @keyframes up { 0% { opacity: 0; transform: translateY(16rpx); } 100% { opacity: 1; transform: none; } }
 .acts { margin-top: 88rpx; animation: up .8s ease-out 1.7s both; }
-.go { border: 1px solid #f4f5f7; padding: 26rpx 0; font-size: 28rpx; letter-spacing: 4rpx; }
+.go { border: 1px solid #f5f5f5; padding: 26rpx 0; font-size: 28rpx; letter-spacing: 4rpx; }
 .dex { margin-top: 32rpx; font-size: 24rpx; color: #8a7f73; text-decoration: underline; }
 </style>

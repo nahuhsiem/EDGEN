@@ -1,6 +1,6 @@
 <template>
   <view v-if="p" class="pp">
-    <swiper class="sw" :style="{ height: swH }" :indicator-dots="p.images.length > 1" indicator-active-color="#22252b">
+    <swiper class="sw" :style="{ height: swH }" :indicator-dots="p.images.length > 1" indicator-active-color="#12365a">
       <swiper-item v-for="(im, i) in p.images" :key="i"><image class="sw-img" :src="imgSrc(im)" mode="aspectFill" /></swiper-item>
     </swiper>
     <view class="wrap" style="padding-top:28rpx">
@@ -55,7 +55,7 @@ const back = () => uni.navigateBack()
 
 <style>
 .pp { background: #ffffff; min-height: 100vh; }
-.sw { width: 100%; background: #f4f5f7; }
+.sw { width: 100%; background: #f5f5f5; }
 .sw-img { width: 100%; height: 100%; }
 .pp-text { margin: 24rpx 0; font-size: 30rpx; }
 .acts { gap: 32rpx; margin-bottom: 20rpx; }
@@ -63,9 +63,9 @@ const back = () => uni.navigateBack()
 .like-b.on { color: #9b4a2f; }
 .cm { padding: 16rpx 0; }
 .avatar.sm { width: 56rpx; height: 56rpx; font-size: 24rpx; }
-.cm-n { font-size: 24rpx; color: #8a8d94; }
+.cm-n { font-size: 24rpx; color: #777777; }
 .cm-t { font-size: 28rpx; line-height: 1.6; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 20rpx; padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #e6e7ea; }
-.bar-in { flex: 1; background: #f4f5f7; border-radius: 0; padding: 14rpx 28rpx; font-size: 26rpx; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 20rpx; padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #e3e3e3; }
+.bar-in { flex: 1; background: #f5f5f5; border-radius: 0; padding: 14rpx 28rpx; font-size: 26rpx; }
 .bar-send { font-size: 28rpx; }
 </style>

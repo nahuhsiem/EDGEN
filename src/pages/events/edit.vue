@@ -16,8 +16,11 @@
       <input class="input" type="digit" v-model="f.price" />
       <view class="label">介绍</view>
       <textarea class="textarea" v-model="f.desc" />
-      <view class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#22252b" /></view>
-      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#22252b" /></view>
+      <view class="label">封面照片（活动页顶上的大图）</view>
+      <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
+      <view class="row" style="gap:36rpx;margin:12rpx 0 28rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="f.cover = ''">去掉</text></view>
+      <view class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#12365a" /></view>
+      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#12365a" /></view>
     </view>
     <view class="muted" style="margin:0 4rpx 20rpx">名额满了会自动进入候补，有人取消按顺序补位。付费活动的微信支付在接入后端时开通。</view>
     <button class="btn" :disabled="!f.title" @click="save">创建活动</button>
@@ -28,9 +31,11 @@
 import { reactive, ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, tpl, addEvent, recipeById } from '../../store'
+import { pickCover } from '../../store/img'
+const pick = async () => { const c = await pickCover(); if (c) f.cover = c }
 const t = new Date(Date.now() + 7 * 86400000)
 const f = reactive({
-  title: '', date: t.toISOString().slice(0, 10), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', membersOnly: false, allowPlusOne: true,
+  title: '', date: t.toISOString().slice(0, 10), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', cover: '', membersOnly: false, allowPlusOne: true,
 })
 const r = ref(null)
 onLoad((q) => {
@@ -49,3 +54,7 @@ function save() {
   uni.redirectTo({ url: '/pages/events/detail?id=' + ev.id })
 }
 </script>
+
+<style>
+.cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
+</style>

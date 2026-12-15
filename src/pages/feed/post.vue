@@ -6,7 +6,7 @@
       <view class="label">内容</view>
       <textarea class="textarea" v-model="body" placeholder="写点什么" />
       <view v-if="kind === 'announce'" class="between">
-        <text>置顶</text><switch :checked="pinned" @change="pinned = $event.detail.value" color="#22252b" />
+        <text>置顶</text><switch :checked="pinned" @change="pinned = $event.detail.value" color="#12365a" />
       </view>
     </view>
     <button class="btn" :disabled="!title" @click="submit">发布</button>

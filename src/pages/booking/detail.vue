@@ -117,19 +117,19 @@ if (!pd.value) pd.value = upcomingOpenDates(14)[0] || ''
 </script>
 
 <style>
-.kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #24386b; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; padding: 32rpx 0; margin: 32rpx 0; }
+.kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #12365a; margin-top: 24rpx; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 32rpx 0; margin: 32rpx 0; }
 .when-d { font-size: 88rpx; font-weight: 200; line-height: 1; }
 .when-t { font-size: 32rpx; }
-.propose { background: #22252b; color: #ffffff; margin: 0 -40rpx 32rpx; padding: 40rpx; }
+.propose { background: #3a3a3a; color: #ffffff; margin: 0 -40rpx 32rpx; padding: 40rpx; }
 .prop-k { font-size: 20rpx; letter-spacing: 6rpx; color: #e9c98e; }
 .prop-t { font-size: 40rpx; margin: 12rpx 0; }
-.prop-m { color: #e6e7ea; font-size: 26rpx; }
-.moonbtn { background: #e9c98e; border-color: #e9c98e; color: #22252b; }
+.prop-m { color: #e3e3e3; font-size: 26rpx; }
+.moonbtn { background: #e9c98e; border-color: #e9c98e; color: #3a3a3a; }
 .btn.ghost.light { color: #ffffff; border-color: #8a7f73; }
 .dates { white-space: nowrap; margin-bottom: 12rpx; }
-.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #f4f5f7; }
-.date.on { background: #22252b; color: #ffffff; }
+.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #f5f5f5; }
+.date.on { background: #12365a; color: #ffffff; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; }
 </style>

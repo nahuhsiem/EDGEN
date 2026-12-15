@@ -1,5 +1,6 @@
 <template>
   <view class="mp">
+    <TopMark dark />
     <view class="head">
       <view class="en city">{{ city.en }}<text class="zh"> · 宁波</text></view>
       <view class="mode">
@@ -84,10 +85,13 @@
         <button v-else class="btn ghost light" style="flex:1" @click="toDex">看我的拼图</button>
       </view>
     </view>
+    <PillBar current="map" />
   </view>
 </template>
 
 <script setup>
+import TopMark from '../../components/TopMark.vue'
+import PillBar from '../../components/PillBar.vue'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf, sealedBoxes } from '../../store'
@@ -193,7 +197,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 
 .pt { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
 .dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #5a5046; }
-.pt.lit .dot { width: 12rpx; height: 12rpx; background: #f4f5f7; box-shadow: 0 0 0 4rpx rgba(233, 201, 142, .25); }
+.pt.lit .dot { width: 12rpx; height: 12rpx; background: #f5f5f5; box-shadow: 0 0 0 4rpx rgba(233, 201, 142, .25); }
 .pt.lit .glow { position: absolute; top: 50%; left: 50%; width: 90rpx; height: 90rpx; margin: -45rpx 0 0 -45rpx; border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .45), rgba(233, 201, 142, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
 .pt.lit { z-index: 2; padding: 10rpx; }
 .pt.via { z-index: 2; padding: 10rpx; }
@@ -201,7 +205,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .pt.via .pt-name { color: #b5aa9c; }
 .lg.via { border: 2px solid #e9c98e; }
 .ev.via .ev-dot { background: transparent; border: 2px solid #e9c98e; }
-.pt-name { position: absolute; top: 34rpx; white-space: nowrap; font-family: var(--f-title); font-weight: 300; font-size: 22rpx; letter-spacing: 2rpx; color: #f4f5f7; }
+.pt-name { position: absolute; top: 34rpx; white-space: nowrap; font-family: var(--f-title); font-weight: 300; font-size: 22rpx; letter-spacing: 2rpx; color: #f5f5f5; }
 .pt.sel .dot { box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35); }
 .pt.mine .dot { background: #e9c98e; }
 .pt.faded { opacity: .18; }
@@ -214,7 +218,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .lg.dim { background: #5a5046; }
 .lg.mine { border: 2px solid #f3ece1; }
 
-.sheet { position: fixed; left: 0; right: 0; bottom: var(--window-bottom, 0); z-index: 20; background: #ffffff; color: #22252b; padding: 40rpx 40rpx calc(40rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #ffffff; color: #3a3a3a; padding: 40rpx 40rpx calc(190rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
 .s-type { font-size: 20rpx; letter-spacing: 6rpx; color: #9a8f83; }
 .s-name { font-family: var(--f-title); font-size: 40rpx; margin: 8rpx 0 4rpx; }
 .s-dist { font-size: 24rpx; color: #9a8f83; }
@@ -223,7 +227,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .by { font-size: 22rpx; color: #b8925a; }
 .week { margin-top: 20rpx; padding-top: 20rpx; border-top: 1px solid #e6ded3; font-size: 26rpx; }
 .week-k { font-size: 20rpx; letter-spacing: 4rpx; color: #9a8f83; margin-right: 16rpx; }
-.btn.ghost.light { color: #22252b; }
+.btn.ghost.light { color: #3a3a3a; }
 .q { width: 36rpx; height: 36rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 22rpx; text-align: center; line-height: 36rpx; }
 .lg-q { width: 28rpx; height: 28rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 18rpx; text-align: center; line-height: 28rpx; margin-right: 12rpx; }
 .dex-link { font-size: 24rpx; color: #e9c98e; margin-top: 16rpx; }

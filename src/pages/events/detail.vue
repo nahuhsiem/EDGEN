@@ -1,6 +1,7 @@
 <template>
   <view v-if="ev" class="wrap">
-    <view class="card">
+    <image class="ev-cover" :src="coverOf(ev)" mode="aspectFill" />
+    <view class="card" style="border-top:0">
       <view class="between"><text class="h1">{{ ev.title }}</text></view>
       <view class="gap" />
       <view><text v-if="ev.membersOnly" class="tag">仅社群成员</text><text v-if="ev.allowPlusOne" class="tag">可带 1 位朋友</text><text class="tag">{{ ev.price ? '¥' + ev.price : '免费' }}</text></view>
@@ -45,7 +46,7 @@
       <block v-else>
         <view v-if="blocked" class="banner">这是仅限社群成员的活动，加入社群后即可报名。</view>
         <view v-if="ev.allowPlusOne && !blocked" class="card between">
-          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#22252b" />
+          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
         </view>
         <button v-if="blocked" class="btn" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
         <button v-else-if="state.role === 'guest'" class="btn" @click="go('/pages/invite/join?inv=ch_store&ev=' + ev.id)">加入社群并报名</button>
@@ -56,9 +57,11 @@
 </template>
 
 <script setup>
+import { art } from '../../store/art'
 import { ref, computed } from 'vue'
 import { onLoad, onShareAppMessage } from '@dcloudio/uni-app'
 import { state, isOwner, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel } from '../../store'
+const coverOf = (e) => e.cover || art('ev-' + e.id, state.type, 0.66)
 const id = ref(''), plusOne = ref(false)
 onLoad((q) => (id.value = q.id))
 const ev = computed(() => eventById(id.value))
@@ -87,6 +90,7 @@ onShareAppMessage(() => ({
 </script>
 
 <style>
-.ticket { text-align: center; border: 1px solid #22252b; padding: 40rpx 32rpx; }
+.ticket { text-align: center; border: 1px solid #3a3a3a; padding: 40rpx 32rpx; }
 .code { font-size: 96rpx; letter-spacing: 12rpx; font-weight: 200; margin: 16rpx 0; }
+.ev-cover { width: calc(100% + 96rpx); margin: -16rpx -48rpx 0; height: 480rpx; display: block; background: var(--wall); }
 </style>

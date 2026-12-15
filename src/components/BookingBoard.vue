@@ -60,12 +60,15 @@
 
     <!-- 社群成员 / 访客：可预约的项目 + 我的预约 -->
     <block v-else>
-      <view v-for="bt in openTypes" :key="bt.id" class="card" @click="go('/pages/booking/new?type=' + bt.id)">
-        <view class="between"><text class="h2" style="margin:0">{{ bt.name }}</text><text class="link">预约 ›</text></view>
-        <view class="muted" style="margin:8rpx 0">{{ bt.desc }}</view>
-        <text v-if="bt.membersOnly" class="tag">仅社群成员</text>
-        <text v-if="bt.approval" class="tag">需主理人确认</text>
-        <text class="tag">每次最多 {{ bt.maxParty }} 人</text>
+      <view class="en visit-k">book a visit</view>
+      <view v-for="bt in openTypes" :key="bt.id" class="visit-row" @click="go('/pages/booking/new?type=' + bt.id)">
+        <text :class="['ini', !ini(bt.name).script && 'ini-zh']">{{ ini(bt.name).ch }}</text>
+        <view style="flex:1;min-width:0">
+          <view class="between"><text class="visit-t">{{ bt.name }}</text><text class="visit-book">预约</text></view>
+          <view v-if="ini(bt.name).en" class="caps visit-en">{{ ini(bt.name).en }}</view>
+          <view class="muted" style="margin-top:6rpx">{{ bt.desc }}</view>
+          <view class="visit-meta">{{ [bt.membersOnly && '仅社群成员', bt.approval && '需主理人确认', '每次最多 ' + bt.maxParty + ' 人'].filter(Boolean).join(' · ') }}</view>
+        </view>
       </view>
       <view v-if="!openTypes.length" class="muted">暂未开放预约</view>
 
@@ -86,6 +89,7 @@
 
 <script setup>
 import { ref, computed } from 'vue'
+import { initialOf } from '../store/initials'
 import { state, isOwner, me, memberById, bookingTypeById, isOpenOn, setBookingStatus, bookingsOf, ymd, BOOKING_STATUS as S, FLEX } from '../store'
 
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
@@ -107,6 +111,7 @@ const dayGroups = computed(() => {
     return { time, list: l, summary: `${l.length} 单 · ${l.reduce((s, b) => s + b.party, 0)} 人` }
   })
 })
+const ini = (n) => initialOf(n)
 const openTypes = computed(() => state.bookingTypes.filter((b) => b.enabled))
 const mine = computed(() => (me.value ? bookingsOf(me.value.id) : []))
 // 「我们记得」：到店前给主理人一句提醒——偏好、第几次来、和谁一起来过
@@ -124,14 +129,22 @@ const cancelMine = (b) => uni.showModal({ title: '取消这个预约？', cancel
 </script>
 
 <style>
-.remember { font-size: 22rpx; color: #24386b; margin-top: 4rpx; }
+.remember { font-size: 22rpx; color: #12365a; margin-top: 4rpx; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
 .date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #ffffff; }
-.date.on { background: #22252b; color: #ffffff; }
+.date.on { background: #12365a; color: #ffffff; }
 .date.closed { opacity: .45; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; font-weight: 600; }
 .date-n { font-size: 20rpx; opacity: .7; }
-.bk { padding: 18rpx 0; border-top: 2rpx solid #f4f5f7; }
+.bk { padding: 18rpx 0; border-top: 2rpx solid #f5f5f5; }
 .bk:first-of-type { border-top: 0; }
+.visit-k { font-size: 20rpx; color: var(--stone); margin: 8rpx 0 8rpx; }
+.visit-row { display: flex; gap: 20rpx; align-items: flex-start; padding: 32rpx 0; border-top: 1px solid var(--line); }
+.visit-row .ini { margin-top: -6rpx; }
+.ini-zh { font-family: var(--f-title) !important; font-size: 56rpx !important; color: var(--moon) !important; }
+.visit-t { font-family: var(--f-title); font-size: 32rpx; }
+.visit-en { margin-top: 4rpx; font-size: 19rpx; color: var(--stone); }
+.visit-book { font-size: 22rpx; letter-spacing: 6rpx; color: var(--moon); border-bottom: 2rpx solid var(--moon); padding-bottom: 2rpx; font-weight: 600; flex-shrink: 0; }
+.visit-meta { font-size: 21rpx; color: var(--stone); margin-top: 8rpx; letter-spacing: 1rpx; }
 </style>

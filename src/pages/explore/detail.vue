@@ -15,11 +15,12 @@
     <view class="muted" style="text-align:center;margin-top:32rpx">拼上那家店的那一刻，这场活动的时间和地点就会出现。</view>
   </view>
   <view v-else-if="x" class="wrap">
+    <image v-if="x.kind !== 'blind'" class="ev-cover" :src="art('ev-' + (x.eventId || x.id), x.hosts[0], 0.66)" mode="aspectFill" />
     <view class="en kicker">{{ x.kind === 'blind' ? 'blind box' : x.kind === 'collab' ? 'collab' : 'event' }}<text v-if="x.kind === 'collab'" class="zh"> · 跨界联动</text><text v-if="x.kind === 'blind'" class="zh"> · 盲盒之夜</text></view>
     <view class="h1">{{ x.title }}</view>
     <view class="when">
       <view class="when-d en">{{ x.date.slice(5).replace('-', '.') }}</view>
-      <view><view class="en" style="font-size:32rpx">{{ wk(x.date) }} {{ x.time }}</view><view class="muted">{{ x.placeName }}<text v-if="x.kind !== 'blind' || x.revealed"> · 离你 {{ x.km }} km</text></view></view>
+      <view><view class="when-t" style="font-size:32rpx">{{ wk(x.date) }} {{ x.time }}</view><view class="muted">{{ x.placeName }}<text v-if="x.kind !== 'blind' || x.revealed"> · 离你 {{ x.km }} km</text></view></view>
     </view>
     <view class="body">{{ x.desc }}</view>
 
@@ -62,6 +63,7 @@ import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked, sealedWho } from '../../store'
 import { TEMPLATES } from '../../store/templates'
+import { art } from '../../store/art'
 const id = ref(''), tick = ref(0)
 onLoad((q) => (id.value = q.id))
 const x = computed(() => { tick.value; return cityEventById(id.value) })
@@ -86,15 +88,16 @@ function join() {
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; padding: 28rpx 0; margin: 28rpx 0; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 28rpx 0; margin: 28rpx 0; }
 .when-d { font-size: 80rpx; font-weight: 300; line-height: 1; }
-.x-k { font-size: 22rpx; color: #24386b; }
-.blind { border: 1px solid #22252b; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
-.bl-q { font-family: var(--f-title); font-size: 96rpx; line-height: 1; color: #24386b; }
-.bl-t { font-size: 26rpx; color: #5a5e66; margin-top: 16rpx; line-height: 1.8; }
-.sealed-when .when-d { color: #c5c8ce; }
+.x-k { font-size: 22rpx; color: #12365a; }
+.blind { border: 1px solid #3a3a3a; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
+.bl-q { font-family: var(--f-title); font-size: 96rpx; line-height: 1; color: #12365a; }
+.bl-t { font-size: 26rpx; color: #555555; margin-top: 16rpx; line-height: 1.8; }
+.sealed-when .when-d { color: #c8c8c8; }
 .unl { margin-top: 8rpx; }
-.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e6e7ea; font-size: 26rpx; line-height: 1.6; }
-.unl-n { color: #24386b; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
+.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 26rpx; line-height: 1.6; }
+.unl-n { color: #12365a; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
+.ev-cover { width: calc(100% + 96rpx); margin: -16rpx -48rpx 0; height: 480rpx; display: block; background: var(--wall); }
 </style>

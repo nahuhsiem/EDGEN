@@ -1,5 +1,6 @@
 <template>
   <view>
+    <TopMark />
     <view class="yue-head">
       <view class="seg" style="margin:0">
         <view :class="['seg-i', state.yueTab === 'booking' && 'on']" @click="state.yueTab = 'booking'">预约</view>
@@ -10,9 +11,12 @@
     <EventList v-if="state.yueTab === 'events'" />
     <CityEvents v-else-if="state.yueTab === 'city'" />
     <BookingBoard v-else />
+    <PillBar current="yue" />
   </view>
 </template>
 <script setup>
+import TopMark from '../../components/TopMark.vue'
+import PillBar from '../../components/PillBar.vue'
 import { state } from '../../store'
 import BookingBoard from '../../components/BookingBoard.vue'
 import EventList from '../../components/EventList.vue'

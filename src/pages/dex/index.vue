@@ -32,7 +32,7 @@
 
     <view v-if="sel" class="pop" @click="sel = null">
       <view class="pop-in" @click.stop>
-        <text v-if="sel.no" class="en c-no">no. {{ sel.no }}</text>
+        <text v-if="sel.no" class="en c-no">No. {{ sel.no }}</text>
         <block v-if="sel.status === 'lit'">
           <view class="pop-t">{{ sel.name }}</view>
           <view class="muted">{{ sel.label }} · {{ sel.how }}{{ sel.date ? ' · ' + sel.date.slice(5) : '' }}</view>
@@ -75,31 +75,31 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
 .head { align-items: flex-end; margin: 12rpx 0 16rpx; }
 .n { font-size: 64rpx; }
-.of { font-size: 28rpx; color: #8a8d94; }
+.of { font-size: 28rpx; color: #777777; }
 .intro { margin-bottom: 40rpx; }
-.grid { display: flex; flex-wrap: wrap; border-top: 1px solid #e6e7ea; border-left: 1px solid #e6e7ea; }
-.cell { width: 33.333%; height: 210rpx; box-sizing: border-box; border-right: 1px solid #e6e7ea; border-bottom: 1px solid #e6e7ea; padding: 18rpx; display: flex; flex-direction: column; position: relative; }
-.c-no { font-size: 20rpx; color: #a9adb5; letter-spacing: 2rpx; }
+.grid { display: flex; flex-wrap: wrap; border-top: 1px solid #e3e3e3; border-left: 1px solid #e3e3e3; }
+.cell { width: 33.333%; height: 210rpx; box-sizing: border-box; border-right: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 18rpx; display: flex; flex-direction: column; position: relative; }
+.c-no { font-size: 20rpx; color: #a8a8a8; letter-spacing: 2rpx; }
 .c-pc { width: 56rpx; height: 56rpx; margin: 4rpx 0 4rpx -8rpx; flex-shrink: 0; }
 .c-dot { flex-shrink: 0; width: 22rpx; height: 22rpx; border-radius: 50%; margin: 18rpx 0 14rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 14rpx rgba(201, 164, 106, .6); }
-.c-name { font-family: var(--f-title); font-size: 28rpx; color: #22252b; }
-.c-l { font-size: 20rpx; color: #8a8d94; margin-top: 6rpx; }
-.c-q { font-family: var(--f-title); font-size: 48rpx; color: #22252b; margin: 14rpx 0 4rpx; }
+.c-name { font-family: var(--f-title); font-size: 28rpx; color: #3a3a3a; }
+.c-l { font-size: 20rpx; color: #777777; margin-top: 6rpx; }
+.c-q { font-family: var(--f-title); font-size: 48rpx; color: #3a3a3a; margin: 14rpx 0 4rpx; }
 .c-q.dim { color: #d6d2cb; }
-.cell.unknown { background: #f4f5f7; }
-.cell.clue .c-q { color: #24386b; }
+.cell.unknown { background: #f5f5f5; }
+.cell.clue .c-q { color: #12365a; }
 .badges { display: flex; flex-wrap: wrap; gap: 32rpx 0; }
 .b { width: 33.333%; display: flex; flex-direction: column; align-items: center; }
 .b-ring { width: 72rpx; height: 72rpx; border-radius: 50%; border: 1px dashed #cfcac2; }
-.b.on .b-ring { border: 1px solid #24386b; background: radial-gradient(circle, #fff6e0, #e9c98e 70%); }
-.b-t { font-size: 22rpx; color: #a9adb5; margin-top: 12rpx; }
-.b.on .b-t { color: #22252b; }
+.b.on .b-ring { border: 1px solid #12365a; background: radial-gradient(circle, #fff6e0, #e9c98e 70%); }
+.b-t { font-size: 22rpx; color: #a8a8a8; margin-top: 12rpx; }
+.b.on .b-t { color: #3a3a3a; }
 .pop { position: fixed; inset: 0; background: rgba(28, 27, 25, .35); z-index: 30; display: flex; align-items: flex-end; }
 .pop-in { width: 100%; background: #ffffff; padding: 48rpx 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
 .pop-t { font-family: var(--f-title); font-size: 48rpx; margin: 12rpx 0; }
-.pz-wrap { margin: 8rpx -20rpx 0; padding: 24rpx 0; background: #f4f5f7; display: flex; justify-content: center; }
+.pz-wrap { margin: 8rpx -20rpx 0; padding: 24rpx 0; background: #f5f5f5; display: flex; justify-content: center; }
 .pz-img { width: 100%; max-width: 640rpx; }
 </style>

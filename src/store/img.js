@@ -2,3 +2,30 @@ import { state } from './index'
 import { art } from './art'
 // 图片：上传的用 src；示例数据用种子生成
 export const imgSrc = (img) => (img && img.src) || art(img?.seed || 'x', state.type, img?.ratio || 1.25)
+
+// 选一张封面照片。网页演示：压成小图存在本机；小程序：存成本地文件（正式版会上传到云存储）
+export function pickCover() {
+  return new Promise((resolve) => {
+    uni.chooseImage({
+      count: 1, sizeType: ['compressed'],
+      success: (r) => {
+        const path = r.tempFilePaths[0]
+        // #ifdef H5
+        const img = new Image()
+        img.onload = () => {
+          const w = Math.min(900, img.width), h = Math.round((img.height / img.width) * w)
+          const c = document.createElement('canvas'); c.width = w; c.height = h
+          c.getContext('2d').drawImage(img, 0, 0, w, h)
+          resolve(c.toDataURL('image/jpeg', 0.74))
+        }
+        img.onerror = () => resolve('')
+        img.src = path
+        // #endif
+        // #ifndef H5
+        uni.saveFile({ tempFilePath: path, success: (s) => resolve(s.savedFilePath), fail: () => resolve(path) })
+        // #endif
+      },
+      fail: () => resolve(''),
+    })
+  })
+}

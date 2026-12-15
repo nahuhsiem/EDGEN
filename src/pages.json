@@ -6,13 +6,15 @@
         "navigationBarTitleText": "宁波",
         "navigationBarBackgroundColor": "#1f1b17",
         "navigationBarTextStyle": "white",
-        "backgroundColor": "#1f1b17"
+        "backgroundColor": "#1f1b17",
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/home/index",
       "style": {
-        "navigationBarTitleText": "空间主页"
+        "navigationBarTitleText": "空间主页",
+        "navigationStyle": "custom"
       }
     },
     {
@@ -42,7 +44,8 @@
     {
       "path": "pages/me/index",
       "style": {
-        "navigationBarTitleText": "我的"
+        "navigationBarTitleText": "我的",
+        "navigationStyle": "custom"
       }
     },
     {
@@ -102,13 +105,15 @@
     {
       "path": "pages/yue/index",
       "style": {
-        "navigationBarTitleText": "邀约"
+        "navigationBarTitleText": "邀约",
+        "navigationStyle": "custom"
       }
     },
     {
       "path": "pages/group/index",
       "style": {
-        "navigationBarTitleText": "小组"
+        "navigationBarTitleText": "小组",
+        "navigationStyle": "custom"
       }
     },
     {
@@ -202,6 +207,12 @@
       }
     },
     {
+      "path": "pages/me/demo",
+      "style": {
+        "navigationBarTitleText": "演示设置"
+      }
+    },
+    {
       "path": "pages/me/trail",
       "style": {
         "navigationBarTitleText": "我的足迹"
@@ -221,7 +232,9 @@
     },
     {
       "path": "pages/ticket/index",
-      "style": { "navigationBarTitleText": "我的票" }
+      "style": {
+        "navigationBarTitleText": "我的票"
+      }
     },
     {
       "path": "pages/lit/index",
@@ -237,8 +250,9 @@
     }
   ],
   "tabBar": {
-    "color": "#a9adb5",
-    "selectedColor": "#24386b",
+    "custom": true,
+    "color": "#8d8d8d",
+    "selectedColor": "#12365a",
     "backgroundColor": "#ffffff",
     "borderStyle": "white",
     "list": [

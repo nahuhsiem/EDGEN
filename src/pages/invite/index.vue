@@ -52,5 +52,5 @@ onShareAppMessage(() => ({ title: `邀请你加入 ${state.space.name}`, path: '
 </script>
 
 <style>
-.rank { width: 40rpx; color: #22252b; font-weight: 600; }
+.rank { width: 40rpx; color: #3a3a3a; font-weight: 600; }
 </style>

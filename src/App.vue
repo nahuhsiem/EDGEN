@@ -3,6 +3,7 @@ export default {}
 </script>
 
 <style>
+@import './styles/fonts.css';
 /* ─────────────────────────────────────────────
    得月 WITH MOON · 极简设计规则
    1. 只有一种墨色、一种纸色、一个点缀色（月光金，只用在「亮着的东西」上）
@@ -12,20 +13,32 @@ export default {}
    5. 标签、筛选只用文字，选中加下划线
    ───────────────────────────────────────────── */
 page {
-  --paper: #ffffff; --ink: #22252b; --wall: #f4f5f7; --stone: #8a8d94; --line: #e6e7ea; --moon: #24386b;
-  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 400;
-  --f-num: "Instrument Serif", "Noto Serif SC", serif; --w-num: 400; --en-style: normal; --en-case: uppercase;
-  --f-quote: "Noto Serif SC", "Songti SC", "STSong", serif;
-  --f-body: -apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Helvetica Neue", sans-serif;
+  --paper: #ffffff; --ink: #3a3a3a; --wall: #f5f5f5; --stone: #777777; --line: #e3e3e3; --moon: #12365a;
+  /* 跟 The Newt 一套：标题 Caslon（中文配宋体），正文 Nunito Sans（中文配苹方），列表首字母用花体 */
+  --f-title: "WM Caslon", "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", serif; --w-title: 400;
+  --f-num: "WM Caslon", "Songti SC", "Noto Serif SC", serif; --w-num: 400; --en-style: normal; --en-case: uppercase;
+  --f-quote: "WM Caslon", "Songti SC", "STSong", "Noto Serif SC", serif;
+  --f-body: "WM Nunito", -apple-system, "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+  --f-script: "WM Script", "Snell Roundhand", cursive;
   background: var(--paper); color: var(--ink); font-size: 28rpx; line-height: 1.75; letter-spacing: .4rpx;
   font-family: var(--f-body); -webkit-font-smoothing: antialiased;
 }
-.wrap { padding: 16rpx 48rpx 120rpx; }
+.wrap { padding: 16rpx 48rpx 220rpx; }
 
 /* 字 */
-.en, .stat-n, .date-d, .slot-t, .code, .num { font-family: var(--f-num); }
-.en { text-transform: var(--en-case, lowercase); font-style: var(--en-style, normal); letter-spacing: .14em; }
-.ce-d, .when-d, .tk-d, .stat-n, .mc-v, .date-d { letter-spacing: 0 !important; }
+.en { font-family: var(--f-body); font-weight: 600; text-transform: var(--en-case, uppercase); font-style: normal; letter-spacing: .22em; }
+/* 数字一律用 Caslon，不加字距 */
+.stat-n, .date-d, .slot-t, .code, .num, .when-d, .when-t, .unl-n, .split-n, .c-no, .ce-d, .rank, .ev-date, .ev-t, .tk-d, .stop-n, .step-n, .m-n, .c-n, .en.big, .en.n, .en.no {
+  font-family: var(--f-num) !important; font-weight: 400 !important; letter-spacing: 0 !important; text-transform: none !important;
+}
+/* 系统底栏藏起来，用页面里的悬浮胶囊底栏 */
+/* #ifdef H5 */
+uni-tabbar, .uni-tabbar-bottom { display: none !important; }
+/* #endif */
+/* 花体首字母（The Newt 列表左边那个大写字母） */
+.ini { font-family: var(--f-script); font-size: 76rpx; line-height: 1; color: var(--ink); width: 100rpx; flex-shrink: 0; text-align: left; font-weight: 400; letter-spacing: 0; }
+/* 大写小字：店名、项目名下面那行英文 */
+.caps { font-family: var(--f-title); text-transform: uppercase; letter-spacing: .24em; font-size: 22rpx; color: var(--ink); }
 .en .zh, .zh-mix { font-style: normal; font-family: var(--f-body); }
 .stat-n, .date-d, .num { font-weight: var(--w-num) !important; }
 .serif { font-family: var(--f-quote); }
@@ -37,7 +50,7 @@ page {
 .muted { color: var(--stone); font-size: 24rpx; }
 .body { line-height: 1.95; color: var(--ink); white-space: pre-wrap; }
 .label { font-size: 22rpx; color: var(--stone); margin: 20rpx 0 4rpx; letter-spacing: 2rpx; }
-.link { color: var(--ink); font-size: 24rpx; border-bottom: 1px solid var(--ink); line-height: 1.4; padding-bottom: 2rpx; }
+.link { color: var(--moon); font-size: 22rpx; letter-spacing: 4rpx; font-weight: 600; border-bottom: 2rpx solid var(--moon); line-height: 1.4; padding-bottom: 2rpx; }
 .arr { color: var(--stone); font-size: 28rpx; font-family: var(--f-num); }
 
 /* 版式 */
@@ -57,7 +70,7 @@ page {
 .tag.ok::before, .tag.warn::before, .tag.moon::before { content: ''; display: inline-block; width: 10rpx; height: 10rpx; border-radius: 50%; background: currentColor; margin-right: 10rpx; vertical-align: middle; }
 
 /* 按钮 */
-.btn { background: var(--ink); color: var(--paper); border-radius: 0; font-size: 26rpx; padding: 0; line-height: 96rpx; text-align: center; letter-spacing: 4rpx; border: 1px solid var(--ink); font-weight: 400; }
+.btn { background: var(--moon); color: var(--paper); border-radius: 0; font-size: 24rpx; padding: 0; line-height: 92rpx; text-align: center; letter-spacing: 10rpx; border: 1px solid var(--moon); font-weight: 600; font-family: var(--f-body); }
 .btn::after { border: none; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn.small { display: inline-block; margin: 0; flex-shrink: 0; line-height: 60rpx; padding: 0 32rpx; font-size: 24rpx; letter-spacing: 2rpx; }
@@ -77,15 +90,15 @@ page {
 .seg-i.on { color: var(--ink); border-bottom-color: var(--ink); }
 
 .avatar { width: 68rpx; height: 68rpx; border-radius: 50%; background: transparent; border: 1px solid var(--line); color: var(--ink); font-family: var(--f-title); display: flex; align-items: center; justify-content: center; margin-right: 24rpx; flex-shrink: 0; font-size: 26rpx; }
-.fab { position: fixed; right: 48rpx; bottom: calc(48rpx + var(--window-bottom, 0px)); width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--ink); color: var(--paper); font-size: 44rpx; font-weight: 200; display: flex; align-items: center; justify-content: center; z-index: 10; }
+.fab { position: fixed; right: 48rpx; bottom: calc(190rpx + env(safe-area-inset-bottom)); width: 96rpx; height: 96rpx; border-radius: 50%; background: var(--moon); color: var(--paper); font-size: 44rpx; font-weight: 200; display: flex; align-items: center; justify-content: center; z-index: 10; }
 .stat { flex: 1; text-align: left; }
 .stat-n { font-size: 72rpx; line-height: 1; letter-spacing: -1rpx; }
 
 /* 日期与时段：发丝线格子 */
 .dates .date { background: transparent !important; border: 1px solid var(--line); border-radius: 0 !important; color: var(--ink); }
-.dates .date.on { background: var(--ink) !important; border-color: var(--ink); color: var(--paper) !important; }
+.dates .date.on { background: var(--moon) !important; border-color: var(--moon); color: var(--paper) !important; }
 .slot { background: transparent !important; border: 1px solid var(--line); border-radius: 0 !important; }
-.slot.on { background: var(--ink) !important; border-color: var(--ink); color: var(--paper); }
+.slot.on { background: var(--moon) !important; border-color: var(--moon); color: var(--paper); }
 
 /* 原来的深色色块，统一收成「一根墨线 + 留白」的强调段落 */
 .walk, .ice, .mine-box, .invite-box, .host-cta, .propose, .done, .next, .weekly {
@@ -102,10 +115,5 @@ page {
 .propose .btn * { color: inherit !important; }
 .stop-n { border-color: var(--moon) !important; }
 
-/* #ifdef H5 */
-html[data-font="warm"] body, html[data-font="warm"] uni-page-body {
-  --f-title: "Noto Serif SC", "Songti SC", "STSong", serif; --w-title: 500; --f-num: "Jost", "Helvetica Neue", sans-serif; --w-num: 300; --en-case: uppercase; --en-style: normal;
-  font-family: "Jost", -apple-system, "PingFang SC", sans-serif;
-}
-/* #endif */
+
 </style>

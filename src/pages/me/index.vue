@@ -1,131 +1,160 @@
 <template>
-  <view class="wrap">
-    <MemberCard v-if="me" :name="me.name" :no="memberNo" :since="me.joinedAt.slice(0, 7).replace('-', '.')" :pieces="dexLit" :code="me.id" />
+  <view class="wrap mepage">
+    <TopMark />
+    <view class="me-head">
+      <view class="en me-k">{{ isOwner ? 'host' : me ? 'member · since ' + since : 'guest' }}</view>
+      <view class="me-name">{{ headName }}</view>
+      <view class="muted">{{ headSub }}<text v-if="state.role === 'guest'" class="link" style="margin-left:20rpx" @click="go('/pages/invite/join?inv=ch_store')">加入社群</text></view>
+    </view>
+
     <block v-if="tickets.length">
-      <view class="sec" style="margin-top:0"><text class="sec-t">我的票</text></view>
-      <view v-for="t in tickets" :key="t.id" class="card between" @click="go('/pages/ticket/index?id=' + t.id)">
-        <view><view class="h2" style="margin:0">{{ t.title }}</view><view class="muted">{{ t.date.slice(5).replace('-', '.') }} {{ t.time }} · {{ t.placeName }}</view></view><text class="arr">→</text>
+      <view class="en me-sec">tickets · 我的票</view>
+      <view v-for="t in tickets" :key="t.id" class="mrow" @click="go('/pages/ticket/index?id=' + t.id)">
+        <view class="tk-date"><text class="num tk-dd">{{ t.date.slice(8) }}</text><text class="muted">{{ t.date.slice(5, 7) }} 月</text></view>
+        <view class="mrow-body"><view class="mrow-t">{{ t.title }}</view><view class="mrow-s">{{ t.time }} · {{ t.placeName }}</view></view>
+        <text class="mrow-go">看票</text>
       </view>
     </block>
-    <view class="card">
-      <view class="h2">演示：切换视角</view>
-      <view class="muted" style="margin-bottom:16rpx">同一个空间，主理人、社群成员、访客看到的内容不一样。</view>
-      <view class="seg" style="margin:0">
-        <view v-for="r in roles" :key="r.k" :class="['seg-i', state.role === r.k && 'on']" @click="setRole(r.k)">{{ r.t }}</view>
-      </view>
-      <view v-if="state.role === 'member'" class="muted" style="margin-top:14rpx">当前以「{{ me?.name }}」的身份浏览</view>
-    </view>
 
     <block v-if="isOwner">
-      <view class="sec" style="margin-top:32rpx"><text class="sec-t">主理人工具</text></view>
-      <view v-for="t in tools" :key="t.url" class="card between" @click="go(t.url)">
-        <view><view class="h2" style="margin:0">{{ t.t }}</view><view class="muted">{{ t.d }}</view></view><text class="arr">→</text>
+      <view class="en me-sec">tools · 主理人工具</view>
+      <view v-for="t in tools" :key="t.url" class="mrow" @click="go(t.url)">
+        <text class="ini">{{ t.i }}</text>
+        <view class="mrow-body"><view class="mrow-t">{{ t.t }}</view><view class="mrow-s">{{ t.d }}</view></view>
+        <text class="caps mrow-en">{{ t.en }}</text>
+      </view>
+      <view class="mrow" @click="open.space = !open.space">
+        <text class="ini">S</text>
+        <view class="mrow-body"><view class="mrow-t">空间资料</view><view class="mrow-s">名称、地址、营业时间、封面照片</view></view>
+        <text class="caps mrow-en">Space {{ open.space ? '–' : '+' }}</text>
+      </view>
+      <view v-if="open.space" class="fold">
+        <view class="label">空间名称</view><input class="input" v-model="state.space.name" />
+        <view class="label">城市</view><input class="input" v-model="state.space.city" />
+        <view class="label">区域 / 地址</view><input class="input" v-model="state.space.district" />
+        <view class="label">营业时间</view><input class="input" v-model="state.space.hours" />
+        <view class="label">介绍</view><textarea class="textarea" v-model="state.space.intro" />
+        <view class="label">封面照片（空间主页上的大图）</view>
+        <image v-if="state.space.cover" class="cover-prev" :src="state.space.cover" mode="aspectFill" />
+        <view class="row" style="gap:36rpx;margin:12rpx 0 8rpx"><text class="link" @click="pickSpaceCover">{{ state.space.cover ? '换一张' : '选一张照片' }}</text><text v-if="state.space.cover" class="link" @click="state.space.cover = ''">去掉</text></view>
       </view>
     </block>
 
-    <view v-if="!isOwner" class="card between" style="margin-top:24rpx" @click="go('/pages/box/index')">
-      <view><view class="h2" style="margin:0">我的盲盒</view><view class="muted">{{ boxSealed ? boxSealed + ' 个没拆' : '都拆完了' }} · 拆开 {{ boxOpened }} 个</view></view><text class="arr">→</text>
-    </view>
-    <view v-if="!isOwner" class="card between" @click="go('/pages/dex/index')">
-      <view><view class="h2" style="margin:0">我的拼图</view><view class="muted">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view><text class="arr">→</text>
-    </view>
-    <block v-if="me">
-      <view class="card between" @click="go('/pages/me/trail')">
-        <view><view class="h2" style="margin:0">我的足迹</view><view class="muted">拼上了 {{ unlockN }} 块 · 认识 {{ friendN }} 人</view></view><text class="arr">→</text>
+    <block v-else>
+      <view class="en me-sec">yours · 我的</view>
+      <view class="mrow" @click="go('/pages/dex/index')">
+        <text class="ini">P</text>
+        <view class="mrow-body"><view class="mrow-t">我的拼图</view><view class="mrow-s">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view>
+        <text class="caps mrow-en">Puzzle</text>
       </view>
-      <view class="card host-cta" @click="go('/pages/host/index')">
-        <view class="en" style="font-size:22rpx;color:#e9c98e">host your own</view>
-        <view class="disp" style="font-size:36rpx;margin:6rpx 0">借空间，办你自己的活动</view>
-        <view style="font-size:24rpx;color:#e6e7ea">会针织、手工、烘焙？借一个喜欢的空间，报名费分成，默认一半一半。<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view>
+      <view class="mrow" @click="go('/pages/box/index')">
+        <text class="ini">B</text>
+        <view class="mrow-body"><view class="mrow-t">我的盲盒</view><view class="mrow-s">{{ boxSealed ? boxSealed + ' 个没拆' : '都拆完了' }}<text v-if="boxOpened"> · 拆开 {{ boxOpened }} 个</text></view></view>
+        <text class="caps mrow-en">Blind Box</text>
       </view>
-      <view class="sec" style="margin-top:32rpx"><text class="sec-t">我可以分享</text></view>
-      <view class="card">
-        <view class="muted" style="margin-bottom:12rpx">选几样你愿意分享的。主理人办活动时，可能会请你帮忙。</view>
-        <text v-for="t in OFFERS" :key="t" :class="['tag', (me.offers || []).includes(t) && 'on']" @click="toggleOffer(t)">{{ t }}</text>
-      </view>
-      <view v-if="myIntros.length" class="sec" style="margin-top:32rpx"><text class="sec-t">主理人介绍你认识</text></view>
-      <view v-for="i in myIntros" :key="i.id" class="card">
-        <view class="row"><view class="avatar">{{ introOther(i, me.id)?.name.slice(0, 1) }}</view><view style="flex:1"><view style="font-weight:600">{{ introOther(i, me.id)?.name }}</view><view class="muted">{{ i.why || '主理人觉得你们会聊得来' }}</view></view></view>
-        <view class="between" style="margin-top:12rpx"><text class="muted">{{ i.at }}</text><text :class="['tag', i.met && 'on']" @click="i.met = !i.met">{{ i.met ? '已经见过了' : '见过了？点一下' }}</text></view>
-      </view>
+      <block v-if="me">
+        <view class="mrow" @click="go('/pages/me/trail')">
+          <text class="ini">F</text>
+          <view class="mrow-body"><view class="mrow-t">我的足迹</view><view class="mrow-s">认识 {{ friendN }} 人</view></view>
+          <text class="caps mrow-en">Footprints</text>
+        </view>
+        <view v-if="myIntros.length" class="mrow" @click="open.intro = !open.intro">
+          <text class="ini">I</text>
+          <view class="mrow-body"><view class="mrow-t">主理人介绍你认识</view><view class="mrow-s">{{ myIntros.length }} 位<text v-if="unmet"> · {{ unmet }} 位还没见过</text></view></view>
+          <text class="caps mrow-en">Introduced {{ open.intro ? '–' : '+' }}</text>
+        </view>
+        <view v-if="open.intro" class="fold">
+          <view v-for="i in myIntros" :key="i.id" class="intro-i">
+            <view class="row"><view class="avatar">{{ introOther(i, me.id)?.name.slice(0, 1) }}</view><view style="flex:1;min-width:0"><view>{{ introOther(i, me.id)?.name }}</view><view class="muted">{{ i.why || '主理人觉得你们会聊得来' }}</view></view>
+              <text :class="['tag', i.met && 'on']" style="margin:0" @click="i.met = !i.met">{{ i.met ? '见过了' : '见过了？' }}</text></view>
+          </view>
+        </view>
+        <view class="mrow" @click="open.offer = !open.offer">
+          <text class="ini">S</text>
+          <view class="mrow-body"><view class="mrow-t">我可以分享</view><view class="mrow-s">{{ (me.offers || []).length ? (me.offers || []).join('、') : '主理人办活动时，可能会请你帮忙' }}</view></view>
+          <text class="caps mrow-en">Share {{ open.offer ? '–' : '+' }}</text>
+        </view>
+        <view v-if="open.offer" class="fold">
+          <text v-for="t in OFFERS" :key="t" :class="['tag', (me.offers || []).includes(t) && 'on']" @click="toggleOffer(t)">{{ t }}</text>
+        </view>
+        <view class="mrow" @click="go('/pages/host/index')">
+          <text class="ini">H</text>
+          <view class="mrow-body"><view class="mrow-t">借空间，办你自己的活动</view><view class="mrow-s">报名费分成，默认一半一半<text v-if="myApps.length"> · 你有 {{ myApps.length }} 个申请</text></view></view>
+          <text class="caps mrow-en">Host</text>
+        </view>
+      </block>
     </block>
 
-    <view class="card">
-      <view class="h2">演示：字体风格</view>
-      <view class="seg" style="margin:0">
-        <view :class="['seg-i', state.font === 'cute' && 'on']" @click="state.font = 'cute'">高级</view>
-        <view :class="['seg-i', state.font === 'warm' && 'on']" @click="state.font = 'warm'">温润</view>
+    <view class="demo">
+      <view class="en me-sec" style="margin-top:0">demo · 演示</view>
+      <view class="seg" style="margin:0 0 16rpx">
+        <view v-for="r in roles" :key="r.k" :class="['seg-i', state.role === r.k && 'on']" @click="setRole(r.k)">{{ r.t }}</view>
       </view>
+      <view class="between"><text class="muted">同一个空间，三种身份看到的不一样</text><text class="link" @click="go('/pages/me/demo')">更多演示设置</text></view>
     </view>
-
-    <view class="card">
-      <view class="h2">演示：空间类型</view>
-      <view class="muted" style="margin-bottom:16rpx">切换后会换成对应的示例数据（会清掉当前演示数据）。</view>
-      <view><text v-for="k in TYPE_KEYS" :key="k" :class="['tag', state.type === k && 'on']" @click="switchType(k)">{{ TEMPLATES[k].label }}</text></view>
-    </view>
-
-    <view v-if="isOwner" class="card">
-      <view class="h2">空间资料</view>
-      <view class="label">空间名称</view>
-      <input class="input" v-model="state.space.name" />
-      <view class="label">城市</view>
-      <input class="input" v-model="state.space.city" />
-      <view class="label">区域 / 地址</view>
-      <input class="input" v-model="state.space.district" />
-      <view class="label">营业时间</view>
-      <input class="input" v-model="state.space.hours" />
-      <view class="label">介绍</view>
-      <textarea class="textarea" v-model="state.space.intro" />
-    </view>
-
-    <button class="btn ghost" @click="reset">恢复演示数据</button>
-    <view class="regate" @click="regate">演示：从店里扫码重新进入</view>
-    <view class="muted" style="text-align:center;margin-top:20rpx">得月 WITH MOON · 原型 v0.13 · 数据只保存在本机</view>
+    <view class="muted foot">得月 WITH MOON · 原型 v0.16 · 数据只保存在本机</view>
+    <PillBar current="me" />
   </view>
 </template>
 
 <script setup>
-import { computed } from 'vue'
-import MemberCard from '../../components/MemberCard.vue'
-import { cityEvents, isJoined } from '../../store'
-import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends, dex, badges, resetGate, sealedBoxes, openedBoxes } from '../../store'
-const myApps = computed(() => myHostApps())
-const unlockN = computed(() => myUnlocks().length)
-const friendN = computed(() => friends().length)
+import TopMark from '../../components/TopMark.vue'
+import { computed, reactive } from 'vue'
+import PillBar from '../../components/PillBar.vue'
+import { state, isOwner, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined } from '../../store'
 import { OFFERS } from '../../store/extras'
+import { pickCover } from '../../store/img'
+const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
+const open = reactive({ space: false, intro: false, offer: false })
+const myApps = computed(() => myHostApps())
+const friendN = computed(() => friends().length)
 const tools = [
-  { t: '活动配方', d: '一个人也办得起来的有趣活动', url: '/pages/recipes/index' },
-  { t: '我们的附近', d: '店周围的人、店和散步路线', url: '/pages/nearby/index' },
-  { t: '借场地给手作人', d: '空着的时间借出去，收入分成', url: '/pages/host/index' },
-  { t: '跨界联动', d: '和别的空间互相介绍社群、合办活动', url: '/pages/explore/collab' },
-  { t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
-  { t: '社群成员', d: '名单、标签、谁带来了谁', url: '/pages/members/index' },
-  { t: '盲盒奖池', d: '社群成员到访时随机抽到的小礼物', url: '/pages/box/index' },
+  { i: 'R', en: 'Recipes', t: '活动配方', d: '一个人也办得起来的有趣活动', url: '/pages/recipes/index' },
+  { i: 'N', en: 'Nearby', t: '我们的附近', d: '店周围的人、店和散步路线', url: '/pages/nearby/index' },
+  { i: 'H', en: 'Hosting', t: '借场地给手作人', d: '空着的时间借出去，收入分成', url: '/pages/host/index' },
+  { i: 'C', en: 'Collab', t: '跨界联动', d: '和别的空间互相介绍社群、合办活动', url: '/pages/explore/collab' },
+  { i: 'O', en: 'Owners', t: '主理人之间', d: '同城主理人互借场地、互相帮忙', url: '/pages/map/mutual' },
+  { i: 'M', en: 'Members', t: '社群成员', d: '名单、标签、谁带来了谁', url: '/pages/members/index' },
+  { i: 'G', en: 'Gifts', t: '盲盒奖池', d: '社群成员到访时随机抽到的小礼物', url: '/pages/box/index' },
 ]
 const go = (url) => uni.navigateTo({ url })
 const myIntros = computed(() => (me.value ? introsOf(me.value.id) : []))
+const unmet = computed(() => myIntros.value.filter((i) => !i.met).length)
 const toggleOffer = (t) => { const m = me.value; if (!m.offers) m.offers = []; const i = m.offers.indexOf(t); i < 0 ? m.offers.push(t) : m.offers.splice(i, 1) }
-import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 const roles = [{ k: 'owner', t: '主理人' }, { k: 'member', t: '社群成员' }, { k: 'guest', t: '访客' }]
 function setRole(k) {
   state.role = k
   if (k === 'member' && !state.members.find((m) => m.id === state.meId)) state.meId = state.members[0].id
 }
-function switchType(k) {
-  if (k === state.type) return
-  uni.showModal({ title: `切换为${TEMPLATES[k].label}？`, content: '会换成该类型的示例数据', success: (r) => r.confirm && resetDemo(k) })
-}
+const shortName = computed(() => state.space.name.replace(/（.*）/, ''))
+const since = computed(() => (me.value ? me.value.joinedAt.slice(0, 7).replace('-', '.') : ''))
+const headName = computed(() => (isOwner.value ? shortName.value : me.value ? me.value.name : '你好'))
+const headSub = computed(() => (isOwner.value ? '你是这里的主理人' : me.value ? `${shortName.value}的社群成员` : '你还不是社群成员'))
 const boxSealed = computed(() => sealedBoxes().length)
 const boxOpened = computed(() => openedBoxes().length)
-const dexList = computed(() => dex())
-const dexLit = computed(() => dexList.value.filter((d) => d.status === 'lit').length)
+const dexLit = computed(() => dex().filter((d) => d.status === 'lit').length)
 const badgeN = computed(() => badges().filter((b) => b.on).length)
-const memberNo = computed(() => String(state.members.findIndex((m) => m.id === state.meId) + 1).padStart(3, '0'))
 const tickets = computed(() => (me.value ? cityEvents().filter((x) => isJoined(x)) : []))
-const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
-const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>
+
 <style>
-.host-cta { background: #22252b; color: #ffffff; margin: 24rpx -40rpx 0; padding: 36rpx 40rpx; border: 0; }
-.regate { text-align: center; font-size: 24rpx; color: #8a8d94; text-decoration: underline; margin: 28rpx 0 8rpx; }
+.mepage { padding-bottom: 220rpx; }
+.me-head { padding: 32rpx 0 36rpx; border-bottom: 1px solid var(--ink); }
+.me-k { font-size: 20rpx; color: var(--stone); }
+.me-name { font-family: var(--f-title); font-size: 60rpx; line-height: 1.25; margin: 28rpx 0 8rpx; }
+.me-sec { font-size: 20rpx; color: var(--stone); margin: 48rpx 0 4rpx; }
+.mrow { display: flex; align-items: center; gap: 20rpx; padding: 22rpx 0; border-bottom: 1px solid var(--line); }
+.mrow-body { flex: 1; min-width: 0; }
+.mrow-t { font-family: var(--f-title); font-size: 30rpx; line-height: 1.4; }
+.mrow-s { font-size: 22rpx; color: var(--stone); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mrow .ini { font-size: 64rpx; width: 84rpx; }
+.mrow-en { font-size: 18rpx; color: var(--stone); flex-shrink: 0; white-space: nowrap; }
+.mrow-go { font-size: 22rpx; letter-spacing: 4rpx; color: var(--moon); border-bottom: 2rpx solid var(--moon); font-weight: 600; flex-shrink: 0; }
+.cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
+.tk-date { width: 84rpx; display: flex; flex-direction: column; align-items: flex-start; flex-shrink: 0; }
+.tk-dd { font-size: 44rpx; line-height: 1.1; }
+.fold { padding: 20rpx 0 8rpx 104rpx; border-bottom: 1px solid var(--line); }
+.intro-i { padding: 14rpx 0; }
+.demo { margin-top: 64rpx; padding-top: 28rpx; border-top: 1px solid var(--line); }
+.foot { text-align: center; margin-top: 40rpx; font-size: 20rpx; }
 </style>

@@ -86,25 +86,25 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 </script>
 
 <style>
-.lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #e6e7ea; font-size: 24rpx; color: #5a5e66; }
-.via-line { font-size: 22rpx; color: #24386b; margin-top: 4rpx; }
-.host-line { text-align: center; font-size: 24rpx; color: #24386b; margin: 40rpx 0 20rpx; }
+.lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #e3e3e3; font-size: 24rpx; color: #555555; }
+.via-line { font-size: 22rpx; color: #12365a; margin-top: 4rpx; }
+.host-line { text-align: center; font-size: 24rpx; color: #12365a; margin: 40rpx 0 20rpx; }
 .ce-head { margin: 8rpx 0 24rpx; }
-.ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #24386b; }
-.mine-box { background: #22252b; color: #ffffff; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
+.ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; }
+.mine-box { background: #3a3a3a; color: #ffffff; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
 .mine-k { font-size: 22rpx; color: #e9c98e; letter-spacing: 2rpx; }
 .mine-t { font-size: 44rpx; margin: 10rpx 0 6rpx; }
-.mine-s { font-size: 26rpx; color: #e6e7ea; }
+.mine-s { font-size: 26rpx; color: #e3e3e3; }
 .mine-more { font-size: 22rpx; color: #e9c98e; margin-top: 10rpx; }
 .chips-x { white-space: nowrap; margin-bottom: 8rpx; }
 .ce { display: flex; gap: 28rpx; align-items: flex-start; }
 .ce.far { opacity: .5; }
 .ce-date { width: 80rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .ce-d { font-size: 52rpx; font-weight: 300; line-height: 1.1; }
-.x-k { font-size: 22rpx; color: #24386b; }
-.sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #8a8d94; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #e6e7ea; }
-.ce.sealed .h2 { color: #5a5e66; }
-.ce.sealed .ce-d { color: #c5c8ce; }
+.x-k { font-size: 22rpx; color: #12365a; }
+.sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #777777; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #e3e3e3; }
+.ce.sealed .h2 { color: #555555; }
+.ce.sealed .ce-d { color: #c8c8c8; }
 .seal-line { display: flex; align-items: center; gap: 14rpx; }
-.seal-bar { display: inline-block; width: 64rpx; height: 14rpx; background: repeating-linear-gradient(90deg, #e6e7ea 0 6rpx, transparent 6rpx 10rpx); }
+.seal-bar { display: inline-block; width: 64rpx; height: 14rpx; background: repeating-linear-gradient(90deg, #e3e3e3 0 6rpx, transparent 6rpx 10rpx); }
 </style>

@@ -1,5 +1,6 @@
 <template>
   <view class="wrap g">
+    <TopMark />
     <view v-if="state.role === 'guest'" class="card" style="border-top:0">
       <view class="h2">{{ state.space.name }}的小组</view>
       <view class="muted">小组只对社群成员开放。加入后可以发图、评论，认识同样喜欢这里的人。</view>
@@ -48,10 +49,13 @@
       <view v-if="!shown.length" class="muted" style="text-align:center;margin-top:60rpx">这里还没有帖子，来发第一篇吧</view>
       <view class="fab" @click="go('/pages/group/new' + (curTopic ? '?topic=' + curTopic.id : ''))">+</view>
     </block>
+    <PillBar current="group" />
   </view>
 </template>
 
 <script setup>
+import TopMark from '../../components/TopMark.vue'
+import PillBar from '../../components/PillBar.vue'
 import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, authorName, toggleLike, myId, ensureEventWalls, visiblePosts, topicById } from '../../store'
@@ -85,20 +89,20 @@ const go = (url) => uni.navigateTo({ url })
 .w-q { font-size: 36rpx; margin: 12rpx 0 16rpx; }
 .weekly .link { color: #e9c98e; border-color: #e9c98e; }
 .topics { white-space: nowrap; margin-bottom: 20rpx; }
-.chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #8a8d94; border-bottom: 1px solid transparent; }
-.chip.on { color: #22252b; border-bottom-color: #22252b; }
+.chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #777777; border-bottom: 1px solid transparent; }
+.chip.on { color: #3a3a3a; border-bottom-color: #3a3a3a; }
 .owner-tools { margin-bottom: 20rpx; }
 .fall { display: flex; gap: 20rpx; align-items: flex-start; }
 .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20rpx; }
-.pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e6e7ea; }
+.pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e3e3e3; }
 .pc.hid { opacity: .4; }
-.pc-img { width: 100%; display: block; background: #f4f5f7; }
+.pc-img { width: 100%; display: block; background: #f5f5f5; }
 .pc-body { padding: 16rpx 18rpx 18rpx; }
 .pc-t { font-size: 26rpx; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12rpx; }
-.pc-a { font-size: 22rpx; color: #8a8d94; min-width: 0; }
-.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f4f5f7; color: #24386b; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
-.like { font-size: 22rpx; color: #8a8d94; padding: 4rpx 0 4rpx 12rpx; }
+.pc-a { font-size: 22rpx; color: #777777; min-width: 0; }
+.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f5f5f5; color: #12365a; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
+.like { font-size: 22rpx; color: #777777; padding: 4rpx 0 4rpx 12rpx; }
 .like.on { color: #9b4a2f; }
-.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #ffffff; color: #22252b; }
+.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #ffffff; color: #3a3a3a; }
 .badge.hb { left: auto; right: 14rpx; }
 </style>
