@@ -282,6 +282,11 @@
     "navigationBarTextStyle": "black",
     "navigationBarTitleText": "得月 WITH MOON",
     "navigationBarBackgroundColor": "#ffffff",
-    "backgroundColor": "#ffffff"
+    "backgroundColor": "#ffffff",
+    "h5": {
+      "rpxCalcMaxDeviceWidth": 430,
+      "rpxCalcBaseDeviceWidth": 430,
+      "rpxCalcIncludeWidth": 750
+    }
   }
 }

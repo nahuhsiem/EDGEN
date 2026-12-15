@@ -45,7 +45,7 @@ const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
 </script>
 
 <style>
-.lit { min-height: 100vh; background: #1c1b19; color: #f5f5f5; padding: 140rpx 64rpx 80rpx; box-sizing: border-box; text-align: center; }
+.lit { min-height: 100vh; background: #1c1b19; color: #f5f5f5; padding: calc(140rpx + env(safe-area-inset-top)) 64rpx 80rpx; box-sizing: border-box; text-align: center; }
 .no { font-size: 26rpx; letter-spacing: 6rpx; color: #8a7f73; }
 .orb-wrap { position: relative; width: 240rpx; height: 240rpx; margin: 80rpx auto 72rpx; }
 .pslot, .piece { position: absolute; left: 0; top: 0; width: 240rpx; height: 240rpx; }

@@ -22,7 +22,9 @@ uni-app（Vue 3 + Vite），一套代码编译为微信小程序和 H5 网页。
 npm install
 npm run dev:h5          # 浏览器预览
 npm run build:mp-weixin # 产物在 dist/build/mp-weixin，用微信开发者工具导入
+npm run build:h5        # 网页演示，产物在 dist/build/h5
 ```
+网页演示按手机屏幕设计。`build:h5` 最后一步（`scripts/frame-h5.cjs`）会把应用另存为 `app.html`，`index.html` 在手机上直接运行应用，在电脑或平板的宽窗口里把它放进一台画出来的手机（带状态栏和微信右上角的胶囊按钮）。发布网页演示时 `index.html`、`app.html` 和 `assets/` 都要带上。
 在「我的」页可以切换 主理人 / 社群成员 / 访客 视角和空间类型。
 
 ## 下一步

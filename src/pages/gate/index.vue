@@ -30,7 +30,7 @@ function asOwner() { state.entered = true; state.role = 'owner'; uni.switchTab({
 </script>
 
 <style>
-.gate { min-height: 100vh; padding: 120rpx 64rpx 80rpx; background: #ffffff; box-sizing: border-box; }
+.gate { min-height: 100vh; padding: calc(120rpx + env(safe-area-inset-top)) 64rpx 80rpx; background: #ffffff; box-sizing: border-box; }
 .top { font-size: 24rpx; letter-spacing: 4rpx; color: #777777; }
 .moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin: 120rpx 0 64rpx; }
 .t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #3a3a3a; margin-bottom: 40rpx; }

@@ -34,6 +34,11 @@ page {
 /* 系统底栏藏起来，用页面里的悬浮胶囊底栏 */
 /* #ifdef H5 */
 uni-tabbar, .uni-tabbar-bottom { display: none !important; }
+/* 手机上滚动条本来就不占位；电脑上看演示时也不要露出灰色滚动条 */
+::-webkit-scrollbar { display: none; width: 0; height: 0; }
+* { scrollbar-width: none; }
+/* 框架会在 3 秒后去它自己的 CDN 预载一张标题栏阴影图；这里没用到阴影，也不该向外发请求 */
+body::after { animation: none !important; }
 /* #endif */
 /* 花体首字母（The Newt 列表左边那个大写字母） */
 .ini { font-family: var(--f-script); font-size: 76rpx; line-height: 1; color: var(--ink); width: 100rpx; flex-shrink: 0; text-align: left; font-weight: 400; letter-spacing: 0; }

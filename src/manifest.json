@@ -11,7 +11,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "得月 WITH MOON · 宁波",
+    "title": "得月 WITH MOON · 宁波原型",
     "router": { "mode": "hash", "base": "./" },
     "publicPath": "./"
   },
