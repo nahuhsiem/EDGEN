@@ -220,6 +220,10 @@
       }
     },
     {
+      "path": "pages/ticket/index",
+      "style": { "navigationBarTitleText": "我的票" }
+    },
+    {
       "path": "pages/lit/index",
       "style": {
         "navigationStyle": "custom"

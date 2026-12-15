@@ -48,7 +48,7 @@
 
     <view class="row" style="gap:20rpx;margin-top:24rpx">
       <button v-if="!joined && state.role === 'member'" class="btn" style="flex:1" @click="join">我要去 · {{ x.price ? '¥' + x.price : '免费' }}</button>
-      <button v-else-if="joined" class="btn ghost" style="flex:1" disabled>已报名，到时见</button>
+      <button v-else-if="joined" class="btn" style="flex:1" @click="go('/pages/ticket/index?id=' + id)">已报名 · 看我的票</button>
       <button v-else-if="state.role === 'guest'" class="btn" style="flex:1" @click="go('/pages/invite/join?inv=ch_store')">加入社群后报名</button>
       <button v-if="x.kind !== 'blind' || x.revealed" class="btn ghost" style="flex:1" @click="toMap">在地图上看</button>
     </view>

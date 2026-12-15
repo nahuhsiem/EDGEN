@@ -1,5 +1,12 @@
 <template>
   <view class="wrap">
+    <MemberCard v-if="me" :name="me.name" :no="memberNo" :since="me.joinedAt.slice(0, 7).replace('-', '.')" :pieces="dexLit" :code="me.id" />
+    <block v-if="tickets.length">
+      <view class="sec" style="margin-top:0"><text class="sec-t">我的票</text></view>
+      <view v-for="t in tickets" :key="t.id" class="card between" @click="go('/pages/ticket/index?id=' + t.id)">
+        <view><view class="h2" style="margin:0">{{ t.title }}</view><view class="muted">{{ t.date.slice(5).replace('-', '.') }} {{ t.time }} · {{ t.placeName }}</view></view><text class="arr">→</text>
+      </view>
+    </block>
     <view class="card">
       <view class="h2">演示：切换视角</view>
       <view class="muted" style="margin-bottom:16rpx">同一个空间，主理人、社群成员、访客看到的内容不一样。</view>
@@ -79,6 +86,8 @@
 
 <script setup>
 import { computed } from 'vue'
+import MemberCard from '../../components/MemberCard.vue'
+import { cityEvents, isJoined } from '../../store'
 import { state, isOwner, me, resetDemo, introsOf, introOther, myHostApps, myUnlocks, friends, dex, badges, resetGate, sealedBoxes, openedBoxes } from '../../store'
 const myApps = computed(() => myHostApps())
 const unlockN = computed(() => myUnlocks().length)
@@ -111,6 +120,8 @@ const boxOpened = computed(() => openedBoxes().length)
 const dexList = computed(() => dex())
 const dexLit = computed(() => dexList.value.filter((d) => d.status === 'lit').length)
 const badgeN = computed(() => badges().filter((b) => b.on).length)
+const memberNo = computed(() => String(state.members.findIndex((m) => m.id === state.meId) + 1).padStart(3, '0'))
+const tickets = computed(() => (me.value ? cityEvents().filter((x) => isJoined(x)) : []))
 const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>

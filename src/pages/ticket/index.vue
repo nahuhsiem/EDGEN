@@ -1,0 +1,40 @@
+<template>
+  <view v-if="x" class="wrap">
+    <view class="tk">
+      <view class="en tk-k">ticket<text class="zh"> · 入场票</text></view>
+      <view class="h1" style="margin-top:8rpx">{{ x.title }}</view>
+      <view class="tk-when">
+        <view class="en tk-d">{{ x.date.slice(5).replace('-', '.') }}</view>
+        <view><view class="en" style="font-size:30rpx">{{ wk(x.date) }} {{ x.time }}</view><view class="muted">{{ x.placeName }}</view></view>
+      </view>
+      <view class="tk-cut"></view>
+      <image class="tk-qr" :src="qr" mode="aspectFit" />
+      <view class="muted" style="text-align:center">{{ holder }} · 到了给主理人扫一下</view>
+    </view>
+    <view class="muted" style="text-align:center;margin-top:28rpx">票也在「我的」里，随时打开。</view>
+  </view>
+  <view v-else class="wrap"><view class="banner">找不到这张票。</view></view>
+</template>
+
+<script setup>
+import { ref, computed } from 'vue'
+import { onLoad } from '@dcloudio/uni-app'
+import { cityEventById, me } from '../../store'
+import { qrSvg } from '../../store/qr'
+const id = ref('')
+onLoad((q) => (id.value = q.id))
+const x = computed(() => cityEventById(id.value))
+const holder = computed(() => me.value?.name || '你')
+const qr = computed(() => qrSvg(`withmoon:ticket:${id.value}:${me.value?.id || 'guest'}`))
+const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
+</script>
+
+<style>
+.tk { border: 1px solid #1c1b19; padding: 40rpx; margin-top: 24rpx; }
+.tk-k { font-size: 22rpx; letter-spacing: 4rpx; color: #a8844e; }
+.tk-when { display: flex; align-items: center; gap: 28rpx; margin: 28rpx 0 8rpx; }
+.tk-d { font-size: 72rpx; font-weight: 300; line-height: 1; }
+.tk-cut { border-top: 1px dashed #c9c4bc; margin: 32rpx -40rpx; }
+.tk-qr { width: 360rpx; height: 360rpx; display: block; margin: 0 auto 16rpx; }
+</style>
