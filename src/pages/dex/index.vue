@@ -62,7 +62,7 @@ const EN = { gallery: 'gallery', cafe: 'café', restaurant: 'restaurant', bookst
 const names = Object.fromEntries(TYPE_KEYS.map((t) => [t, spaceShort(t)]))
 const pieces = computed(() => myPuzzle())
 const pz = computed(() => myPuzzleSvg(pieces.value, names, EN))
-const pc = (d) => { const p = pieces.value.find((q) => q.type === d.s.type); return p ? myPieceSvg(p.x, p.y, '#e9c98e') : pieceSvg(1, 1, '#e9c98e') }
+const pc = (d) => { const p = pieces.value.find((q) => (d.s.sid ? q.sid === d.s.sid : q.type === d.s.type)); return p ? myPieceSvg(p.x, p.y, '#e9c98e') : pieceSvg(1, 1, '#e9c98e') }
 const list = computed(() => dex())
 const bs = computed(() => badges())
 const litN = computed(() => list.value.filter((d) => d.status === 'lit').length)

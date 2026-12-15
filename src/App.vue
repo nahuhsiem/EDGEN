@@ -34,6 +34,9 @@ page {
 /* 系统底栏藏起来，用页面里的悬浮胶囊底栏 */
 /* #ifdef H5 */
 uni-tabbar, .uni-tabbar-bottom { display: none !important; }
+/* 系统底栏不显示了，框架给它留的那一条空白也不要（不然深色的地图页滚到底会露出一条白边） */
+.uni-app--showtabbar uni-page-wrapper { height: 100% !important; }
+.uni-app--showtabbar uni-page-wrapper::after { display: none !important; }
 /* 手机上滚动条本来就不占位；电脑上看演示时也不要露出灰色滚动条 */
 ::-webkit-scrollbar { display: none; width: 0; height: 0; }
 * { scrollbar-width: none; }
@@ -80,7 +83,17 @@ body::after { animation: none !important; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn.small { display: inline-block; margin: 0; flex-shrink: 0; line-height: 60rpx; padding: 0 32rpx; font-size: 24rpx; letter-spacing: 2rpx; }
 .btn.small.ghost { border-color: var(--line); }
-.btn[disabled] { opacity: .25; }
+.btn[disabled], .btn.off { opacity: .25; }
+/* 按下去的样子：微信自带的是整块变浅灰，和深色按钮不搭，换成稍微变淡 */
+.btn.button-hover { background: var(--moon); color: var(--paper); opacity: .78; }
+.btn.ghost.button-hover { background: transparent; color: var(--ink); opacity: .55; }
+.link-btn.button-hover { background: transparent; color: var(--moon); opacity: .55; }
+/* 长得像文字链接的按钮（转发要用 open-type，所以必须是 button） */
+.link-btn { background: transparent; border: 0; border-radius: 0; margin: 0; padding: 0 0 2rpx; line-height: 1.4; font-size: 22rpx; letter-spacing: 4rpx; font-weight: 600; color: var(--moon); border-bottom: 2rpx solid var(--moon); font-family: var(--f-body); overflow: visible; }
+.link-btn::after { border: none; }
+/* 主理人「用朋友的眼睛看」时，页面顶上的提示条 */
+.pv { display: flex; justify-content: space-between; align-items: center; margin: 0 -48rpx; padding: 18rpx 48rpx; background: var(--moon); color: #ffffff; font-size: 22rpx; letter-spacing: 2rpx; }
+.pv-l { border-bottom: 1px solid #ffffff; }
 
 /* 表单 */
 .input { background: transparent; border: 0; border-bottom: 1px solid var(--line); border-radius: 0; padding: 18rpx 0; margin-bottom: 16rpx; font-size: 28rpx; min-height: 44rpx; }
@@ -110,14 +123,15 @@ body::after { animation: none !important; }
   background: transparent !important; color: var(--ink) !important; border: 0 !important; border-top: 1px solid var(--ink) !important; border-bottom: 1px solid var(--line) !important;
   border-radius: 0 !important; margin: 48rpx 0 !important; padding: 40rpx 0 !important; box-shadow: none !important;
 }
-.walk *, .ice *, .mine-box *, .invite-box *, .host-cta *, .propose *, .done *, .next *, .weekly * { color: var(--stone) !important; }
+/* 微信小程序的样式不认通配选择器 *，所以写成具体的标签 */
+.walk view, .walk text, .ice view, .ice text, .mine-box view, .mine-box text, .invite-box view, .invite-box text, .host-cta view, .host-cta text, .propose view, .propose text, .done view, .done text, .next view, .next text, .weekly view, .weekly text { color: var(--stone) !important; }
 .walk .disp, .ice .disp, .mine-box .disp, .invite-box .disp, .host-cta .disp, .propose .disp, .done .disp, .next .disp, .weekly .disp,
-.walk .stop text:last-child, .mine-s, .prop-m { color: var(--ink) !important; }
+.walk .stop text:last-child, .mine-box .mine-s, .propose .prop-m { color: var(--ink) !important; }
 .walk .en, .ice .en, .mine-box .en, .invite-box .en, .host-cta .en, .propose .en, .done .en, .next .en, .weekly .w-k,
-.walk-btn, .next-go, .mine-more, .weekly .link { color: var(--moon) !important; border-color: var(--moon) !important; }
+.walk .walk-btn, .next .next-go, .mine-box .mine-more, .weekly .link { color: var(--moon) !important; border-color: var(--moon) !important; }
 .propose .btn { background: var(--ink) !important; color: var(--paper) !important; border-color: var(--ink) !important; }
 .propose .btn.ghost { background: transparent !important; color: var(--ink) !important; }
-.propose .btn * { color: inherit !important; }
+.propose .btn view, .propose .btn text { color: inherit !important; }
 .stop-n { border-color: var(--moon) !important; }
 
 

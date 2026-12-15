@@ -4,7 +4,7 @@
     <view class="me-head">
       <view class="en me-k">{{ isOwner ? 'host' : me ? 'member · since ' + since : 'guest' }}</view>
       <view class="me-name">{{ headName }}</view>
-      <view class="muted">{{ headSub }}<text v-if="state.role === 'guest'" class="link" style="margin-left:20rpx" @click="go('/pages/invite/join?inv=ch_store')">加入社群</text></view>
+      <view class="muted">{{ headSub }}<text v-if="state.role === 'guest' && !isReal" class="link" style="margin-left:20rpx" @click="go('/pages/invite/join?inv=ch_store')">加入社群</text></view>
     </view>
 
     <block v-if="tickets.length">
@@ -18,17 +18,17 @@
 
     <block v-if="isOwner">
       <view class="en me-sec">tools · 主理人工具</view>
-      <view v-for="t in tools" :key="t.url" class="mrow" @click="go(t.url)">
+      <view v-for="t in shownTools" :key="t.url" class="mrow" @click="go(t.url)">
         <text class="ini">{{ t.i }}</text>
         <view class="mrow-body"><view class="mrow-t">{{ t.t }}</view><view class="mrow-s">{{ t.d }}</view></view>
         <text class="caps mrow-en">{{ t.en }}</text>
       </view>
-      <view class="mrow" @click="open.space = !open.space">
+      <view class="mrow" @click="isReal ? go('/pages/space/edit') : (open.space = !open.space)">
         <text class="ini">S</text>
         <view class="mrow-body"><view class="mrow-t">空间资料</view><view class="mrow-s">名称、地址、营业时间、封面照片</view></view>
-        <text class="caps mrow-en">Space {{ open.space ? '–' : '+' }}</text>
+        <text class="caps mrow-en">Space<text v-if="!isReal"> {{ open.space ? '–' : '+' }}</text></text>
       </view>
-      <view v-if="open.space" class="fold">
+      <view v-if="open.space && !isReal" class="fold">
         <view class="label">空间名称</view><input class="input" v-model="state.space.name" />
         <view class="label">城市</view><input class="input" v-model="state.space.city" />
         <view class="label">区域 / 地址</view><input class="input" v-model="state.space.district" />
@@ -47,12 +47,12 @@
         <view class="mrow-body"><view class="mrow-t">我的拼图</view><view class="mrow-s">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view>
         <text class="caps mrow-en">Puzzle</text>
       </view>
-      <view class="mrow" @click="go('/pages/box/index')">
+      <view v-if="!isReal" class="mrow" @click="go('/pages/box/index')">
         <text class="ini">B</text>
         <view class="mrow-body"><view class="mrow-t">我的盲盒</view><view class="mrow-s">{{ boxSealed ? boxSealed + ' 个没拆' : '都拆完了' }}<text v-if="boxOpened"> · 拆开 {{ boxOpened }} 个</text></view></view>
         <text class="caps mrow-en">Blind Box</text>
       </view>
-      <block v-if="me">
+      <block v-if="me && !isReal">
         <view class="mrow" @click="go('/pages/me/trail')">
           <text class="ini">F</text>
           <view class="mrow-body"><view class="mrow-t">我的足迹</view><view class="mrow-s">认识 {{ friendN }} 人</view></view>
@@ -85,14 +85,33 @@
       </block>
     </block>
 
-    <view class="demo">
+    <view class="en me-sec">spaces · 空间</view>
+    <view v-for="s in spaces" :key="s.sid" class="mrow" @click="toSpace(s)">
+      <text class="ini" :style="initialOf(s.name).script ? '' : 'font-family:var(--f-title);font-size:52rpx'">{{ initialOf(s.name).ch }}</text>
+      <view class="mrow-body"><view class="mrow-t">{{ s.name }}</view><view class="mrow-s">{{ s.kind === 'own' ? '你是主理人' : TEMPLATES[s.type].label }}<text v-if="s.district"> · {{ s.district }}</text></view></view>
+      <text class="caps mrow-en">{{ s.cur ? 'Here' : 'Enter' }}</text>
+    </view>
+    <view class="mrow" @click="go('/pages/space/edit?new=1')">
+      <text class="ini">A</text>
+      <view class="mrow-body"><view class="mrow-t">添加我的空间</view><view class="mrow-s">你有一家店？放上得月，发活动、转发给朋友</view></view>
+      <text class="caps mrow-en">Add</text>
+    </view>
+    <view v-if="isReal" class="mrow" @click="toDemo">
+      <text class="ini">E</text>
+      <view class="mrow-body"><view class="mrow-t">看看示例空间</view><view class="mrow-s">六家虚构的店，看看得月还能做什么</view></view>
+      <text class="caps mrow-en">Examples</text>
+    </view>
+
+    <view v-if="isRemote && !state.preview" class="drop"><text class="link" @click="dropSpace">不再保留「{{ shortName }}」</text></view>
+
+    <view v-if="!isReal" class="demo">
       <view class="en me-sec" style="margin-top:0">demo · 演示</view>
       <view class="seg" style="margin:0 0 16rpx">
         <view v-for="r in roles" :key="r.k" :class="['seg-i', state.role === r.k && 'on']" @click="setRole(r.k)">{{ r.t }}</view>
       </view>
       <view class="between"><text class="muted">同一个空间，三种身份看到的不一样</text><text class="link" @click="go('/pages/me/demo')">更多演示设置</text></view>
     </view>
-    <view class="muted foot">得月 WITH MOON · 原型 v0.17 · 数据只保存在本机</view>
+    <view class="muted foot">得月 WITH MOON · 原型 v0.18 · 数据只保存在本机</view>
     <PillBar current="me" />
   </view>
 </template>
@@ -101,7 +120,11 @@
 import TopMark from '../../components/TopMark.vue'
 import { computed, reactive } from 'vue'
 import PillBar from '../../components/PillBar.vue'
-import { state, isOwner, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined } from '../../store'
+import { onShow } from '@dcloudio/uni-app'
+import { state, isOwner, isReal, isRemote, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined, realSpaces, switchSpace, leaveToGate, exitPreview, removeSpace } from '../../store'
+import { TEMPLATES } from '../../store/templates'
+import { initialOf } from '../../store/initials'
+import { showFlash } from '../../store/flash'
 import { OFFERS } from '../../store/extras'
 import { pickCover } from '../../store/img'
 const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
@@ -118,6 +141,28 @@ const tools = [
   { i: 'G', en: 'Gifts', t: '盲盒奖池', d: '社群成员到访时随机抽到的小礼物', url: '/pages/box/index' },
 ]
 const go = (url) => uni.navigateTo({ url })
+// 真实空间里先只留用得上的两样；其余的（联动、借场地、互助板、盲盒……）要等接上服务器
+const shownTools = computed(() => (isReal.value ? tools.filter((t) => ['Recipes', 'Members'].includes(t.en)) : tools))
+const spaces = computed(() => realSpaces())
+onShow(() => showFlash())
+function toSpace(s) {
+  if (state.preview && s.sid === state.sid) exitPreview()
+  else if (!s.cur) switchSpace(s.sid)
+  uni.switchTab({ url: '/pages/home/index' })
+}
+function toDemo() { leaveToGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
+// 朋友转来的空间，不想留了
+function dropSpace() {
+  uni.showModal({
+    title: `不再保留「${shortName.value}」？`, content: '你在这里的票，和它在你拼图上的那一块，会一起拿掉。朋友再转发给你，还能重新进来。', confirmText: '拿掉', cancelText: '再想想',
+    success: (r) => {
+      if (!r.confirm) return
+      removeSpace(state.sid)
+      if (state.kind) uni.switchTab({ url: '/pages/home/index' })
+      else uni.reLaunch({ url: '/pages/gate/index' })
+    },
+  })
+}
 const myIntros = computed(() => (me.value ? introsOf(me.value.id) : []))
 const unmet = computed(() => myIntros.value.filter((i) => !i.met).length)
 const toggleOffer = (t) => { const m = me.value; if (!m.offers) m.offers = []; const i = m.offers.indexOf(t); i < 0 ? m.offers.push(t) : m.offers.splice(i, 1) }
@@ -156,5 +201,7 @@ const tickets = computed(() => (me.value ? cityEvents().filter((x) => isJoined(x
 .fold { padding: 20rpx 0 8rpx 104rpx; border-bottom: 1px solid var(--line); }
 .intro-i { padding: 14rpx 0; }
 .demo { margin-top: 64rpx; padding-top: 28rpx; border-top: 1px solid var(--line); }
+.drop { margin-top: 40rpx; }
+.drop .link { color: var(--stone); border-bottom-color: var(--stone); }
 .foot { text-align: center; margin-top: 40rpx; font-size: 20rpx; }
 </style>

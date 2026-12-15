@@ -61,7 +61,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked, sealedWho } from '../../store'
+import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked, sealedWho, qt } from '../../store'
 import { TEMPLATES } from '../../store/templates'
 import { art } from '../../store/art'
 const id = ref(''), tick = ref(0)
@@ -82,7 +82,7 @@ function join() {
   const before = myUnlocks().map((u) => u.type)
   const r = joinCity(x.value); tick.value++
   const litTypes = myUnlocks().filter((u) => !before.includes(u.type)).map((u) => u.type)
-  if (litTypes.length) return uni.navigateTo({ url: `/pages/lit/index?back=1&type=${litTypes[0]}&how=${encodeURIComponent('参加了「' + x.value.title + '」')}` })
+  if (litTypes.length) return uni.navigateTo({ url: `/pages/lit/index?back=1&type=${litTypes[0]}&how=${encodeURIComponent('参加了' + qt(x.value.title))}` })
   uni.showToast({ title: r.msg, icon: 'none' })
 }
 </script>

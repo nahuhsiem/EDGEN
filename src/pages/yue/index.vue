@@ -1,14 +1,14 @@
 <template>
   <view>
     <TopMark />
-    <view class="yue-head">
+    <view v-if="!isReal" class="yue-head">
       <view class="seg" style="margin:0">
         <view :class="['seg-i', state.yueTab === 'booking' && 'on']" @click="state.yueTab = 'booking'">预约</view>
         <view :class="['seg-i', state.yueTab === 'events' && 'on']" @click="state.yueTab = 'events'">活动</view>
         <view :class="['seg-i', state.yueTab === 'city' && 'on']" @click="state.yueTab = 'city'">附近好玩</view>
       </view>
     </view>
-    <EventList v-if="state.yueTab === 'events'" />
+    <EventList v-if="isReal || state.yueTab === 'events'" />
     <CityEvents v-else-if="state.yueTab === 'city'" />
     <BookingBoard v-else />
     <PillBar current="yue" />
@@ -17,10 +17,13 @@
 <script setup>
 import TopMark from '../../components/TopMark.vue'
 import PillBar from '../../components/PillBar.vue'
-import { state } from '../../store'
+import { onShow } from '@dcloudio/uni-app'
+import { state, isReal } from '../../store'
+import { showFlash } from '../../store/flash'
 import BookingBoard from '../../components/BookingBoard.vue'
 import EventList from '../../components/EventList.vue'
 import CityEvents from '../../components/CityEvents.vue'
+onShow(() => showFlash())
 </script>
 <style>
 .yue-head { padding: 20rpx 40rpx 8rpx; }

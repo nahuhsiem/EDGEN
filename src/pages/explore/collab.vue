@@ -59,7 +59,7 @@
 
 <script setup>
 import { reactive, computed } from 'vue'
-import { state, isOwner, spaceShort, incomingCollabs, sentCollabs, myCollabs, acceptCollab, declineCollab, proposeCollab } from '../../store'
+import { state, isOwner, spaceShort, incomingCollabs, sentCollabs, myCollabs, acceptCollab, declineCollab, proposeCollab, ymd } from '../../store'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 const short = (t) => spaceShort(t)
 const partner = (c) => c.hosts.find((t) => t !== state.type)
@@ -68,7 +68,7 @@ const sent = computed(() => sentCollabs())
 const open = computed(() => myCollabs())
 const partners = computed(() => TYPE_KEYS.filter((t) => t !== state.type))
 const t = new Date(Date.now() + 10 * 86400000)
-const f = reactive({ partner: '', title: '', desc: '', date: t.toISOString().slice(0, 10), time: '19:00', at: 'mine' })
+const f = reactive({ partner: '', title: '', desc: '', date: ymd(t), time: '19:00', at: 'mine' })
 const go = (url) => uni.navigateTo({ url })
 function accept(c) { acceptCollab(c); uni.showToast({ title: '已同意，双方公告里各发了一条介绍', icon: 'none' }) }
 function decline(c) { declineCollab(c) }

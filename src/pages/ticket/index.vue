@@ -9,7 +9,8 @@
       </view>
       <view class="tk-cut"></view>
       <image class="tk-qr" :src="qr" mode="aspectFit" />
-      <view class="muted" style="text-align:center">{{ holder }} · 到了给主理人扫一下</view>
+      <view v-if="code" class="en tk-code">{{ code }}</view>
+      <view class="muted" style="text-align:center">{{ holder }} · {{ code ? '到了把票号给主理人看' : '到了给主理人扫一下' }}</view>
     </view>
     <view class="muted" style="text-align:center;margin-top:28rpx">票也在「我的」里，随时打开。</view>
   </view>
@@ -19,12 +20,14 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { cityEventById, me } from '../../store'
+import { state, cityEventById, me, ticketCode } from '../../store'
 import { qrSvg } from '../../store/qr'
 const id = ref('')
 onLoad((q) => (id.value = q.id))
 const x = computed(() => cityEventById(id.value))
-const holder = computed(() => me.value?.name || '你')
+const holder = computed(() => me.value?.name || state.g.profile.name || '你')
+// 真实空间的票带一个 6 位票号，主理人签到时用
+const code = computed(() => (x.value ? ticketCode(x.value) : ''))
 const qr = computed(() => qrSvg(`withmoon:ticket:${id.value}:${me.value?.id || 'guest'}`))
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
@@ -37,4 +40,5 @@ const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 .tk-d { font-size: 72rpx; font-weight: 300; line-height: 1; }
 .tk-cut { border-top: 1px dashed #c8c8c8; margin: 32rpx -40rpx; }
 .tk-qr { width: 360rpx; height: 360rpx; display: block; margin: 0 auto 16rpx; }
+.tk-code { text-align: center; font-family: var(--f-num); font-size: 56rpx; letter-spacing: 10rpx; margin-bottom: 8rpx; }
 </style>

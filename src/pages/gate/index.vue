@@ -8,36 +8,63 @@
     <view class="p">之后去过的店、参加过的活动、在那里认识的人，会带你看见下一处。</view>
     <view class="en motto">近水楼台先得月</view>
 
-    <view class="demo">
-      <view class="demo-k">演示：你在哪家店扫到了得月码？</view>
-      <view v-for="t in TYPE_KEYS" :key="t" class="pick" @click="scan(t)">
-        <text>{{ name(t) }}</text><text class="pick-l">{{ TEMPLATES[t].label }}</text>
+    <view v-if="mine.length" class="sec-g">
+      <view class="g-k">你的空间</view>
+      <view v-for="s in mine" :key="s.sid" class="pick" @click="back(s)">
+        <text>{{ s.name }}</text><text class="pick-l">{{ s.kind === 'own' ? '主理人' : TEMPLATES[s.type].label }} ›</text>
       </view>
-      <view class="owner" @click="asOwner">我是主理人，直接进入</view>
+    </view>
+
+    <view class="sec-g">
+      <view class="g-k">主理人</view>
+      <view class="g-p">你有一家店？把它放上得月：发活动，转发给朋友和熟客。</view>
+      <button class="btn g-btn" @click="add">添加我的空间</button>
+    </view>
+
+    <view class="sec-g">
+      <view class="between" @click="open = !open"><text class="g-k" style="margin:0">先看看示例</text><text class="g-k" style="margin:0">{{ open ? '–' : '+' }}</text></view>
+      <block v-if="open">
+        <view class="g-p" style="margin-top:16rpx">六家虚构的店，用来看看得月能做什么。假装你在其中一家扫到了得月码：</view>
+        <view v-for="t in TYPE_KEYS" :key="t" class="pick" @click="scan(t)">
+          <text>{{ name(t) }}</text><text class="pick-l">{{ TEMPLATES[t].label }}</text>
+        </view>
+        <view class="owner" @click="asOwner">以示例主理人的身份看</view>
+      </block>
     </view>
   </view>
 </template>
 
 <script setup>
-import { state, scanIn, spaceShort } from '../../store'
+import { ref, computed } from 'vue'
+import { onShow } from '@dcloudio/uni-app'
+import { scanIn, realSpaces, switchSpace, enterDemoOwner } from '../../store'
+import { showFlash } from '../../store/flash'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+onShow(() => showFlash())
+const open = ref(false)
+const mine = computed(() => realSpaces())
 const name = (t) => TEMPLATES[t].space.name.replace(/（.*）/, '')
 function scan(t) {
   scanIn(t)
   uni.redirectTo({ url: `/pages/lit/index?type=${t}&first=1&how=${encodeURIComponent('在店里扫了得月码')}` })
 }
-function asOwner() { state.entered = true; state.role = 'owner'; uni.switchTab({ url: '/pages/home/index' }) }
+function asOwner() { enterDemoOwner(); uni.switchTab({ url: '/pages/home/index' }) }
+const add = () => uni.navigateTo({ url: '/pages/space/edit?new=1' })
+function back(s) { switchSpace(s.sid); uni.switchTab({ url: '/pages/home/index' }) }
 </script>
 
 <style>
-.gate { min-height: 100vh; padding: calc(120rpx + env(safe-area-inset-top)) 64rpx 80rpx; background: #ffffff; box-sizing: border-box; }
+.gate { min-height: 100vh; padding: calc(120rpx + env(safe-area-inset-top)) 64rpx 96rpx; background: #ffffff; box-sizing: border-box; }
 .top { font-size: 24rpx; letter-spacing: 4rpx; color: #777777; }
 .moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin: 120rpx 0 64rpx; }
 .t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #3a3a3a; margin-bottom: 40rpx; }
 .p { font-size: 28rpx; line-height: 1.9; color: #555555; margin-bottom: 20rpx; }
 .motto { font-size: 26rpx; color: #12365a; margin-top: 40rpx; }
-.demo { margin-top: 120rpx; border-top: 1px solid #3a3a3a; padding-top: 32rpx; }
-.demo-k { font-size: 22rpx; letter-spacing: 2rpx; color: #777777; margin-bottom: 12rpx; }
+.sec-g { margin-top: 72rpx; border-top: 1px solid #3a3a3a; padding-top: 32rpx; }
+.sec-g + .sec-g { margin-top: 56rpx; }
+.g-k { font-size: 22rpx; letter-spacing: 2rpx; color: #777777; margin-bottom: 12rpx; }
+.g-p { font-size: 26rpx; line-height: 1.8; color: #555555; }
+.g-btn { margin-top: 28rpx; }
 .pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 30rpx; color: #3a3a3a; }
 .pick-l { font-size: 24rpx; color: #777777; }
 .owner { margin-top: 40rpx; font-size: 24rpx; color: #777777; text-decoration: underline; }

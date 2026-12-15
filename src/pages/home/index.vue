@@ -1,25 +1,33 @@
 <template>
   <view class="wrap home">
     <TopMark />
+    <view v-if="state.preview" class="pv" @click="backToOwner"><text>你正在用朋友的眼睛看</text><text class="pv-l">回到主理人视角</text></view>
     <view class="cover">
       <view class="between">
         <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'Ningbo' : state.space.city }}</view>
         <view class="moon-wrap" @click="toMapTab"><view class="moon" /><text class="map-link">城市地图</text></view>
       </view>
       <view class="cover-name">{{ shortName }}</view>
-      <view class="cover-sub">{{ tpl.label }}<text class="dot">·</text>{{ state.space.district }}<text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
+      <view class="cover-sub">{{ tpl.label }}<text v-if="state.space.district"><text class="dot">·</text>{{ state.space.district }}</text><text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
     </view>
 
     <view class="greet">{{ greeting }}</view>
-    <view v-if="state.role === 'guest'" class="intro">{{ state.space.intro }}</view>
+    <view v-if="state.role === 'guest' || (isRemote && state.space.intro)" class="intro">{{ state.space.intro }}</view>
 
     <view class="open">
       <view class="open-ic"><view class="open-h"></view><view class="open-m"></view></view>
       <view class="open-t">{{ openToday ? '今天开门' : '今天休息' }}</view>
       <view class="open-s">{{ state.space.hours }}</view>
+      <view v-if="isReal && state.space.address" class="addr">{{ state.space.address }}<text class="addr-c" @click="copyAddr">复制</text></view>
     </view>
 
-    <view v-if="isOwner" class="row stats">
+    <view v-if="isOwner && isReal && !(state.members.length || upcoming.length)" />
+    <view v-else-if="isOwner && isReal" class="row stats">
+      <view class="stat" @click="go('/pages/members/index')"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
+      <view class="stat" @click="yue('events')"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
+      <view class="stat" @click="yue('events')"><view class="stat-n">{{ signups }}</view><view class="muted">报名</view></view>
+    </view>
+    <view v-else-if="isOwner" class="row stats">
       <view class="stat" @click="go('/pages/members/index')"><view class="stat-n">{{ state.members.length }}</view><view class="muted">社群成员</view></view>
       <view class="stat" @click="yue('booking')"><view class="stat-n">{{ todayBookings }}</view><view class="muted">今天的预约</view></view>
       <view class="stat" @click="yue('events')"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
@@ -32,8 +40,23 @@
       <view class="feature-t">{{ next.title }}</view>
       <view class="muted">{{ next.time }} · {{ next.place }} · {{ next.price ? '¥' + next.price : '免费' }}<text v-if="next.membersOnly"> · 仅社群成员</text></view>
     </view>
+    <view v-else-if="isReal" class="feature">
+      <image class="feature-img" :src="spaceCover" mode="aspectFill" />
+      <block v-if="isOwner">
+        <view class="feature-t" style="margin-top:28rpx">发第一场活动</view>
+        <view class="muted">一场小小的就好：杯测、共读、开幕、长桌。发布后转发给朋友和熟客。</view>
+        <button class="btn cta" @click="go('/pages/events/edit')">发一场活动</button>
+      </block>
+      <view v-else class="muted" style="margin-top:28rpx">这里暂时没有新的活动。</view>
+    </view>
 
-    <view class="links">
+    <view v-if="isReal" class="links">
+      <button class="link-btn" open-type="share" @click="shareTap">{{ isOwner ? '转发我的空间' : '转发给朋友' }}</button>
+      <text v-if="isOwn" class="link" @click="go('/pages/space/edit')">空间资料</text>
+      <text v-if="isOwn && next" class="link" @click="go('/pages/events/edit')">再发一场</text>
+      <text v-if="isOwn" class="link" @click="preview">朋友看到的样子</text>
+    </view>
+    <view v-else class="links">
       <block v-if="isOwner">
         <text class="link" @click="go('/pages/feed/post?kind=announce')">发公告</text>
         <text class="link" @click="go('/pages/booking/types')">预约设置</text>
@@ -46,21 +69,28 @@
         <text v-if="state.role !== 'guest'" class="link" @click="go('/pages/invite/index')">邀请朋友</text>
       </block>
     </view>
+    <!-- #ifdef H5 -->
+    <ShareSheet v-if="sheet" :info="sheet" @close="sheet = null" />
+    <!-- #endif -->
     <PillBar current="home" />
   </view>
 </template>
 
 <script setup>
 import TopMark from '../../components/TopMark.vue'
-import { computed } from 'vue'
+import { computed, ref } from 'vue'
 import { onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import PillBar from '../../components/PillBar.vue'
-import { state, tpl, isOwner, me, isOpenOn, ymd } from '../../store'
+import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareInfo, previewAsGuest, exitPreview, seatsUsed, qt } from '../../store'
 import { art } from '../../store/art'
+import { showFlash } from '../../store/flash'
+// #ifdef H5
+import ShareSheet from '../../components/ShareSheet.vue'
+// #endif
 // 得月只在店里：没扫过店内码的人，先看到入口页（自动化测试可跳过）
 const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
 const toMapTab = () => uni.switchTab({ url: '/pages/map/index' })
-onShow(() => { if (!state.entered && !skipGate()) uni.reLaunch({ url: '/pages/gate/index' }) })
+onShow(() => { if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' }); showFlash() })
 
 const today = ymd(new Date())
 const openToday = computed(() => isOpenOn(today))
@@ -68,6 +98,10 @@ const todayBookings = computed(() => state.bookings.filter((b) => b.date === tod
 const greeting = computed(() => {
   const h = new Date().getHours()
   const t = h < 11 ? '早上好' : h < 14 ? '中午好' : h < 18 ? '下午好' : '晚上好'
+  if (isOwner.value && isReal.value) {
+    if (!next.value) return `${t}。空间建好了，接下来发第一场活动。`
+    return signups.value ? `${t}。下一场是${qt(next.value.title)}，已经有 ${signups.value} 人报名。` : `${t}。下一场是${qt(next.value.title)}，转发出去，让朋友知道。`
+  }
   if (isOwner.value) return todayBookings.value ? `${t}。今天有 ${todayBookings.value} 位客人预约，记得留意他们。` : `${t}。今天还没有预约，适合给老朋友写几句话。`
   return me.value ? `${t}，${me.value.name}。欢迎回来。` : `${t}，欢迎来坐坐。`
 })
@@ -77,6 +111,18 @@ const upcoming = computed(() => state.events.filter((e) => e.date >= today).sort
 // 访客先看公开的那一场
 const next = computed(() => (state.role === 'guest' ? upcoming.value.find((e) => !e.membersOnly) : null) || upcoming.value[0])
 const cover = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
+const spaceCover = computed(() => state.space.cover || art('sp-' + (state.sid || state.type), state.type, 0.66))
+// 即将举办的活动一共有多少人报名（含带来的朋友）
+const signups = computed(() => upcoming.value.reduce((n, e) => n + seatsUsed(e), 0))
+const sheet = ref(null)
+const copyAddr = () => uni.setClipboardData({ data: `${state.space.name} ${state.space.address}`, fail: () => uni.showToast({ title: '没复制成', icon: 'none' }) })
+function shareTap() {
+  // #ifdef H5
+  sheet.value = { ...shareInfo(null), image: spaceCover.value, sim: isOwn.value ? 'friend' : '' }
+  // #endif
+}
+function preview() { previewAsGuest(null); uni.reLaunch({ url: '/pages/home/index' }) }
+function backToOwner() { exitPreview(); uni.reLaunch({ url: '/pages/home/index' }) }
 const shortName = computed(() => state.space.name.replace(/（.*）/, ''))
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
@@ -84,7 +130,7 @@ const go = (url) => uni.navigateTo({ url })
 const yue = (t) => { state.yueTab = t; uni.switchTab({ url: '/pages/yue/index' }) }
 
 // 微信里转发主页时，自动带上转发人的邀请码
-onShareAppMessage(() => ({
+onShareAppMessage(() => (isReal.value ? shareInfo(null) : {
   title: state.space.name,
   path: '/pages/invite/join?inv=' + (me.value ? me.value.inviteCode : 'ch_store'),
 }))
@@ -115,5 +161,8 @@ onShareAppMessage(() => ({
 .feature-img { width: 100%; height: 400rpx; display: block; background: var(--wall); }
 .feature-k { font-size: 20rpx; color: var(--moon); margin-top: 28rpx; }
 .feature-t { font-family: var(--f-title); font-size: 40rpx; line-height: 1.35; margin: 8rpx 0 6rpx; }
-.links { display: flex; flex-wrap: wrap; gap: 44rpx; margin-top: 48rpx; padding-top: 32rpx; border-top: 1px solid var(--line); }
+.links { display: flex; flex-wrap: wrap; align-items: center; gap: 28rpx 44rpx; margin-top: 48rpx; padding-top: 32rpx; border-top: 1px solid var(--line); }
+.addr { font-size: 22rpx; color: var(--stone); margin-top: 14rpx; }
+.addr-c { margin-left: 20rpx; color: var(--moon); border-bottom: 1px solid var(--moon); }
+
 </style>

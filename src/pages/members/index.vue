@@ -18,7 +18,14 @@
           <view style="margin-top:8rpx"><text v-for="t in m.tags" :key="t" class="tag">#{{ t }}</text></view>
         </view>
       </view>
-      <view v-if="!list.length" class="muted">没有符合条件的社群成员</view>
+      <view v-if="!list.length" class="muted">{{ state.members.length ? '没有符合条件的社群成员' : '还没有社群成员。有人报名活动，或者你在下面记一笔，就会出现在这里。' }}</view>
+      <view v-if="isReal" class="card" style="margin-top:32rpx">
+        <view class="label" style="margin-top:0">认识的熟客，先记下来</view>
+        <view class="row">
+          <input class="input" style="flex:1;margin:0" v-model="newName" placeholder="名字" maxlength="20" @confirm="addOne" />
+          <button class="btn small" style="margin-left:24rpx" @click="addOne">记上</button>
+        </view>
+      </view>
     </block>
 
     <block v-else-if="me">
@@ -48,8 +55,15 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { state, tpl, isOwner, me, referrerLabel, myReg } from '../../store'
-const q = ref(''), tier = ref(''), tag = ref('')
+import { state, tpl, isOwner, isReal, me, referrerLabel, myReg, addMember } from '../../store'
+const q = ref(''), tier = ref(''), tag = ref(''), newName = ref('')
+function addOne() {
+  const n = newName.value.trim()
+  if (!n) return uni.showToast({ title: '写一下名字', icon: 'none' })
+  if (state.members.some((m) => m.name === n)) return uni.showToast({ title: `${n} 已经在名单里了`, icon: 'none' })
+  addMember({ name: n })
+  newName.value = ''
+}
 const countTier = (t) => state.members.filter((m) => m.tier === t).length
 const list = computed(() =>
   state.members

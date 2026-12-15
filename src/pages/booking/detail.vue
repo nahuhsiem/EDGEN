@@ -79,14 +79,14 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, isOwner, me, memberById, bookingById, bookingTypeById, setBookingStatus, proposeTime, acceptProposal, slotsFor, upcomingOpenDates, BOOKING_STATUS as S, FLEX } from '../../store'
 const id = ref(''), msg = ref(''), mode = ref(''), pd = ref(''), pt = ref('')
 onLoad((q) => (id.value = q.id))
 const b = computed(() => bookingById(id.value))
 const canSee = computed(() => isOwner.value || (me.value && b.value.memberId === me.value.id))
-const bt = computed(() => bookingTypeById(b.value.typeId))
+const bt = computed(() => (b.value ? bookingTypeById(b.value.typeId) : undefined))
 const typeName = computed(() => bt.value?.name || '预约')
 const who = computed(() => memberById(b.value.memberId)?.name || '客人')
 const memo = computed(() => { const m = memberById(b.value.memberId); if (!m) return ''; const p = Object.values(m.extra || {}).find(Boolean) || m.notes; return [p, m.visits ? `来过 ${m.visits} 次` : '第一次来'].filter(Boolean).join(' · ') })
@@ -113,7 +113,9 @@ function nav() {
   toast('小程序里会打开地图导航')
   // #endif
 }
-if (!pd.value) pd.value = upcomingOpenDates(14)[0] || ''
+// 默认停在第一个还有空位的日子：傍晚打开时今天的时段都过了，不能让主理人对着一排灰的
+const roomOn = (d) => !!bt.value && slotsFor(bt.value, d).some((x) => !x.past && x.left >= 1)
+watch([bt, dates], ([t, d]) => { if (t && !pd.value && d.length) pd.value = d.find(roomOn) || d[0] }, { immediate: true })
 </script>
 
 <style>

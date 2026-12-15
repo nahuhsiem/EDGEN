@@ -11,7 +11,7 @@
       <view v-if="msg" :class="['banner', ok && 'okb']" style="margin-top:20rpx">{{ msg }}</view>
     </view>
     <view class="sec"><text class="sec-t">未签到</text></view>
-    <view v-for="r in pending" :key="r.code" class="card between">
+    <view v-for="r in pending" :key="r.memberId" class="card between">
       <text>{{ memberById(r.memberId)?.name }}<text v-if="r.plusOne" class="muted"> +1</text></text>
       <button class="btn small" @click="quick(r)">手动签到</button>
     </view>
@@ -22,7 +22,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { eventById, memberById, seatsUsed, checkInByCode } from '../../store'
+import { eventById, memberById, seatsUsed, checkInByCode, checkInReg } from '../../store'
 const id = ref(''), code = ref(''), msg = ref(''), ok = ref(false)
 onLoad((q) => (id.value = q.id))
 const ev = computed(() => eventById(id.value))
@@ -33,7 +33,7 @@ function doCheck() {
   const r = checkInByCode(ev.value, code.value)
   msg.value = r.msg; ok.value = r.ok; code.value = ''
 }
-const quick = (r) => { code.value = r.code; doCheck() }
+const quick = (r) => { const x = checkInReg(r); msg.value = x.msg; ok.value = x.ok; code.value = '' }
 </script>
 
 <style>

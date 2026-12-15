@@ -247,6 +247,18 @@
       "style": {
         "navigationBarTitleText": "盲盒"
       }
+    },
+    {
+      "path": "pages/open/index",
+      "style": {
+        "navigationStyle": "custom"
+      }
+    },
+    {
+      "path": "pages/space/edit",
+      "style": {
+        "navigationBarTitleText": "添加我的空间"
+      }
     }
   ],
   "tabBar": {

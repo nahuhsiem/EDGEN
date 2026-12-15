@@ -6,8 +6,17 @@
       <view style="font-size:24rpx;color:#e3e3e3">{{ c.desc }}</view>
     </view>
     <view v-if="isOwner && apps.length" class="between recipe-bar" @click="go('/pages/host/index')"><text>{{ apps.length }} 个人想借你的空间办活动</text><text class="link">看看 ›</text></view>
-    <view v-if="isOwner" class="between recipe-bar" @click="go('/pages/explore/collab')"><text>和别的空间一起办，互相介绍社群</text><text class="link">跨界联动 ›</text></view>
-    <view v-if="isOwner" class="between recipe-bar" style="padding-top:0" @click="go('/pages/recipes/index')"><text>没想好办什么？看看活动配方</text><text class="link">配方 ›</text></view>
+    <view v-if="isReal" class="el-head">
+      <view class="en el-k">events<text class="zh"> · 活动</text></view>
+      <view class="h1">{{ shortName(state.space.name) }}</view>
+    </view>
+    <view v-if="isOwner && !isReal" class="between recipe-bar" @click="go('/pages/explore/collab')"><text>和别的空间一起办，互相介绍社群</text><text class="link">跨界联动 ›</text></view>
+    <view v-if="isOwner" class="between recipe-bar" :style="isReal ? '' : 'padding-top:0'" @click="go('/pages/recipes/index')"><text>没想好办什么？看看活动配方</text><text class="link">配方 ›</text></view>
+    <view v-if="!list.length" class="el-empty">
+      <view class="el-empty-t">{{ isOwner ? '还没有活动' : '这里暂时没有新的活动' }}</view>
+      <view class="muted">{{ isOwner ? '发第一场，然后把它转发给朋友和熟客。' : '主理人发了新活动，再转发给你的时候会出现在这里。' }}</view>
+      <button v-if="isOwner" class="btn el-empty-b" @click="go('/pages/events/edit')">发一场活动</button>
+    </view>
     <view v-for="e in list" :key="e.id" class="card ev" :style="past(e) ? 'opacity:.55' : ''" @click="go('/pages/events/detail?id=' + e.id)">
       <view class="ev-date en"><text class="ev-d">{{ e.date.slice(8) }}</text><text class="ev-m">{{ Number(e.date.slice(5, 7)) }}月</text></view>
       <view style="flex:1;min-width:0">
@@ -15,7 +24,7 @@
       <view v-if="e.hostedBy" class="muted" style="color:#12365a">{{ authorName(e.hostedBy) }} 借场地办</view>
       <view class="muted">{{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
       <view class="gap" />
-      <view class="between">
+      <view v-if="!isRemote" class="between">
         <view class="bar"><view class="bar-in" :style="{ width: Math.min(100, (seatsUsed(e) / e.capacity) * 100) + '%' }" /></view>
         <text class="muted" style="margin-left:16rpx">{{ seatsUsed(e) }}/{{ e.capacity }}<text v-if="waitlist(e).length"> · 候补 {{ waitlist(e).length }}</text></text>
       </view>
@@ -30,7 +39,7 @@
 
 <script setup>
 import { computed } from 'vue'
-import { state, isOwner, me, seatsUsed, waitlist, myReg, incomingCollabs, spaceShort, hostAppsForMe, authorName } from '../store'
+import { state, isOwner, isReal, isRemote, shortName, me, seatsUsed, waitlist, myReg, incomingCollabs, spaceShort, hostAppsForMe, authorName } from '../store'
 const incoming = computed(() => (isOwner.value ? incomingCollabs() : []))
 const short = (t) => spaceShort(t)
 const apps = computed(() => (isOwner.value ? hostAppsForMe().filter((h) => h.status === 'applied') : []))
@@ -44,6 +53,11 @@ const go = (url) => uni.navigateTo({ url })
 <style>
 .invite-box { background: #3a3a3a; color: #ffffff; margin: 0 -40rpx 16rpx; padding: 32rpx 40rpx; }
 .recipe-bar { padding: 24rpx 0; font-size: 26rpx; color: #555555; }
+.el-head { padding: 24rpx 0 8rpx; }
+.el-k { font-size: 20rpx; color: var(--stone); }
+.el-empty { padding: 72rpx 0 40rpx; border-top: 1px solid var(--line); }
+.el-empty-t { font-family: var(--f-title); font-size: 40rpx; margin-bottom: 8rpx; }
+.el-empty-b { margin-top: 40rpx; }
 .ev { display: flex; gap: 28rpx; align-items: flex-start; }
 .ev-date { width: 100rpx; flex-shrink: 0; display: flex; flex-direction: column; }
 .ev-d { font-size: 72rpx; font-weight: 200; line-height: 1; letter-spacing: -2rpx; }

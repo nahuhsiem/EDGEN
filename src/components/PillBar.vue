@@ -9,15 +9,19 @@
 
 <script setup>
 // The Newt 式悬浮胶囊底栏：每个 tab 页自己放一个，系统底栏隐藏
+import { computed } from 'vue'
 import { tabIcon } from '../store/icons'
+import { isReal } from '../store'
 defineProps({ current: String })
-const tabs = [
+const ALL = [
   { k: 'map', text: '宁波', url: '/pages/map/index' },
   { k: 'home', text: '空间', url: '/pages/home/index' },
   { k: 'group', text: '小组', url: '/pages/group/index' },
   { k: 'yue', text: '邀约', url: '/pages/yue/index' },
   { k: 'me', text: '我的', url: '/pages/me/index' },
 ]
+// 真实空间里先不放「小组」：帖子要等接上服务器才能让别人看见
+const tabs = computed(() => (isReal.value ? ALL.filter((t) => t.k !== 'group') : ALL))
 const icon = (k, on) => tabIcon(k, on)
 const go = (t) => uni.switchTab({ url: t.url })
 </script>

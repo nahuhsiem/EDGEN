@@ -25,7 +25,8 @@ export function pickCover() {
         uni.saveFile({ tempFilePath: path, success: (s) => resolve(s.savedFilePath), fail: () => resolve(path) })
         // #endif
       },
-      fail: () => resolve(''),
+      // 自己点了取消不用提示；别的失败（比如小程序后台还没声明「选照片」的用途）说一声，不然点了没反应
+      fail: (e) => { if (!/cancel/i.test((e && e.errMsg) || '')) uni.showToast({ title: '暂时选不了照片', icon: 'none' }); resolve('') },
     })
   })
 }

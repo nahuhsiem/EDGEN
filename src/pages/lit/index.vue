@@ -2,16 +2,16 @@
   <view class="lit">
     <view class="en no">No. {{ no }}</view>
     <view class="orb-wrap"><image class="pslot" :src="slot" /><image class="piece" :src="piece" /></view>
-    <view class="k">{{ first ? '你的第一块' : '新拼上一块' }}</view>
+    <view class="k">{{ mine ? (litN === 1 ? '空间建好了 · 你的第一块' : '空间建好了 · 新拼上一块') : first ? '你的第一块' : '新拼上一块' }}</view>
     <view class="name">{{ name }}</view>
     <view class="label">{{ label }} · {{ district }}</view>
     <view class="how">{{ how }}</view>
     <view v-if="nextTo" class="label" style="margin-top:12rpx">接在「{{ nextTo }}」旁边</view>
     <view class="count"><text class="c-t">你的拼图，第</text><text class="en c-n"> {{ litN }} </text><text class="c-t">块</text></view>
     <view v-if="badge" class="badge">得到徽章「{{ badge }}」</view>
-    <view v-if="first" class="badge" @click="toBox">还有一个盲盒，等你拆 →</view>
+    <view v-if="first && !sid" class="badge" @click="toBox">还有一个盲盒，等你拆 →</view>
     <view class="acts">
-      <view class="go" @click="next">{{ first ? '进店看看' : '继续' }}</view>
+      <view class="go" @click="next">{{ mine ? '进我的空间' : first ? '进店看看' : '继续' }}</view>
       <view class="dex" @click="toDex">看我的拼图</view>
     </view>
   </view>
@@ -20,25 +20,31 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { dex, spaceShort } from '../../store'
+import { state, dex, spaceShort } from '../../store'
 import { TEMPLATES } from '../../store/templates'
 import { myPieceSvg } from '../../store/city'
 import { myPuzzle } from '../../store'
 // 用这一块在「我的拼图」里的真实形状
-const me_p = computed(() => myPuzzle().find((p) => p.type === type.value) || { x: 0, y: 0 })
+const me_p = computed(() => myPuzzle().find((p) => (sid.value ? p.sid === sid.value : p.type === type.value)) || { x: 0, y: 0 })
 const piece = computed(() => myPieceSvg(me_p.value.x, me_p.value.y, '#e9c98e'))
 const slot = computed(() => myPieceSvg(me_p.value.x, me_p.value.y, 'none', '#5a5046'))
-const nextTo = computed(() => (me_p.value.parentType ? spaceShort(me_p.value.parentType) : ''))
-const type = ref('gallery'), how = ref(''), first = ref(false), back = ref(false)
-onLoad((q) => { type.value = q.type || 'gallery'; how.value = decodeURIComponent(q.how || ''); first.value = !!q.first; back.value = !!q.back })
+const nextTo = computed(() => (me_p.value.parentName ? me_p.value.parentName : me_p.value.parentType && !sid.value ? spaceShort(me_p.value.parentType) : ''))
+// 示例空间按类型认（type），真实空间按 id 认（sid）
+const type = ref('gallery'), sid = ref(''), mine = ref(false), how = ref(''), first = ref(false), back = ref(false)
+onLoad((q) => {
+  sid.value = q.sid || ''; mine.value = !!q.mine
+  type.value = q.type || (sid.value ? state.type : 'gallery')
+  how.value = q.how ? decodeURIComponent(q.how) : mine.value ? '你是这里的主理人' : ''
+  first.value = !!q.first; back.value = !!q.back
+})
 const d = computed(() => dex())
 const no = computed(() => String(me_p.value.no || 1).padStart(3, '0'))
-const name = computed(() => spaceShort(type.value))
-const label = computed(() => TEMPLATES[type.value].label)
-const district = computed(() => TEMPLATES[type.value].space.district)
+const name = computed(() => (sid.value ? me_p.value.name || spaceShort(state.type) : spaceShort(type.value)))
+const label = computed(() => TEMPLATES[me_p.value.type || type.value].label)
+const district = computed(() => (sid.value ? state.space.district || '宁波' : TEMPLATES[type.value].space.district))
 const litN = computed(() => d.value.filter((x) => x.status === 'lit').length)
 // 这一类空间里第一处被拼上时，得到这一类的徽章
-const badge = computed(() => (d.value.filter((x) => x.status === 'lit' && x.s.type === type.value).length === 1 ? label.value : ''))
+const badge = computed(() => (d.value.filter((x) => x.status === 'lit' && x.s.type === (me_p.value.type || type.value)).length === 1 ? label.value : ''))
 const next = () => (back.value ? uni.navigateBack() : uni.switchTab({ url: '/pages/home/index' }))
 const toBox = () => uni.redirectTo({ url: '/pages/box/index' })
 const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })

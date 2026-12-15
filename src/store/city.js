@@ -140,6 +140,7 @@ export function areaName(cell) {
 }
 
 // 我的拼图画出来：拼上的块是金色、写着店名；周围留几个虚线空位（还能往外长）
+const esc = (t) => String(t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
 const TONE = { gallery: '#e9c98e', cafe: '#dcb88a', restaurant: '#d9a98a', bookstore: '#c9c79a', boutique: '#d8bfa6', bar: '#c8b38f' }
 export function myPuzzleSvg(pieces, names, labels) {
   const S = 120, OFF = 50 // 网格偏移，保证凸起方向在全局一致
@@ -161,8 +162,11 @@ export function myPuzzleSvg(pieces, names, labels) {
   pieces.forEach((p) => {
     solid += `<path d="${path(p.x, p.y)}" fill="${TONE[p.type] || '#e9c98e'}" stroke="#1c1b19" stroke-width="1.5"/>`
     const cx = (p.x - minX) * S + pad + S / 2, cy = (p.y - minY) * S + pad + S / 2
-    text += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="17" fill="#1c1b19" font-family="serif">${names[p.type]}</text>`
-    text += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="#5f5b55" font-style="italic" font-family="serif">${labels[p.type]}</text>`
+    // 真实空间的块自己带名字；名字长了就缩小一点，免得顶出这一块
+    const nm = esc(p.name || names[p.type] || '')
+    const fs = nm.length > 6 ? Math.max(10, Math.floor(100 / nm.length)) : 17
+    text += `<text x="${cx}" y="${cy - 4}" text-anchor="middle" font-size="${fs}" fill="#1c1b19" font-family="serif">${nm}</text>`
+    text += `<text x="${cx}" y="${cy + 20}" text-anchor="middle" font-size="12" fill="#5f5b55" font-style="italic" font-family="serif">${labels[p.type] || ''}</text>`
   })
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}">${ghosts}${solid}${text}</svg>`
   return { src: svgUri(svg), ratio: H / W }

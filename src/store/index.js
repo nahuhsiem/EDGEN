@@ -5,6 +5,7 @@ import { TEMPLATES, TYPE_KEYS } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 import { CITIES } from './city'
+import { unpackCard, cardPath } from './share'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -33,7 +34,7 @@ function seedGroup(type, tpl, events) {
   const past = events.find((e) => e.id === 'e0')
   const topics = [
     { id: 't1', kind: 'weekly', title: tpl.weeklyQ, desc: '主理人的本周一问，随手答就好。', at: daysFromNow(-1).date },
-    { id: 't2', kind: 'event', eventId: 'e0', title: `「${past.title}」现场`, desc: '活动结束后自动开的照片墙。', at: past.date },
+    { id: 't2', kind: 'event', eventId: 'e0', title: `${qt(past.title)}现场`, desc: '活动结束后自动开的照片墙。', at: past.date },
     ...tpl.sampleTopics.map((t, i) => ({ id: `t${i + 3}`, kind: 'theme', title: t, desc: '', at: daysFromNow(-6 - i).date })),
   ]
   const authors = ['m1', 'm3', 'm2', 'm5', 'owner', 'm7', 'm4', 'm6']
@@ -198,17 +199,18 @@ watch(state, (v) => { try { uni.setStorageSync(KEY, JSON.stringify(v)) } catch (
 if (!state.font) state.font = 'cute'
 if (!state.scanned) state.scanned = {}
 if (!state.boxes) Object.assign(state, seedBlind(state.type))
+// 跨空间保留的东西：收起来的其他空间、拼图的先后、报名时填过的名字
+if (!state.g) state.g = { shelf: {}, pieces: [], profile: { name: '', phone: '' } }
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
 export const me = computed(() => (state.role === 'member' ? state.members.find((m) => m.id === state.meId) : null))
 
 export function resetDemo(type = state.type) {
-  const font = state.font, entered = state.entered
+  const keep = { font: state.font, entered: state.entered, g: state.g }
   const fresh = seed(type)
-  fresh.font = font; fresh.entered = entered
   Object.keys(state).forEach((k) => delete state[k])
-  Object.assign(state, fresh)
+  Object.assign(state, fresh, keep)
 }
 
 export const memberById = (id) => state.members.find((m) => m.id === id)
@@ -219,7 +221,8 @@ export function referrerLabel(code) {
   const ch = state.channels.find((c) => c.code === code)
   if (ch) return ch.label
   const m = state.members.find((x) => x.inviteCode === code)
-  return m ? `${m.name} 邀请` : '未知来源'
+  if (m) return `${m.name} 邀请`
+  return code.startsWith('by:') ? `${code.slice(3)} 转发来的` : '未知来源'
 }
 
 export function referredMembers(member) {
@@ -258,7 +261,10 @@ export function promoteWaitlist(ev) {
 }
 
 export function checkInByCode(ev, code) {
-  const r = ev.registrations.find((x) => x.code === String(code).trim())
+  return checkInReg(ev.registrations.find((x) => x.code === String(code).trim()))
+}
+// 名单上点「手动签到」：按这一行签，不按票号找（万一两张票撞了号也不会签错人）
+export function checkInReg(r) {
   if (!r) return { ok: false, msg: '没有找到这张票' }
   if (r.status !== 'confirmed') return { ok: false, msg: '这位还在候补中' }
   if (r.checkedIn) return { ok: false, msg: `${memberById(r.memberId)?.name} 已签到过` }
@@ -272,6 +278,37 @@ export function addEvent(data) {
   const ev = { id: uid('e'), registrations: [], ...data }
   state.events.push(ev)
   return ev
+}
+export function updateEvent(ev, data) {
+  Object.assign(ev, data)
+  promoteWaitlist(ev) // 名额调大了，候补的人顺序补上
+  return ev
+}
+export function removeEvent(id) {
+  const i = state.events.findIndex((e) => e.id === id)
+  if (i >= 0) state.events.splice(i, 1)
+  state.topics = (state.topics || []).filter((t) => t.eventId !== id)
+}
+// 主理人手动记一笔：微信里说要来的人
+export function addMember({ name, phone = '', notes = '', referredBy = '' }) {
+  const id = uid('m')
+  const m = { id, name: String(name).trim(), phone, wechat: '', tier: tpl.value.tiers[0], tags: [], notes, joinedAt: ymd(new Date()), referredBy, inviteCode: id, visits: 0, spend: 0, extra: {}, offers: [], trail: [] }
+  state.members.push(m)
+  return m
+}
+// 从名单里删掉一位：报名一起拿掉（空出来的位置给候补），牵线记录也清掉
+export function removeMember(id) {
+  state.events.forEach((e) => { if (myReg(e, id)) cancel(e, id) })
+  state.intros = (state.intros || []).filter((i) => i.a !== id && i.b !== id)
+  const i = state.members.findIndex((m) => m.id === id)
+  if (i >= 0) state.members.splice(i, 1)
+  if (state.meId === id) state.meId = ''
+}
+export function addRegByName(ev, name, plusOne) {
+  name = String(name || '').trim()
+  if (!name) return { ok: false, msg: '写一下名字' }
+  const m = state.members.find((x) => x.name === name) || addMember({ name })
+  return register(ev, m.id, plusOne)
 }
 
 // ---------- 公告与话题 ----------
@@ -295,7 +332,7 @@ export function ensureEventWalls() {
   const today = ymd(new Date())
   for (const e of state.events) {
     if (e.date < today && !state.topics.some((t) => t.eventId === e.id)) {
-      state.topics.splice(1, 0, { id: uid('t'), kind: 'event', eventId: e.id, title: `「${e.title}」现场`, desc: '活动结束后自动开的照片墙。', at: today })
+      state.topics.splice(1, 0, { id: uid('t'), kind: 'event', eventId: e.id, title: `${qt(e.title)}现场`, desc: '活动结束后自动开的照片墙。', at: today })
     }
   }
 }
@@ -511,6 +548,13 @@ export const collabById = (id) => state.collabs.find((c) => c.id === id)
 // 城市里所有能参加的活动：我这里的活动、联动活动、别的空间的活动；带上离「我」的距离
 export function cityEvents() {
   const today = ymd(new Date())
+  if (state.kind === 'own' || state.kind === 'remote') {
+    // 真实空间：只有你进过的空间里的活动，没有示例
+    const of = (w, sid, cur) => (w.events || []).filter((e) => e.date >= today).map((e) => ({ id: (cur ? 'own-' : `sh-${sid}-`) + e.id, kind: cur ? 'own' : 'shelf', sid, eventId: e.id, hostName: '', hosts: [w.type],
+      title: e.title, date: e.date, time: e.time, placeName: shortName(w.space.name), x: w.space.x, y: w.space.y, desc: e.desc, price: e.price, capacity: e.capacity, going: e.registrations.length, km: 0, near: true, access: { level: 'open' } }))
+    const rest = Object.entries(state.g.shelf).filter(([sid]) => sid !== state.sid).flatMap(([sid, w]) => of(w, sid, false))
+    return [...of(state, state.sid, true), ...rest].sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
+  }
   const here = spacePos(state.type)
   const own = state.events.filter((e) => e.date >= today).map((e) => ({ id: 'own-' + e.id, kind: 'own', eventId: e.id, hostName: e.hostedBy ? authorName(e.hostedBy) : '', hosts: [state.type], title: e.title, date: e.date, time: e.time,
     placeName: spaceShort(state.type), ...here, x: here.x, y: here.y, desc: e.desc, price: e.price, capacity: e.capacity, going: e.registrations.length }))
@@ -544,6 +588,7 @@ export function sealedWho(x) {
   return `一家${L(x.hosts[0])}`
 }
 export function isJoined(x) {
+  if (x.kind === 'shelf') { const w = state.g.shelf[x.sid]; const e = w && w.events.find((v) => v.id === x.eventId); return !!(e && w.role === 'member' && e.registrations.some((r) => r.memberId === w.meId)) }
   if (x.kind === 'blind') return blindById(x.blindId).joined
   if (x.kind === 'own') { const e = eventById(x.eventId); return !!(me.value && e && myReg(e, me.value.id)) }
   if (x.kind === 'collab') return !!(me.value && collabById(x.id).joined.includes(me.value.id))
@@ -623,12 +668,12 @@ export function myUnlocks() {
   const b = state.bookings.filter((x) => x.memberId === id && ACTIVE_B.includes(x.status)).sort((a, c) => (a.date > c.date ? 1 : -1))[0]
   if (b) add(state.type, `预约了「${bookingTypeById(b.typeId)?.name || '到访'}」`, b.date)
   const ev = state.events.find((e) => myReg(e, id))
-  if (ev) add(state.type, `参加了「${ev.title}」`, ev.date)
+  if (ev) add(state.type, `参加了${qt(ev.title)}`, ev.date)
   state.collabs.filter((c) => c.joined.includes(id)).forEach((c) => c.hosts.forEach((t) => add(t, `参加了联动「${c.title}」`, c.date, c.hosts.find((h) => h !== t))))
   ;(state.blinds || []).filter((b) => b.joined && b.revealed).forEach((b) => { add(b.dest, '去了一场盲盒之夜', b.date, b.from); add(b.from, '它发起的盲盒之夜', b.date, b.dest) })
   Object.keys(state.cityJoined).forEach((k) => {
     if (k.startsWith('other-')) add(k.slice(6), '报名了这里的活动', ymd(new Date()))
-    if (k.startsWith('host-')) { const h = hostAppById(k.slice(5)); if (h) add(h.space, `参加了「${h.title}」`, h.date) }
+    if (k.startsWith('host-')) { const h = hostAppById(k.slice(5)); if (h) add(h.space, `参加了${qt(h.title)}`, h.date) }
   })
   return out
 }
@@ -666,7 +711,8 @@ export function accessOf(x) {
 
 // ---------- 入口：只能在店里扫码进来 ----------
 export function scanIn(type) {
-  if (type !== state.type) resetDemo(type)
+  stash()
+  if (type !== state.type || state.kind) resetDemo(type)
   state.role = 'guest'
   state.scanned = { [type]: ymd(new Date()) }
   state.entered = true
@@ -677,6 +723,9 @@ export function resetGate() { state.entered = false; state.scanned = {}; state.c
 
 // ---------- 宁波图鉴：像收集一样，一处一处点亮 ----------
 export function dex() {
+  if (state.kind === 'own' || state.kind === 'remote') {
+    return state.g.pieces.map((p, i) => ({ no: String(i + 1).padStart(3, '0'), s: { type: p.type, sid: p.sid }, status: 'lit', name: shortName(nameOfSid(p.sid) || p.name), label: TEMPLATES[p.type].label, how: p.how, date: p.at }))
+  }
   // 不显示总数：只列出你点亮的（按点亮的先后编号）和认识的人留下的线索
   const city = CITIES[state.space.city] || CITIES['宁波']
   const owner = state.role === 'owner'
@@ -691,7 +740,8 @@ export function dex() {
 export const dexNoOf = (t) => dex().find((d) => d.s.type === t && d.status === 'lit')?.no || ''
 // 徽章：每一类空间点亮一处，就得到那一类的徽章；再加几枚「真实连结」的里程碑
 export function badges() {
-  const lit = TYPE_KEYS.filter((t) => isUnlocked(t))
+  const real = state.kind === 'own' || state.kind === 'remote'
+  const lit = real ? [...new Set(state.g.pieces.map((p) => p.type))] : TYPE_KEYS.filter((t) => isUnlocked(t))
   const id = me.value && me.value.id
   const fr = state.role === 'owner' ? [] : friends()
   const went = id ? state.collabs.some((c) => c.joined.includes(id)) : false
@@ -734,7 +784,7 @@ function seedBlind(type) {
     ],
   }
 }
-function qt(t) { return t.includes('「') ? t : `「${t}」` }
+export function qt(t) { return t.includes('「') ? t : `「${t}」` }
 export const blindById = (id) => (state.blinds || []).find((b) => b.id === id)
 export function giveBox(from, why) {
   if (!state.boxes) state.boxes = []
@@ -768,24 +818,281 @@ export function revealBlind(b) { b.revealed = true }
 // 第一块是你最先去的那家；之后每拼上一家，就接在「带你去的那家」旁边（联动的另一家、盲盒之夜的发起方）。
 // 拼图没有固定大小，拼到最后，它就是你在宁波的连结图。
 export function myPuzzle() {
-  const un = state.role === 'owner'
-    ? ownerLit().map((t, i) => ({ type: t, how: t === state.type ? '你的空间' : '一起联动过', from: i ? state.type : undefined }))
-    : myUnlocks()
+  const real = state.kind === 'own' || state.kind === 'remote'
+  const un = real
+    ? state.g.pieces.map((p) => ({ type: p.type, sid: p.sid, name: shortName(nameOfSid(p.sid) || p.name), how: p.how, from: p.from }))
+    : state.role === 'owner'
+      ? ownerLit().map((t, i) => ({ type: t, how: t === state.type ? '你的空间' : '一起联动过', from: i ? state.type : undefined }))
+      : myUnlocks()
+  const keyOf = (p) => p.sid || p.type
   const placed = [], at = {}
   const free = (x, y) => !at[x + ',' + y]
   const DIRS = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [1, -1], [-1, -1]]
   un.forEach((u, i) => {
     let x = 0, y = 0
     if (placed.length) {
-      const parent = placed.find((p) => p.type === u.from) || placed[0]
+      const parent = placed.find((p) => keyOf(p) === u.from) || placed[0]
       let spot = null
       for (let ring = 1; !spot && ring < 8; ring++) {
         for (let k = 0; k < 4 && !spot; k++) { const [dx, dy] = DIRS[(k + i) % 4]; if (free(parent.x + dx * ring, parent.y + dy * ring)) spot = [parent.x + dx * ring, parent.y + dy * ring] }
       }
       ;[x, y] = spot || [placed.length, 0]
     }
-    const p = { ...u, x, y, parentType: placed.length ? (placed.find((q) => q.type === u.from) || placed[0]).type : null, no: i + 1 }
+    const par = placed.length ? placed.find((q) => keyOf(q) === u.from) || placed[0] : null
+    const p = { ...u, x, y, parentType: par ? par.type : null, parentName: par ? par.name || '' : '', no: i + 1 }
     placed.push(p); at[x + ',' + y] = p
   })
   return placed
+}
+
+// ---------- 真实空间 ----------
+// 上面的数据大多是「示例」：六家虚构的店，用来看功能。
+// 真实空间有两种：own = 这台手机的主人自己建的；remote = 别人转发来的（资料跟着分享卡片来，见 share.js）。
+// 同一时间只打开一个空间（state 顶层就是它）；其余的收在 state.g.shelf 里，切换时整个换出换入。
+// 没有服务器的阶段，每台手机各存各的：主理人的名单在主理人手机上，客人的票在客人手机上，
+// 两边靠微信卡片传话（活动卡片发出去，报名卡片发回来）。
+const GLOBAL = ['font', 'entered', 'g']
+export const isReal = computed(() => state.kind === 'own' || state.kind === 'remote')
+export const isOwn = computed(() => state.kind === 'own')
+export const isRemote = computed(() => state.kind === 'remote')
+export const shortName = (n) => String(n || '').replace(/（.*）/, '')
+const plain = (o) => JSON.parse(JSON.stringify(o))
+function worldOf() {
+  const w = {}
+  Object.keys(state).forEach((k) => { if (!GLOBAL.includes(k)) w[k] = state[k] })
+  return plain(w)
+}
+function swapIn(world) {
+  const keep = {}
+  GLOBAL.forEach((k) => (keep[k] = state[k]))
+  Object.keys(state).forEach((k) => delete state[k])
+  Object.assign(state, world, keep)
+}
+// 把正开着的真实空间收起来（「用朋友的眼睛看」的临时空间不收，示例空间也不收）
+function stash() {
+  if ((state.kind === 'own' || state.kind === 'remote') && !state.preview) state.g.shelf[state.sid] = worldOf()
+}
+// 一个空的真实空间：没有示例成员，也没有示例活动
+function blankWorld(type) {
+  const t = TEMPLATES[type]
+  return {
+    type, openDays: [...t.openDays], bookingTypes: [], bookings: [], members: [], channels: [], events: [], announcements: [], yueTab: 'events',
+    nearby: [], walk: { title: '', stops: [] }, intros: [], collabs: [], lend: { enabled: false, ...LENDABLE[type] }, hostApps: [], cityJoined: {}, scanned: {},
+    boxes: [], boxClues: [], giftPool: [], blinds: [], mutual: [], topics: [], posts: [], meId: '',
+  }
+}
+
+// 宁波市区的六个区，和它们在示意地图上的大概位置
+export const DISTRICTS = [
+  { name: '海曙区', x: 22, y: 56 }, { name: '江北区', x: 44, y: 20 }, { name: '鄞州区', x: 72, y: 68 },
+  { name: '镇海区', x: 88, y: 12 }, { name: '北仑区', x: 92, y: 40 }, { name: '奉化区', x: 30, y: 92 },
+]
+// 没在地图上点过位置时：街区名里有认识的地标就放在地标旁，否则放在区的中间，再按 id 错开一点
+export function placeOnMap(district, area, seedStr) {
+  const lm = CITIES['宁波'].landmarks.find((l) => String(area || '').includes(l.name))
+  const base = lm || DISTRICTS.find((d) => d.name === district) || { x: 50, y: 50 }
+  let h = 0
+  for (const c of String(seedStr)) h = (h * 31 + c.charCodeAt(0)) >>> 0
+  const clamp = (v) => Math.max(8, Math.min(92, v))
+  return { x: clamp(base.x + (h % 9) - 4), y: clamp(base.y + ((h >> 4) % 9) - 4) }
+}
+function addPiece(p) {
+  if (!state.g.pieces.some((x) => x.sid === p.sid)) state.g.pieces.push({ at: ymd(new Date()), ...p })
+}
+const spaceFields = (f, sid) => {
+  const district = [f.district, f.area].filter(Boolean).join(' · ')
+  // 位置由表单给（自动放的，或主理人在地图上点的）；没给就按区和地标放
+  const pos = f.x != null && f.y != null ? { x: f.x, y: f.y, placed: !!f.placed } : { ...placeOnMap(f.district, f.area, sid), placed: false }
+  return { name: String(f.name).trim(), city: '宁波', district, districtName: f.district || '', area: String(f.area || '').trim(), address: String(f.address || '').trim(),
+    hours: String(f.hours || '').trim(), intro: String(f.intro || '').trim(), cover: f.cover || '', ...pos }
+}
+// 主理人添加自己的空间
+export function createSpace(f) {
+  stash()
+  const sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
+  swapIn({ ...blankWorld(f.type), kind: 'own', sid, role: 'owner', openDays: f.openDays && f.openDays.length ? [...f.openDays] : [0, 1, 2, 3, 4, 5, 6],
+    space: { appointmentOnly: false, bookingNote: '', ...spaceFields(f, sid) } })
+  state.entered = true
+  addPiece({ sid, type: f.type, name: state.space.name, how: '你的空间' })
+  return sid
+}
+export function updateSpace(f) {
+  if (state.kind !== 'own') return false
+  Object.assign(state.space, spaceFields(f, state.sid))
+  if (f.type && f.type !== state.type) state.type = f.type
+  if (f.openDays && f.openDays.length) state.openDays = [...f.openDays]
+  const p = state.g.pieces.find((x) => x.sid === state.sid)
+  if (p) { p.name = state.space.name; p.type = state.type }
+  return true
+}
+const nameOfSid = (sid) => (state.sid === sid && state.kind ? state.space.name : state.g.shelf[sid] ? state.g.shelf[sid].space.name : '')
+// 我有的真实空间：正开着的 + 收着的
+export function realSpaces() {
+  const row = (w, sid, cur) => ({ sid, kind: w.kind, type: w.type, cur, name: shortName(w.space.name), district: w.space.district, address: w.space.address || '', hours: w.space.hours, intro: w.space.intro, x: w.space.x, y: w.space.y,
+    joined: state.g.pieces.some((p) => p.sid === sid) })
+  const out = Object.entries(state.g.shelf).map(([sid, w]) => row(w, sid, state.preview && sid === state.sid))
+  if ((state.kind === 'own' || state.kind === 'remote') && !state.preview) out.unshift(row(state, state.sid, true))
+  return out
+}
+export function switchSpace(sid) {
+  if (!state.g.shelf[sid]) return false
+  const w = plain(state.g.shelf[sid])
+  stash()
+  delete state.g.shelf[sid]
+  swapIn(w)
+  state.entered = true
+  return true
+}
+// 把一个真实空间从这台手机上拿掉：拼图上的那一块一起拿掉。
+// 正开着的就是它时，换到另一个真实空间；一个都不剩就回到入口页的状态。
+export function removeSpace(sid) {
+  const cur = state.sid === sid && (state.kind === 'own' || state.kind === 'remote')
+  if (!cur && !state.g.shelf[sid]) return false
+  delete state.g.shelf[sid]
+  state.g.pieces = state.g.pieces.filter((p) => p.sid !== sid)
+  if (cur) {
+    const next = Object.keys(state.g.shelf)[0]
+    if (next) { const w = plain(state.g.shelf[next]); delete state.g.shelf[next]; swapIn(w); state.entered = true }
+    else { swapIn(seed('gallery')); state.entered = false }
+  }
+  return true
+}
+// 回到示例（入口页）：真实空间先收好
+export function leaveToGate() { stash(); swapIn(seed('gallery')); state.entered = false }
+// 以示例主理人的身份看一圈
+export function enterDemoOwner() { stash(); if (state.kind) swapIn(seed('gallery')); state.entered = true; state.role = 'owner' }
+
+// 这台手机在各家名单上用的同一个记号，随机生成，不含任何个人信息。
+// 主理人靠它分清「同一个人又发来一张卡片」和「另一个同名的人」。
+function myGid() {
+  if (!state.g.profile.gid) state.g.profile.gid = 'g' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 7)
+  return state.g.profile.gid
+}
+
+// ----- 分享卡片 -----
+const byTime = (a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)
+// 当前空间的一张卡片：ev = 哪场活动（不传就是空间本身），reg = 把我的报名带给主理人
+export function cardOf(ev, reg) {
+  const today = ymd(new Date())
+  const more = ev ? [] : state.events.filter((e) => e.date >= today).sort(byTime).slice(0, 2)
+  // 是谁转发的：成员转发记成员的名字；还没报名的人转发，沿用带他来的那个人
+  const inviter = state.role === 'member' && me.value ? me.value.name : state.kind === 'remote' ? state.inviter || '' : ''
+  return { sid: state.sid, type: state.type, openDays: state.openDays, space: state.space, event: ev || null, more, inviter,
+    reg: reg && me.value ? { name: me.value.name, plusOne: reg.plusOne, code: reg.code, gid: me.value.gid || '' } : null }
+}
+const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
+export const whenLabel = (e) => `${Number(e.date.slice(5, 7))}月${Number(e.date.slice(8))}日 ${WK[new Date(e.date + 'T00:00:00').getDay()]} ${e.time}`
+// 小程序里本地照片的路径可以直接当卡片封面；生成的插画（data:）不行，交给微信截当前页面
+const cardImage = (src) => (src && !/^data:/.test(src) ? src : '')
+export function shareInfo(ev, reg) {
+  const path = cardPath(cardOf(ev, reg))
+  const imageUrl = cardImage((ev && ev.cover) || state.space.cover)
+  const title = reg && me.value ? `${me.value.name} 报名了${qt(ev.title)} · ${whenLabel(ev)}`
+    : ev ? `${ev.title} · ${whenLabel(ev)}`
+      : `${shortName(state.space.name)} · ${TEMPLATES[state.type].label}${state.space.district ? ' · ' + state.space.district : ''}`
+  return imageUrl ? { title, path, imageUrl } : { title, path }
+}
+
+function remoteWorld(p) {
+  return { ...blankWorld(p.type), kind: 'remote', sid: p.sid, role: 'guest', inviter: p.inviter || '',
+    space: { name: p.space.name, city: '宁波', district: p.space.district, address: p.space.address, hours: p.space.hours, intro: p.space.intro, cover: '', appointmentOnly: false, bookingNote: '', x: p.space.x, y: p.space.y } }
+}
+// 卡片带来的资料并进当前空间（主理人后来改了时间、地点，再转发一次就会更新）
+function mergeCard(p) {
+  const sp = p.space
+  Object.assign(state.space, { name: sp.name, district: sp.district, hours: sp.hours, x: sp.x, y: sp.y })
+  if (sp.address) state.space.address = sp.address
+  const cutOff = sp.intro.endsWith('…') && String(state.space.intro || '').startsWith(sp.intro.slice(0, -1))
+  if (sp.intro && !cutOff) state.space.intro = sp.intro
+  state.type = p.type
+  state.openDays = p.openDays
+  const up = (e, full) => {
+    const old = state.events.find((x) => x.id === e.id)
+    const data = { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: e.membersOnly, allowPlusOne: e.allowPlusOne }
+    if (full) data.desc = e.desc
+    if (old) Object.assign(old, data)
+    else state.events.push({ id: e.id, desc: '', ...data, registrations: [] })
+  }
+  if (p.event) up(p.event, true)
+  p.more.forEach((e) => up(e, false))
+  if (p.inviter && !state.inviter && state.role === 'guest') state.inviter = p.inviter
+}
+const refCode = (inviter) => { const m = inviter && state.members.find((x) => x.name === inviter); return m ? m.inviteCode : inviter ? 'by:' + inviter : '' }
+// 主理人点开客人发回来的报名卡片：记进名单。
+// 认人靠 gid（每台手机一个随机记号，见 myGid）：同一个人又发一张就更新，另一个同名的人各记各的；
+// 主理人之前手记的同名的人（还没有 gid）算同一个人，票号换成客人手里的那个，签到时才对得上。
+export function importReg(ev, reg, inviter) {
+  const who = (r) => memberById(r.memberId)
+  const same = (m) => !!m && (reg.gid && m.gid ? m.gid === reg.gid : m.name === reg.name)
+  if (reg.code && ev.registrations.some((r) => r.code === reg.code && r.plusOne === !!reg.plusOne && same(who(r)))) return { ok: true, dup: true, msg: `${reg.name} 的报名已经记过了` }
+  let m = reg.gid ? state.members.find((x) => x.gid === reg.gid) : null
+  if (!m) m = state.members.find((x) => x.name === reg.name && !x.gid)
+  if (!m) m = addMember({ name: reg.name, referredBy: refCode(inviter) })
+  if (reg.gid) m.gid = reg.gid
+  const old = myReg(ev, m.id)
+  if (old) {
+    const changed = old.plusOne !== !!reg.plusOne
+    if (reg.code) old.code = reg.code
+    old.plusOne = !!reg.plusOne
+    if (!changed) return { ok: true, dup: true, msg: `${m.name} 已经在名单里了` }
+    if (old.status === 'confirmed' && seatsUsed(ev) > ev.capacity) return { ok: true, msg: `${m.name} 多带 1 位朋友，超出名额了` }
+    promoteWaitlist(ev)
+    return { ok: true, msg: `${m.name} 改了：${reg.plusOne ? '带 1 位朋友' : '不带朋友了'}` }
+  }
+  const need = 1 + (reg.plusOne ? 1 : 0)
+  const full = seatsUsed(ev) + need > ev.capacity || waitlist(ev).length > 0
+  ev.registrations.push({ memberId: m.id, plusOne: !!reg.plusOne, status: full ? 'waitlist' : 'confirmed', code: reg.code || code6(), checkedIn: false })
+  return { ok: true, msg: full ? `名额满了，${m.name} 排在候补` : `收到 ${m.name} 的报名` }
+}
+// 点开一张卡片。asGuest：主理人「用朋友的眼睛看」自己的卡片
+export function openShared(d, opt = {}) {
+  const p = unpackCard(d)
+  if (!p) return { ok: false, msg: '这张卡片打不开了，请对方再发一次。' }
+  const curIsIt = state.sid === p.sid && (state.kind === 'own' || state.kind === 'remote')
+  const mine = (curIsIt && state.kind === 'own') || (state.g.shelf[p.sid] && state.g.shelf[p.sid].kind === 'own')
+  if (mine && !opt.asGuest) {
+    // 自己的空间：回到主理人视角；卡片里带着别人的报名，就记进名单
+    if (!(curIsIt && state.kind === 'own')) switchSpace(p.sid)
+    const ev = p.event ? eventById(p.event.id) : null
+    const msg = p.reg ? (ev ? importReg(ev, p.reg, p.inviter).msg : '这场活动已经不在了。') : ''
+    return { ok: true, mine: true, eventId: ev ? ev.id : '', msg }
+  }
+  // 别人的空间：进去做客
+  if (!(curIsIt && state.kind === 'remote' && !!state.preview === !!opt.asGuest)) {
+    stash()
+    if (!opt.asGuest && state.g.shelf[p.sid] && state.g.shelf[p.sid].kind === 'remote') {
+      const w = plain(state.g.shelf[p.sid])
+      delete state.g.shelf[p.sid]
+      swapIn(w)
+    } else swapIn({ ...remoteWorld(p), ...(opt.asGuest ? { preview: true } : {}) })
+  }
+  mergeCard(p)
+  state.entered = true
+  return { ok: true, mine: false, eventId: p.event ? p.event.id : '', msg: '' }
+}
+// 主理人：用朋友的眼睛看这场活动 / 这个空间
+export function previewAsGuest(ev) {
+  if (state.kind !== 'own') return null
+  return openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
+}
+export function exitPreview() { return state.preview ? switchSpace(state.sid) : false }
+// 一张票的 6 位票号（只有真实空间的活动才有；示例里的票用二维码）
+export function ticketCode(x) {
+  if (x.kind === 'own' && (state.kind === 'own' || state.kind === 'remote')) { const e = eventById(x.eventId); const r = e && me.value && myReg(e, me.value.id); return r ? r.code : '' }
+  if (x.kind === 'shelf') { const w = state.g.shelf[x.sid]; const e = w && w.events.find((v) => v.id === x.eventId); const r = e && e.registrations.find((v) => v.memberId === w.meId); return r ? r.code : '' }
+  return ''
+}
+// 真实空间里的客人：留个名字就报名（同时成为这家的社群成员）
+export function signUp(ev, name, plusOne) {
+  name = String(name || '').trim()
+  if (!me.value) {
+    if (!name) return { ok: false, msg: '怎么称呼你？' }
+    joinWithInvite({ name, phone: '', inviteCode: '' })
+  }
+  // 预览里的「朋友」是假扮的：同一个名字算同一个人，主理人自己反复试也不会记出一串重名
+  if (!me.value.gid) me.value.gid = state.preview ? 'pv-' + me.value.name : myGid()
+  if (!state.preview) state.g.profile.name = me.value.name
+  const r = register(ev, me.value.id, plusOne)
+  if (r.ok && !state.preview) addPiece({ sid: state.sid, type: state.type, name: state.space.name, how: `报名了${qt(ev.title)}` })
+  return r
 }

@@ -34,7 +34,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { me, applyHost, lendInfo, spaceShort } from '../../store'
+import { me, applyHost, lendInfo, spaceShort, ymd } from '../../store'
 import { DEFAULT_SPLIT } from '../../store/collab'
 import SplitPicker from '../../components/SplitPicker.vue'
 const space = ref('gallery')
@@ -43,7 +43,7 @@ const info = computed(() => lendInfo(space.value))
 const short = (t) => spaceShort(t)
 const skills = ['针织', '手工', '烘焙', '画画', '花艺', '陶艺', '讲书', '音乐', '其他']
 const t = new Date(Date.now() + 10 * 86400000)
-const f = reactive({ title: '', skill: '针织', date: t.toISOString().slice(0, 10), time: '14:00', capacity: 8, price: 98, note: '', split: DEFAULT_SPLIT })
+const f = reactive({ title: '', skill: '针织', date: ymd(t), time: '14:00', capacity: 8, price: 98, note: '', split: DEFAULT_SPLIT })
 function submit() {
   const h = applyHost({ ...f, space: space.value })
   if (h) uni.redirectTo({ url: '/pages/host/detail?id=' + h.id })
