@@ -38,6 +38,8 @@
       <view class="stat" @click="yue('events')"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
     </view>
     <button v-else-if="firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
+    <!-- 店家自己的小程序（主理人在空间资料里贴的链接）：朋友点一下过去 -->
+    <button v-if="shopMini" :class="['btn', 'ghost', firstType ? 'cta2' : 'cta']" @click="toShopMini">{{ miniLabel(shopMini) }}</button>
     <!-- 真实空间的预约：主理人看到有几个等回复；客人看到自己约的下一个 -->
     <view v-if="isOwn && pendingBooks" class="bk-note" @click="yue('booking')">{{ pendingBooks }} 个预约等你回复</view>
     <view v-else-if="isRemote && myNextBook" class="bk-note" @click="go('/pages/booking/detail?id=' + myNextBook.id)">{{ myNextLabel }}</view>
@@ -91,6 +93,7 @@ import { showFlash } from '../../store/flash'
 import { pull } from '../../store/sync'
 import { firstShown, imgFail } from '../../store/img'
 import { warm } from '../../store/cloud'
+import { miniOf, miniLabel, openMini } from '../../store/mini'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
@@ -119,6 +122,9 @@ const greeting = computed(() => {
 })
 const EN = { gallery: 'Art Space', cafe: 'Café', restaurant: 'Restaurant', bookstore: 'Bookstore', boutique: 'Boutique', bar: 'Bar' }
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
+// 店家自己的小程序：只给朋友看（主理人自己在「朋友看到的样子」里也看得到）；空间已经拿掉了就不放
+const shopMini = computed(() => (!isOwner.value && isReal.value && !(isRemote.value && state.gone) ? miniOf(state.space.mini) : null))
+const toShopMini = () => openMini(shopMini.value, shortName.value)
 const pendingBooks = computed(() => state.bookings.filter((b) => b.status === 'pending').length)
 const myNextBook = computed(() => (me.value ? state.bookings.filter((b) => b.memberId === me.value.id && !b.refused && ['pending', 'confirmed', 'proposed'].includes(b.status) && b.date >= today)
   .sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))[0] : null))
@@ -182,6 +188,7 @@ onShareAppMessage(() => (isRemote.value && state.gone ? { title: '得月 WITH MO
 .open-t { font-family: var(--f-body); font-size: 46rpx; color: var(--moon); margin-top: 10rpx; letter-spacing: 2rpx; }
 .open-s { font-size: 20rpx; letter-spacing: 5rpx; color: #4a4a4a; margin-top: 4rpx; }
 .cta { margin-top: 40rpx; }
+.cta2 { margin-top: 20rpx; }
 .bk-note { margin: 28rpx 0 8rpx; font-size: 26rpx; color: var(--moon); line-height: 1.6; }
 .first { margin-top: 36rpx; }
 .first-s { margin-top: 20rpx; }

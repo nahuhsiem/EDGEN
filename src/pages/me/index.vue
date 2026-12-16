@@ -130,9 +130,9 @@ import { pickCover } from '../../store/img'
 import { net, pull } from '../../store/sync'
 // 页脚：版本，和数据现在存在哪里
 const foot = computed(() => {
-  if (!net.on) return '得月 WITH MOON · 原型 v0.22.2 · 数据只保存在本机'
+  if (!net.on) return '得月 WITH MOON · 原型 v0.23.0 · 数据只保存在本机'
   const n = state.g.out.length
-  return n ? `得月 WITH MOON · v0.22.2 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.22.2 · 已连上云端'
+  return n ? `得月 WITH MOON · v0.23.0 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.23.0 · 已连上云端'
 })
 const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
 const open = reactive({ space: false, intro: false, offer: false })

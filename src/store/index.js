@@ -9,6 +9,7 @@ import { CITIES } from './city'
 import { unpackCard, cardPath } from './share'
 import { cloudOn, shareImage } from './cloud'
 import { G, forgetGroup } from './gcache'
+import { miniOf } from './mini'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -1035,6 +1036,8 @@ const spaceFields = (f, sid) => {
     hours: String(f.hours || '').trim(), intro: String(f.intro || '').trim(), ...pos }
   // 没给封面（编辑页上没动过）：保留原来的
   if (f.cover !== undefined) out.cover = f.cover || ''
+  // 自家小程序：编辑页给了才动（null = 拿掉）
+  if (f.mini !== undefined) out.mini = miniOf(f.mini)
   return out
 }
 // 主理人添加自己的空间
@@ -1065,7 +1068,7 @@ export function adoptOwn(sid, d) {
   const type = TEMPLATES[d.type] ? d.type : 'cafe'
   const world = { ...blankWorld(type), kind: 'own', sid, role: 'owner', cloud: 1, openDays: Array.isArray(d.openDays) && d.openDays.length ? [...d.openDays] : [0, 1, 2, 3, 4, 5, 6],
     space: { appointmentOnly: false, bookingNote: '', name: String(sp.name || ''), city: '宁波', district: sp.district || '', districtName: sp.districtName || '', area: sp.area || '', address: sp.address || '',
-      hours: sp.hours || '', intro: sp.intro || '', cover: sp.cover || '', x: Number(sp.x) || 50, y: Number(sp.y) || 50, placed: !!sp.placed } }
+      hours: sp.hours || '', intro: sp.intro || '', cover: sp.cover || '', x: Number(sp.x) || 50, y: Number(sp.y) || 50, placed: !!sp.placed, mini: miniOf(sp.mini) } }
   // 这台手机上正开着它（之前是当客人点卡片进来的）：原地换成主理人的；否则先收着，在「我的 · 空间」里能看到
   if (state.sid === sid && (state.kind === 'own' || state.kind === 'remote') && !state.preview) swapIn(world)
   else state.g.shelf[sid] = world
@@ -1252,10 +1255,12 @@ export function previewAsGuest(ev) {
   // 小组也一样：话题和云上最近的帖子（主理人收起来的不带），朋友报了名以后在预览里看得到。只放这次预览里，不碰云
   const grp = { topics: plain((state.topics || []).filter((t) => t.kind !== 'event')),
     posts: plain(((G[state.sid] || {}).posts || []).filter((p) => !p.hidden).slice(0, 30)).map((p) => ({ ...p, mine: false, liked: false, comments: p.comments.slice(-20).map((c) => ({ ...c, mine: false })) })) }
+  // 自家小程序的链接：卡片里不带（朋友从云上拿到），预览时也直接带过去
+  const mini = miniOf(state.space.mini)
   const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
   if (r && r.ok && state.preview) {
     Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use, topics: grp.topics, posts: grp.posts })
-    Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt })
+    Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt, mini })
   }
   return r
 }

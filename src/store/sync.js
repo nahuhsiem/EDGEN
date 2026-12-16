@@ -10,6 +10,7 @@ import { state, markOp, dropOps, onMark, myGid, newRid, newMemberIn, addPiece, a
 import { TEMPLATES } from './templates'
 import { cloudOn, call, upload, online, isLocalFile, isCloudFile, dropLocal } from './cloud'
 import { setGroup, putPost, dropCached, dropCachedCm, viewOf } from './gcache'
+import { miniOf } from './mini'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -29,7 +30,7 @@ export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid ==
 function spaceData(w, keep) {
   const s = w.space
   const d = { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
-    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed }, book: bookData(w), topics: topicsData(w) }
+    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed, mini: miniOf(s.mini) }, book: bookData(w), topics: topicsData(w) }
   if (keep) d.keepCover = true
   return d
 }
@@ -97,6 +98,8 @@ function spaceIn(w, r, own) {
   const s = r.space || {}
   const keys = own ? ['name', 'district', 'districtName', 'area', 'address', 'hours', 'intro', 'x', 'y', 'placed'] : ['name', 'district', 'address', 'hours', 'intro', 'x', 'y']
   keys.forEach((k) => { if (s[k] !== undefined && w.space[k] !== s[k]) w.space[k] = s[k] })
+  // 自家小程序的链接（0.23 起）：云上没有这一项（旧的云函数）就不动；null = 主理人拿掉了
+  if (s.mini !== undefined) { const m = miniOf(s.mini); if (JSON.stringify(miniOf(w.space.mini)) !== JSON.stringify(m)) w.space.mini = m }
   coverIn(w.space, s.cover)
   if (TEMPLATES[r.type] && w.type !== r.type) w.type = r.type
   if (Array.isArray(r.openDays) && r.openDays.length && JSON.stringify(w.openDays) !== JSON.stringify(r.openDays)) w.openDays = r.openDays

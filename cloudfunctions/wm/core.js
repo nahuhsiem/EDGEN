@@ -13,7 +13,7 @@ var C_EVENT = 'wm_events' // _id = sid + '.' + eid
 // 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
 // 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
 var BOOK_KEY = '..books'
-var VERSION = 1
+var VERSION = 2
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
@@ -110,6 +110,20 @@ function cleanTopics(list) {
   })
 }
 
+// 店家自己的小程序（0.23 起）：主理人贴的链接（那个小程序右上角「…」→「复制链接」拿到的 #小程序://…），
+// 或者 AppID 加页面路径。和小程序里 src/store/mini.js 的 miniOf 规矩一致；不像样的当没有（null）
+var MINI_LINK = '#小程序://'
+function cleanMini(m) {
+  if (!m || typeof m !== 'object') return null
+  var label = str(m.label, 10)
+  var link = typeof m.link === 'string' ? m.link.trim() : ''
+  if (link.indexOf(MINI_LINK) === 0 && link.length > MINI_LINK.length && link.length <= 200 && !/[\x00-\x1f]/.test(link)) return { link: link, appId: '', path: '', label: label }
+  var appId = typeof m.appId === 'string' ? m.appId : ''
+  var path = typeof m.path === 'string' ? m.path : ''
+  if (/^wx[0-9a-f]{16}$/.test(appId) && path.length <= 200 && /^[\w\-./?=&%~+,;:@]*$/.test(path)) return { link: '', appId: appId, path: path, label: label }
+  return null
+}
+
 function cleanSpace(d) {
   var s = (d && d.space) || {}
   var days = Array.isArray(d && d.openDays) ? d.openDays.map(Number).filter(function (x) { return x >= 0 && x <= 6 && Math.floor(x) === x }) : []
@@ -125,6 +139,8 @@ function cleanSpace(d) {
       name: str(s.name, 20), district: str(s.district, 40), districtName: str(s.districtName, 12), area: str(s.area, 16), address: str(s.address, 40),
       hours: str(s.hours, 30), intro: str(s.intro, 80), cover: /^cloud:\/\//.test(s.cover || '') ? str(s.cover, 300) : '',
       x: num(s.x, 0, 100, 50), y: num(s.y, 0, 100, 50), placed: !!s.placed,
+      // 旧版本的小程序不带这一项：undefined，保存时云上原来的不动（见 saveSpace）
+      mini: s.mini === undefined ? undefined : cleanMini(s.mini),
     },
   }
 }
@@ -426,6 +442,11 @@ var actions = {
     var c = cleanSpace(d)
     if (!c.space.name) return Promise.resolve(fail('bad', 'name'))
     return st.get(C_SPACE, d.sid).then(function (sp) {
+      // 没带小程序链接（旧版本）：留着云上原来的；数据库里不存 undefined
+      if (c.space.mini === undefined) {
+        if (sp && sp.space && sp.space.mini) c.space.mini = sp.space.mini
+        else delete c.space.mini
+      }
       if (!sp) {
         var book = c.book || cleanBook(null), topics = c.topics || []
         return st.add(C_SPACE, { _id: d.sid, owner: cx.openid, type: c.type, openDays: c.openDays, space: c.space, book: book, topics: topics, rev: 1, at: cx.now, gone: false })

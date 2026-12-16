@@ -37,7 +37,20 @@
     <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
     <view class="row" style="gap:36rpx;margin:12rpx 0 40rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="dropCover">去掉</text></view>
 
-    <button :class="['btn', !ok && 'off']" @click="save">{{ isNew ? '建好了' : '保存' }}</button>
+    <block v-if="!isNew">
+      <view class="label">自家小程序（有的话）</view>
+      <view class="muted mini-s">店里已经有自己的小程序，比如预约、点单？在它右上角「…」里点「复制链接」，粘贴到这里。朋友在得月的空间主页上点一下就能过去。</view>
+      <input class="input" v-model="f.mini" maxlength="240" placeholder="#小程序://…" />
+      <view v-if="!mini.ok" class="mini-err">这不像小程序链接。没有「复制链接」的话，填小程序的 AppID 和页面路径，中间空一格。</view>
+      <block v-else-if="!mini.empty">
+        <view class="label">按钮上写</view>
+        <input class="input" v-model="f.miniLabel" maxlength="10" :placeholder="MINI_LABEL" />
+        <view class="tags"><text v-for="t in MINI_LABELS" :key="t" :class="['tag', f.miniLabel === t && 'on']" @click="f.miniLabel = f.miniLabel === t ? '' : t">{{ t }}</text></view>
+        <view class="mini-try"><text class="link" @click="tryMini">试一下</text></view>
+      </block>
+    </block>
+
+    <button :class="['btn', 'sp-save', !(ok && mini.ok) && 'off']" @click="save">{{ isNew ? '建好了' : '保存' }}</button>
     <view v-if="isNew" class="muted sp-note">{{ net.on ? '空间的资料会存到云端。换了手机，用同一个微信打开得月就能找回来。' : '空间的资料现在只存在这台手机上。发出去的活动卡片会带着它，朋友点开就能看到。' }}</view>
     <view v-else class="sp-del"><text class="link" @click="del">删除这个空间</text></view>
   </view>
@@ -53,11 +66,16 @@ import { CITIES, cityMapSvg } from '../../store/city'
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
 import { net } from '../../store/sync'
+import { parseMini, miniOf, miniText, openMini, MINI_LABEL, MINI_LABELS } from '../../store/mini'
 
 const inst = getCurrentInstance()
 const isNew = ref(true)
 const DAYS = [{ k: 1, t: '周一' }, { k: 2, t: '周二' }, { k: 3, t: '周三' }, { k: 4, t: '周四' }, { k: 5, t: '周五' }, { k: 6, t: '周六' }, { k: 0, t: '周日' }]
-const f = reactive({ name: '', type: 'cafe', district: '', area: '', address: '', openDays: [...TEMPLATES.cafe.openDays], hours: '', intro: '', cover: '' })
+const f = reactive({ name: '', type: 'cafe', district: '', area: '', address: '', openDays: [...TEMPLATES.cafe.openDays], hours: '', intro: '', cover: '', mini: '', miniLabel: '' })
+// 自家小程序的链接：边填边认
+const mini = computed(() => parseMini(f.mini))
+const miniData = () => (mini.value.empty ? null : { link: mini.value.link, appId: mini.value.appId, path: mini.value.path, label: f.miniLabel.trim() })
+const tryMini = () => openMini(miniData(), f.name.trim())
 const touched = reactive({ days: false })
 // 地图上的位置：点过就用点的（placed）；没点过，跟着区和地标自动放
 const placed = ref(false), spot = ref(null), seed = ref('n' + Math.random())
@@ -76,7 +94,9 @@ onLoad((q) => {
   if (isNew.value) return
   uni.setNavigationBarTitle({ title: '空间资料' })
   const s = state.space
-  Object.assign(f, { name: s.name, type: state.type, district: s.districtName || '', area: s.area || '', address: s.address || '', openDays: [...state.openDays], hours: s.hours || '', intro: s.intro || '', cover: s.cover || '' })
+  const m = miniOf(s.mini)
+  Object.assign(f, { name: s.name, type: state.type, district: s.districtName || '', area: s.area || '', address: s.address || '', openDays: [...state.openDays], hours: s.hours || '', intro: s.intro || '', cover: s.cover || '',
+    mini: miniText(m), miniLabel: m ? m.label : '' })
   touched.days = true
   seed.value = state.sid
   if (s.placed) { placed.value = true; spot.value = { x: s.x, y: s.y } }
@@ -127,7 +147,11 @@ function del() {
 
 function save() {
   if (!ok.value) return uni.showToast({ title: '先给空间起个名字', icon: 'none' })
+  if (!mini.value.ok) return uni.showToast({ title: '小程序链接不对，改一下或清空', icon: 'none' })
   const data = { ...f, name: f.name.trim(), x: pos.value.x, y: pos.value.y, placed: placed.value }
+  delete data.miniLabel
+  if (isNew.value) delete data.mini
+  else data.mini = miniData()
   if (isNew.value) {
     const sid = createSpace(data)
     uni.reLaunch({ url: '/pages/lit/index?mine=1&sid=' + sid })
@@ -154,6 +178,10 @@ function save() {
 .pm-dot { position: absolute; width: 20rpx; height: 20rpx; margin: -10rpx 0 0 -10rpx; border-radius: 50%; background: #f5f5f5; box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35), 0 0 0 1px #e9c98e; }
 .cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
 .sp-note { margin-top: 20rpx; text-align: center; }
+.mini-s { margin: 4rpx 0 12rpx; line-height: 1.7; }
+.mini-err { font-size: 22rpx; color: #9a3b2e; line-height: 1.7; margin-top: 10rpx; }
+.mini-try { margin: 8rpx 0 0; }
+.sp-save { margin-top: 48rpx; }
 .sp-del { margin-top: 56rpx; text-align: center; }
 .sp-del .link { color: var(--stone); border-bottom-color: var(--stone); }
 </style>

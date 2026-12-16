@@ -179,6 +179,20 @@ function run(cx, core) {
       .then(function () { return call(g1, { action: 'look', sid: tag }) })
       .then(function (l) { return l.ok && l.space.cover === c1 && l.space.intro === '改了' ? true : { ok: false, note: brief(l.space) } })
   }) })
+  // 自家小程序的链接（0.23）：真的数据库里也要「旧版本保存时不丢、拿掉就没了」
+  then(function () { return step('自家小程序：链接存得下，旧版本保存不丢，拿掉就没了', function () {
+    var c1 = 'cloud://zz-selftest/covers/' + tag + '/space-a.jpg', link = '#小程序://自检/预约/' + tag
+    return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', space: { name: '自检空间', intro: '改了', cover: c1, mini: { link: link, label: '去小程序预约' } } })
+      .then(function () { return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', keepCover: true, space: { name: '自检空间', intro: '改了', cover: '' } }) })
+      .then(function () { return call(g1, { action: 'look', sid: tag }) })
+      .then(function (l) {
+        var m = l.ok && l.space.mini
+        if (!(m && m.link === link && m.label === '去小程序预约' && l.space.cover === c1)) return { ok: false, note: brief(l.space) }
+        return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', keepCover: true, space: { name: '自检空间', intro: '改了', cover: '', mini: null } })
+          .then(function () { return call(g1, { action: 'look', sid: tag }) })
+          .then(function (l2) { return l2.ok && l2.space.mini === null && l2.space.cover === c1 ? true : { ok: false, note: brief(l2.space) } })
+      })
+  }) })
   // 预约：一个项目、每个时段 1 位。日子用真的今天往后数（北京时间）
   var bookKey = tag + core.BOOK_KEY, winner = '', kidW = ''
   var bday = new Date(Date.now() + 8 * 3600000 + 3 * 86400000).toISOString().slice(0, 10)
