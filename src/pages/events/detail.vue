@@ -12,7 +12,7 @@
       <view class="gap" />
       <view v-if="ev.desc" class="body">{{ ev.desc }}</view>
       <view v-if="ev.desc" class="gap" />
-      <view v-if="isRemote" class="muted">限 {{ ev.capacity }} 位<text v-if="ev.price"> · 费用现场或微信里交给主理人</text></view>
+      <view v-if="isRemote" class="muted">限 {{ ev.capacity }} 位<text v-if="seatNote"> · {{ seatNote }}</text><text v-if="ev.price"> · 费用现场或微信里交给主理人</text></view>
       <view v-else class="muted">已确认 {{ seatsUsed(ev) }}/{{ ev.capacity }} 位<text v-if="waitlist(ev).length">，候补 {{ waitlist(ev).length }} 位</text></view>
     </view>
 
@@ -41,8 +41,8 @@
         </view>
         <text :class="['tag', r.status === 'waitlist' ? 'warn' : r.checkedIn ? 'ok' : '']">{{ r.status === 'waitlist' ? '候补' : r.checkedIn ? '已签到' : '未签到' }}</text>
       </view>
-      <view v-if="!ev.registrations.length" class="card muted">{{ isOwn ? '还没有人报名。把活动转发出去；朋友报名后会发回一张卡片，你点开它，名字就记在这里。' : '还没有人报名' }}</view>
-      <view v-if="isOwn && waitlist(ev).length" class="muted wl-note">候补的朋友，手机上显示的还是报名成功。记得在微信里跟 TA 说一声。</view>
+      <view v-if="!ev.registrations.length" class="card muted">{{ !isOwn ? '还没有人报名' : net.on ? '还没有人报名。把活动转发出去；朋友报名后，名字会自己出现在这里。' : '还没有人报名。把活动转发出去；朋友报名后会发回一张卡片，你点开它，名字就记在这里。' }}</view>
+      <view v-if="isOwn && wlNote" class="muted wl-note">{{ wlNote }}</view>
       <view v-if="isOwn" class="card">
         <view class="label" style="margin-top:0">微信里说要来的人，在这里记一笔</view>
         <view class="row">
@@ -55,22 +55,35 @@
 
     <!-- 真实空间里的客人：留个名字就报名，再把报名发给主理人 -->
     <block v-else-if="isRemote">
-      <block v-if="reg">
+      <block v-if="state.gone || ev.cancelled">
+        <view class="banner">{{ state.gone ? '主理人已经把这家空间从得月上拿掉了。' : '主理人取消了这场活动。' }}</view>
+        <view v-if="!state.gone" class="acts"><text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text></view>
+      </block>
+      <block v-else-if="reg && !signing">
         <view class="card ticket">
           <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中' }}</view>
           <view class="code">{{ reg.code }}</view>
-          <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text> · 到场把票号给主理人看</view>
-          <view v-if="!past" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
+          <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text><text v-if="reg.status === 'confirmed' && !reg.checkedIn"> · 到场把票号给主理人看</text></view>
+          <view v-if="reg.checkedIn" class="tag ok" style="margin-top:12rpx">已签到</view>
+          <view v-else-if="!past && reg.status === 'confirmed'" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
         </view>
-        <view class="tell">
-          <view class="tell-t">{{ reg.told ? '已发给主理人' : '还差一步：告诉主理人' }}</view>
-          <view class="muted">{{ reg.told ? '主理人点开那张卡片，你就在名单上了。名额满了的话，TA 会在微信里告诉你。没发成可以再发一次。' : '把这张报名卡片发给主理人，或者发到 TA 在的群里。TA 点开，你的名字就在名单上了。' }}</view>
+        <!-- 已经签到了：下面这些「有没有告诉主理人」的话就不用说了 -->
+        <view v-if="reg.checkedIn" />
+        <!-- 连着云：报名已经在主理人的名单上了，不用再发卡片 -->
+        <view v-else-if="sent" class="tell">
+          <view class="tell-t">{{ reg.status === 'confirmed' ? '主理人已经收到' : '名额满了，你排在候补' }}</view>
+          <view class="muted">{{ reg.status === 'confirmed' ? '你的名字已经在名单上了，不用再另外告诉 TA。' : '有人取消会按顺序补上。补上以后，这里会变成入场票。' }}</view>
+        </view>
+        <!-- 没连云、没发出去，或者主理人那边还是旧版本：照旧把报名卡片发给主理人 -->
+        <view v-else class="tell">
+          <view class="tell-t">{{ waiting ? '还没发出去' : reg.told ? '已发给主理人' : '还差一步：告诉主理人' }}</view>
+          <view class="muted">{{ waiting ? '网络好了会自动再发。着急的话，也可以把这张报名卡片发给主理人。' : reg.told ? '主理人点开那张卡片，你就在名单上了。名额满了的话，TA 会在微信里告诉你。没发成可以再发一次。' : '把这张报名卡片发给主理人，或者发到 TA 在的群里。TA 点开，你的名字就在名单上了。' }}</view>
           <button :class="['btn', reg.told && 'ghost']" style="margin-top:28rpx" open-type="share" data-kind="reg" @click="shareTap('reg')">{{ reg.told ? '再发一次' : '发给主理人' }}</button>
         </view>
         <view class="acts">
           <text class="link" @click="go('/pages/dex/index')">看我的拼图</text>
           <text class="link" @click="toHome">进店看看</text>
-          <text class="link" @click="doCancel">取消报名</text>
+          <text v-if="!reg.checkedIn" class="link" @click="doCancel">取消报名</text>
         </view>
       </block>
       <block v-else-if="past">
@@ -78,6 +91,7 @@
         <view class="acts"><text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text></view>
       </block>
       <block v-else>
+        <view v-if="ev.dropped" class="banner">你在这场的报名已经不在名单上了。可以重新报名，或者问问主理人。</view>
         <view class="card">
           <view class="label" style="margin-top:0">怎么称呼你（主理人会看到）</view>
           <input class="input" v-model="myName" placeholder="名字" maxlength="20" />
@@ -85,7 +99,7 @@
         <view v-if="ev.allowPlusOne" class="card between">
           <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
         </view>
-        <button :class="['btn', !canSign && 'off']" @click="doSignUp">报名</button>
+        <button :class="['btn', (!canSign || signing) && 'off']" @click="doSignUp">{{ signing ? '正在报名…' : '报名' }}</button>
         <view class="acts">
           <text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text>
           <button class="link-btn" open-type="share" data-kind="event" @click="shareTap('event')">转发给朋友</button>
@@ -125,19 +139,32 @@
 <script setup>
 import { art } from '../../store/art'
 import { ref, computed } from 'vue'
-import { onLoad, onShow, onShareAppMessage } from '@dcloudio/uni-app'
+import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel, ymd,
   shareInfo, signUp, addRegByName, previewAsGuest, exitPreview } from '../../store'
 import { showFlash } from '../../store/flash'
+import { net, pull, settle, joinQueued } from '../../store/sync'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
 const coverOf = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
-const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null)
+const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null), signing = ref(false)
 onLoad((q) => (id.value = q.id))
 // 从卡片直接进来时，这一页前面没有别的页，给一个回主页的入口
 const solo = ref(false)
-onShow(() => { showFlash(); solo.value = getCurrentPages().length <= 1 })
+// 连着云的时候：打开这一页就看一眼云上的最新情况。主理人停在这一页，每半分钟再看一眼有没有新的报名
+// （最多看十分钟；再久就等下次打开这一页）
+let poll = null, polls = 0
+const stopPoll = () => { if (poll) { clearInterval(poll); poll = null } }
+onShow(() => {
+  showFlash(); solo.value = getCurrentPages().length <= 1
+  // 主理人打开活动页就是来看名单的：每次都取最新的，不管刚才取没取过
+  pull(net.on && isOwn.value)
+  stopPoll()
+  if (net.on && isOwn.value) { polls = 0; poll = setInterval(() => { if (++polls > 20) stopPoll(); else pull(true) }, 30000) }
+})
+onHide(stopPoll)
+onUnload(stopPoll)
 const ev = computed(() => eventById(id.value))
 const reg = computed(() => (me.value && ev.value ? myReg(ev.value, me.value.id) : null))
 const blocked = computed(() => ev.value.membersOnly && state.role === 'guest')
@@ -146,6 +173,30 @@ const confirmed = computed(() => ev.value.registrations.filter((r) => r.status =
 const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length)
 const past = computed(() => ev.value.date < ymd(new Date()))
 const canSign = computed(() => !!me.value || !!myName.value.trim())
+// 主理人用朋友的眼睛看的时候：这场活动自己在不在云上（在，朋友报名就会直接到名单上）
+const previewOnCloud = computed(() => {
+  const own = state.preview ? state.g.shelf[state.sid] : null
+  const e = own && own.events ? own.events.find((x) => x.id === id.value) : null
+  return !!(e && e.cloud)
+})
+// 我的报名是不是已经在主理人的名单上了；是不是还排着队没发出去
+const sent = computed(() => net.on && !!reg.value && (state.preview ? previewOnCloud.value : reg.value.cloud === 1))
+const waiting = computed(() => net.on && !state.preview && !!ev.value && joinQueued(state.sid, ev.value.id))
+// 客人报名前：云上说还剩多少位置
+const seatNote = computed(() => {
+  const s = ev.value && ev.value.seats
+  if (!s || reg.value || past.value || ev.value.cancelled) return ''
+  if (s.used >= s.cap || s.wait > 0) return '已经报满，现在报名排候补'
+  // 快满了才提醒；还没有人报的时候不说（「限 2 位 · 还剩 2 位」是废话）
+  return s.used > 0 && s.cap - s.used <= 3 ? `还剩 ${s.cap - s.used} 位` : ''
+})
+// 主理人：候补里有谁不知道自己在候补
+const wlNote = computed(() => {
+  const w = waitlist(ev.value)
+  if (!w.length) return ''
+  if (!net.on) return '候补的朋友，手机上显示的还是报名成功。记得在微信里跟 TA 说一声。'
+  return w.some((r) => !r.live) ? '候补里有人不是自己在小程序里报的（你手记的，或者发卡片来的），TA 不知道自己排在候补。记得在微信里说一声。' : ''
+})
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = computed(() => W[new Date(ev.value.date + 'T00:00:00').getDay()])
 const name = (mid) => memberById(mid)?.name || '已移除'
@@ -156,12 +207,24 @@ function doRegister() {
   const r = register(ev.value, me.value.id, plusOne.value)
   uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
 }
-function doSignUp() {
+async function doSignUp() {
+  if (signing.value) return
   const r = signUp(ev.value, myName.value, plusOne.value)
-  uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
+  // 没连云（或者是主理人在预览）：和以前一样，票先记在手机上
+  if (!r.ok || !net.on || state.preview) return uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
+  // 连着云：等云端回话，才知道是报上了还是排在候补（等不到就先记在手机上，后面自动再发）
+  signing.value = true
+  await settle(6000)
+  signing.value = false
+  const e = ev.value, mine = reg.value
+  if (!e) return
+  if (!mine) return uni.showToast({ title: e.cancelled ? '这场活动取消了' : '名单已经满了，没有报上', icon: 'none' })
+  if (mine.cloud !== 1) return uni.showToast({ title: '先记在手机上了', icon: 'none' })
+  uni.showToast({ title: mine.status === 'waitlist' ? '名额已满，已加入候补' : '报名成功', icon: mine.status === 'waitlist' ? 'none' : 'success' })
 }
 function doCancel() {
-  uni.showModal({ title: '取消报名？', content: isRemote.value ? '如果已经告诉过主理人，记得也跟 TA 说一声。' : '', success: (res) => res.confirm && cancel(ev.value, me.value.id) })
+  const content = !isRemote.value ? '' : sent.value ? '位置会让给候补的朋友。' : '如果已经告诉过主理人，记得也跟 TA 说一声。'
+  uni.showModal({ title: '取消报名？', content, success: (res) => res.confirm && ev.value && me.value && cancel(ev.value, me.value.id) })
 }
 function addOne() {
   const r = addRegByName(ev.value, addName.value, addPlus.value)
@@ -193,6 +256,7 @@ onShareAppMessage((res) => {
   if (!ev.value) return { title: '得月 WITH MOON', path: '/pages/map/index' }
   if (!isReal.value) return { title: ev.value.title, path: `/pages/events/detail?id=${ev.value.id}&inv=${me.value ? me.value.inviteCode : 'ch_store'}` }
   const kind = res && res.from === 'button' && res.target && res.target.dataset ? res.target.dataset.kind : ''
+  if (isRemote.value && (state.gone || ev.value.cancelled)) return state.gone ? { title: '得月 WITH MOON', path: '/pages/map/index' } : shareInfo()
   return shareInfo(ev.value, kind === 'reg' ? reg.value : null)
 })
 </script>

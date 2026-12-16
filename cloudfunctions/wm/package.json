@@ -1,0 +1,11 @@
+{
+  "name": "wm",
+  "version": "1.0.0",
+  "description": "得月 WITH MOON 的云函数：空间、活动、报名名单",
+  "main": "index.js",
+  "license": "UNLICENSED",
+  "private": true,
+  "dependencies": {
+    "wx-server-sdk": "~2.6.3"
+  }
+}

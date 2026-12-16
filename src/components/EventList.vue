@@ -14,13 +14,13 @@
     <view v-if="isOwner" class="between recipe-bar" :style="isReal ? '' : 'padding-top:0'" @click="go('/pages/recipes/index')"><text>没想好办什么？看看活动配方</text><text class="link">配方 ›</text></view>
     <view v-if="!list.length" class="el-empty">
       <view class="el-empty-t">{{ isOwner ? '还没有活动' : '这里暂时没有新的活动' }}</view>
-      <view class="muted">{{ isOwner ? '发第一场，然后把它转发给朋友和熟客。' : '主理人发了新活动，再转发给你的时候会出现在这里。' }}</view>
+      <view class="muted">{{ isOwner ? '发第一场，然后把它转发给朋友和熟客。' : onCloud ? '主理人发了新活动，会出现在这里。' : '主理人发了新活动，再转发给你的时候会出现在这里。' }}</view>
       <button v-if="isOwner" class="btn el-empty-b" @click="go('/pages/events/edit')">发一场活动</button>
     </view>
     <view v-for="e in list" :key="e.id" class="card ev" :style="past(e) ? 'opacity:.55' : ''" @click="go('/pages/events/detail?id=' + e.id)">
       <view class="ev-date en"><text class="ev-d">{{ e.date.slice(8) }}</text><text class="ev-m">{{ Number(e.date.slice(5, 7)) }}月</text></view>
       <view style="flex:1;min-width:0">
-      <view class="between"><text class="h2">{{ e.title }}</text><text v-if="past(e)" class="tag">已结束</text><text v-else-if="e.membersOnly" class="tag">仅社群成员</text></view>
+      <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.cancelled" class="tag">已取消</text><text v-else-if="past(e)" class="tag">已结束</text><text v-else-if="e.membersOnly" class="tag">仅社群成员</text></view>
       <view v-if="e.hostedBy" class="muted" style="color:#12365a">{{ authorName(e.hostedBy) }} 借场地办</view>
       <view class="muted">{{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
       <view class="gap" />
@@ -40,6 +40,9 @@
 <script setup>
 import { computed } from 'vue'
 import { state, isOwner, isReal, isRemote, shortName, me, seatsUsed, waitlist, myReg, incomingCollabs, spaceShort, hostAppsForMe, authorName } from '../store'
+import { net } from '../store/sync'
+// 朋友转来的空间：主理人那边连着云的话，新活动会自己出现，不用等 TA 再转发
+const onCloud = computed(() => net.on && isRemote.value && state.cloud === 1)
 const incoming = computed(() => (isOwner.value ? incomingCollabs() : []))
 const short = (t) => spaceShort(t)
 const apps = computed(() => (isOwner.value ? hostAppsForMe().filter((h) => h.status === 'applied') : []))

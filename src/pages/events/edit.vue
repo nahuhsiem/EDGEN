@@ -35,6 +35,7 @@ import { onLoad } from '@dcloudio/uni-app'
 import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, recipeById, ymd, seatsUsed } from '../../store'
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
+import { net } from '../../store/sync'
 const pick = async () => { const c = await pickCover(); if (c) f.cover = c }
 const today = ymd(new Date())
 const f = reactive({
@@ -70,7 +71,7 @@ function save() {
     const used = seatsUsed(old.value)
     if (data.capacity < used) return uni.showToast({ title: `已经有 ${used} 位确认了，名额不能更少`, icon: 'none' })
     updateEvent(old.value, data)
-    setFlash(isReal.value ? '改好了。时间地点变了的话，再转发一次，朋友那边才会更新' : '改好了')
+    setFlash(!isReal.value ? '改好了' : net.on ? '改好了。朋友再打开这场活动，看到的就是新的' : '改好了。时间地点变了的话，再转发一次，朋友那边才会更新')
     return goBack()
   }
   const ev = addEvent(data)
@@ -80,7 +81,7 @@ function save() {
 function del() {
   const n = old.value.registrations.length
   uni.showModal({
-    title: '删除这场活动？', content: n ? `已经有 ${n} 人报名，删除后名单也会一起删掉。记得告诉他们。` : '删除后找不回来。', confirmText: '删除', confirmColor: '#b4472e',
+    title: '删除这场活动？', content: n ? `已经有 ${n} 人报名，删除后名单也会一起删掉。${net.on && isReal.value ? '他们的票会显示「活动取消了」，最好再亲口说一声。' : '记得告诉他们。'}` : '删除后找不回来。', confirmText: '删除', confirmColor: '#b4472e',
     success: (res) => {
       if (!res.confirm) return
       removeEvent(old.value.id); setFlash('删掉了')

@@ -12,7 +12,7 @@
       <view v-for="t in tickets" :key="t.id" class="mrow" @click="go('/pages/ticket/index?id=' + t.id)">
         <view class="tk-date"><text class="num tk-dd">{{ t.date.slice(8) }}</text><text class="muted">{{ t.date.slice(5, 7) }} 月</text></view>
         <view class="mrow-body"><view class="mrow-t">{{ t.title }}</view><view class="mrow-s">{{ t.time }} · {{ t.placeName }}</view></view>
-        <text class="mrow-go">看票</text>
+        <text class="mrow-go">{{ ticketWait(t) ? '候补' : '看票' }}</text>
       </view>
     </block>
 
@@ -111,7 +111,7 @@
       </view>
       <view class="between"><text class="muted">同一个空间，三种身份看到的不一样</text><text class="link" @click="go('/pages/me/demo')">更多演示设置</text></view>
     </view>
-    <view class="muted foot">得月 WITH MOON · 原型 v0.18.2 · 数据只保存在本机</view>
+    <view class="muted foot">{{ foot }}</view>
     <PillBar current="me" />
   </view>
 </template>
@@ -121,12 +121,19 @@ import TopMark from '../../components/TopMark.vue'
 import { computed, reactive } from 'vue'
 import PillBar from '../../components/PillBar.vue'
 import { onShow } from '@dcloudio/uni-app'
-import { state, isOwner, isReal, isRemote, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined, realSpaces, switchSpace, leaveToGate, exitPreview, removeSpace } from '../../store'
+import { state, isOwner, isReal, isRemote, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined, ticketWait, realSpaces, switchSpace, leaveToGate, exitPreview, removeSpace } from '../../store'
 import { TEMPLATES } from '../../store/templates'
 import { initialOf } from '../../store/initials'
 import { showFlash } from '../../store/flash'
 import { OFFERS } from '../../store/extras'
 import { pickCover } from '../../store/img'
+import { net, pull } from '../../store/sync'
+// 页脚：版本，和数据现在存在哪里
+const foot = computed(() => {
+  if (!net.on) return '得月 WITH MOON · 原型 v0.19.0 · 数据只保存在本机'
+  const n = state.g.out.length
+  return n ? `得月 WITH MOON · v0.19.0 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.19.0 · 已连上云端'
+})
 const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
 const open = reactive({ space: false, intro: false, offer: false })
 const myApps = computed(() => myHostApps())
@@ -144,7 +151,7 @@ const go = (url) => uni.navigateTo({ url })
 // 真实空间里先只留用得上的两样；其余的（联动、借场地、互助板、盲盒……）要等接上服务器
 const shownTools = computed(() => (isReal.value ? tools.filter((t) => ['Recipes', 'Members'].includes(t.en)) : tools))
 const spaces = computed(() => realSpaces())
-onShow(() => showFlash())
+onShow(() => { showFlash(); pull() })
 function toSpace(s) {
   if (state.preview && s.sid === state.sid) exitPreview()
   else if (!s.cur) switchSpace(s.sid)

@@ -2,6 +2,7 @@
   <view class="wrap home">
     <TopMark />
     <view v-if="state.preview" class="pv" @click="backToOwner"><text>你正在用朋友的眼睛看</text><text class="pv-l">回到主理人视角</text></view>
+    <view v-if="isRemote && state.gone" class="banner">主理人已经把这家空间从得月上拿掉了。不想留着它的话，可以在「我的」最底下把它拿掉。</view>
     <view class="cover">
       <view class="between">
         <view class="cover-type en">{{ EN[state.type] }} · {{ state.space.city === '宁波' ? 'Ningbo' : state.space.city }}</view>
@@ -50,7 +51,7 @@
     </view>
 
     <view v-if="isReal" class="links">
-      <button class="link-btn" open-type="share" @click="shareTap">{{ isOwner ? '转发我的空间' : '转发给朋友' }}</button>
+      <button v-if="!(isRemote && state.gone)" class="link-btn" open-type="share" @click="shareTap">{{ isOwner ? '转发我的空间' : '转发给朋友' }}</button>
       <text v-if="isOwn" class="link" @click="go('/pages/space/edit')">空间资料</text>
       <text v-if="isOwn && next" class="link" @click="go('/pages/events/edit')">再发一场</text>
       <text v-if="isOwn" class="link" @click="preview">朋友看到的样子</text>
@@ -83,13 +84,14 @@ import PillBar from '../../components/PillBar.vue'
 import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareInfo, previewAsGuest, exitPreview, seatsUsed, qt } from '../../store'
 import { art } from '../../store/art'
 import { showFlash } from '../../store/flash'
+import { pull } from '../../store/sync'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
 // 得月只在店里：没扫过店内码的人，先看到入口页（自动化测试可跳过）
 const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
 const toMapTab = () => uni.switchTab({ url: '/pages/map/index' })
-onShow(() => { if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' }); showFlash() })
+onShow(() => { if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' }); showFlash(); pull() })
 
 const today = ymd(new Date())
 const openToday = computed(() => isOpenOn(today))
@@ -109,7 +111,7 @@ const greeting = computed(() => {
 })
 const EN = { gallery: 'Gallery', cafe: 'Café', restaurant: 'Restaurant', bookstore: 'Bookstore', boutique: 'Boutique', bar: 'Bar' }
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
-const upcoming = computed(() => state.events.filter((e) => e.date >= today).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)))
+const upcoming = computed(() => (isRemote.value && state.gone ? [] : state.events).filter((e) => e.date >= today && !e.cancelled).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)))
 // 访客先看公开的那一场
 const next = computed(() => (state.role === 'guest' ? upcoming.value.find((e) => !e.membersOnly) : null) || upcoming.value[0])
 const cover = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
@@ -134,7 +136,7 @@ const go = (url) => uni.navigateTo({ url })
 const yue = (t) => { state.yueTab = t; uni.switchTab({ url: '/pages/yue/index' }) }
 
 // 微信里转发主页时，自动带上转发人的邀请码
-onShareAppMessage(() => (isReal.value ? shareInfo(null) : {
+onShareAppMessage(() => (isRemote.value && state.gone ? { title: '得月 WITH MOON', path: '/pages/map/index' } : isReal.value ? shareInfo(null) : {
   title: state.space.name,
   path: '/pages/invite/join?inv=' + (me.value ? me.value.inviteCode : 'ch_store'),
 }))

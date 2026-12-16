@@ -98,12 +98,15 @@
 <script setup>
 import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
+import { onLoad, onUnload } from '@dcloudio/uni-app'
 import { OFFERS } from '../../store/extras'
 import { coAttended, introsOf, introOther } from '../../store'
-import { state, tpl, isOwner, isReal, memberById, referrerLabel, referredMembers, myReg, cancel, removeMember, bookingsOf, bookingTypeById, BOOKING_STATUS as S } from '../../store'
+import { state, tpl, isOwner, isReal, memberById, referrerLabel, referredMembers, myReg, cancel, removeMember, memberRenamed, bookingsOf, bookingTypeById, BOOKING_STATUS as S } from '../../store'
 const id = ref(''), newTag = ref('')
-onLoad((q) => (id.value = q.id))
+// 名字是在这一页直接改的：离开时如果改过，名单上 TA 的那几行也跟着改到云上
+let nameWas = ''
+onLoad((q) => { id.value = q.id; nameWas = (memberById(q.id) || {}).name || '' })
+onUnload(() => { const cur = memberById(id.value); if (cur && cur.name.trim() && cur.name !== nameWas) memberRenamed(id.value) })
 const m = computed(() => memberById(id.value))
 const bookings = computed(() => bookingsOf(m.value.id))
 const noshows = computed(() => bookings.value.filter((b) => b.status === 'noshow').length)

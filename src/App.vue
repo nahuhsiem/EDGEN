@@ -1,5 +1,10 @@
 <script>
-export default {}
+// 小程序打开、回到前台：接着把没发完的改动发到云上，再看看云上有什么新的（网页演示里什么也不做）
+import { wake } from './store/sync'
+export default {
+  onLaunch() { wake(true) },
+  onShow() { wake(false) },
+}
 </script>
 
 <style>

@@ -20,10 +20,11 @@ import PillBar from '../../components/PillBar.vue'
 import { onShow } from '@dcloudio/uni-app'
 import { state, isReal } from '../../store'
 import { showFlash } from '../../store/flash'
+import { pull } from '../../store/sync'
 import BookingBoard from '../../components/BookingBoard.vue'
 import EventList from '../../components/EventList.vue'
 import CityEvents from '../../components/CityEvents.vue'
-onShow(() => showFlash())
+onShow(() => { showFlash(); pull() })
 </script>
 <style>
 .yue-head { padding: 20rpx 40rpx 8rpx; }

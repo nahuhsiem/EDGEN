@@ -1,11 +1,13 @@
-// 原型阶段的数据层：全部存在本地（小程序 storage / 浏览器 localStorage）。
-// 以后换成微信云开发或自建后端时，只需替换这里的读写函数。
+// 数据层：每一处改动都先记在本机（小程序 storage / 浏览器 localStorage），断网也能用。
+// 0.19 起，真实空间的资料、活动和报名名单还会同步到微信云开发：这里只负责「排一条待发的改动」（markOp），
+// 发出去、取回来都在 sync.js。网页演示和示例空间不连云。
 import { reactive, watch, computed } from 'vue'
 import { TEMPLATES, TYPE_KEYS } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 import { CITIES } from './city'
 import { unpackCard, cardPath } from './share'
+import { cloudOn } from './cloud'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -202,6 +204,9 @@ if (!state.boxes) Object.assign(state, seedBlind(state.type))
 // 跨空间保留的东西：收起来的其他空间、拼图的先后、报名时填过的名字
 // 0.18 之前存下的数据里没有 g：升级后第一次打开先回入口页，让人看见「添加我的空间」（示例数据原样留着）
 if (!state.g) { state.g = { shelf: {}, pieces: [], profile: { name: '', phone: '' } }; state.entered = false }
+// 等着发到云上的改动（见下面的 markOp）。上次没发完就关掉了小程序的，这次接着发
+if (!state.g.out) state.g.out = []
+state.g.out.forEach((o) => { if (o.fly) delete o.fly })
 watch(() => state.font, (f) => { if (typeof document !== 'undefined') document.documentElement.dataset.font = f }, { immediate: true })
 export const tpl = computed(() => TEMPLATES[state.type])
 export const isOwner = computed(() => state.role === 'owner')
@@ -216,6 +221,32 @@ export function resetDemo(type = state.type) {
 
 export const memberById = (id) => state.members.find((m) => m.id === id)
 export const eventById = (id) => state.events.find((e) => e.id === id)
+
+// ---------- 云同步：排队 ----------
+// 开通云开发以后，主理人和客人的每一处改动照旧先记在本机，同时在 state.g.out 里排一条「待发」。
+// 这里只排队，不碰网络；sync.js 按顺序把它们发出去，发不出去就留着，下次再发。
+// 一条待发的改动：{ k, t, sid, eid?, rid?, on? }
+//   space / event / join：只是「这样东西变了」的记号，内容等发送的那一刻再取，所以同一样东西排一条就够；
+//   add / remove / check（主理人改名单）、quit（客人取消）、delEvent / delSpace：一条是一条。
+let kick = null
+export const onMark = (fn) => { kick = fn }
+const MARKS = ['space', 'event', 'join']
+export function markOp(op) {
+  // 「用朋友的眼睛看」是假扮的，网页演示没有云：都不排
+  if (!cloudOn() || state.preview) return
+  const out = state.g.out
+  const dup = MARKS.includes(op.t) && out.some((o) => !o.fly && o.t === op.t && o.sid === op.sid && o.eid === op.eid)
+  if (!dup) out.push({ k: uid('o'), ...op })
+  if (kick) kick()
+}
+// 拿掉还没发出去的改动（正在路上的那一条不动，它回来以后自己会收尾）
+export function dropOps(test) {
+  const out = state.g.out
+  for (let i = out.length - 1; i >= 0; i--) if (!out[i].fly && test(out[i])) out.splice(i, 1)
+}
+const ownReal = () => state.kind === 'own' && !state.preview
+// 名单上每一行在云上的编号（主理人这边记的行由手机起，客人自己报名的行由云端起）
+export const newRid = () => 'r' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
 
 export function referrerLabel(code) {
   if (!code) return '直接加入'
@@ -248,8 +279,17 @@ export function register(ev, memberId, plusOne) {
 export function cancel(ev, memberId) {
   const i = ev.registrations.findIndex((r) => r.memberId === memberId)
   if (i < 0) return
+  const rid = ev.registrations[i].rid
   ev.registrations.splice(i, 1)
   promoteWaitlist(ev)
+  if (ownReal()) {
+    // 主理人拿掉一行：云上那一行也拿掉（这一行还没来得及发上去的改动就不用发了）
+    if (rid) { dropOps((o) => o.sid === state.sid && o.eid === ev.id && o.rid === rid); markOp({ t: 'remove', sid: state.sid, eid: ev.id, rid }) }
+  } else if (state.kind === 'remote' && memberId === state.meId) {
+    // 客人自己取消：告诉云端，位置让给候补的人
+    dropOps((o) => o.t === 'join' && o.sid === state.sid && o.eid === ev.id)
+    markOp({ t: 'quit', sid: state.sid, eid: ev.id })
+  }
 }
 
 // 有人取消后，按候补顺序补位（放得下才补，不跳队）
@@ -262,42 +302,49 @@ export function promoteWaitlist(ev) {
 }
 
 export function checkInByCode(ev, code) {
-  return checkInReg(ev.registrations.find((x) => x.code === String(code).trim()))
+  return checkInReg(ev.registrations.find((x) => x.code === String(code).trim()), ev)
 }
 // 名单上点「手动签到」：按这一行签，不按票号找（万一两张票撞了号也不会签错人）
-export function checkInReg(r) {
+export function checkInReg(r, ev) {
   if (!r) return { ok: false, msg: '没有找到这张票' }
   if (r.status !== 'confirmed') return { ok: false, msg: '这位还在候补中' }
   if (r.checkedIn) return { ok: false, msg: `${memberById(r.memberId)?.name} 已签到过` }
   r.checkedIn = true
   const m = memberById(r.memberId)
   if (m) m.visits += 1
+  // 这一行还没有云上的编号 = 整场活动还没传上去，到时候「已签到」会跟着名单一起传
+  if (ownReal() && ev && r.rid) markOp({ t: 'check', sid: state.sid, eid: ev.id, rid: r.rid, on: true })
   return { ok: true, msg: `${m?.name || ''} 签到成功${r.plusOne ? '（+1）' : ''}` }
 }
 
 export function addEvent(data) {
   const ev = { id: uid('e'), registrations: [], ...data }
   state.events.push(ev)
+  if (ownReal()) markOp({ t: 'event', sid: state.sid, eid: ev.id })
   return ev
 }
 export function updateEvent(ev, data) {
   Object.assign(ev, data)
   promoteWaitlist(ev) // 名额调大了，候补的人顺序补上
+  if (ownReal()) markOp({ t: 'event', sid: state.sid, eid: ev.id })
   return ev
 }
 export function removeEvent(id) {
   const i = state.events.findIndex((e) => e.id === id)
   if (i >= 0) state.events.splice(i, 1)
   state.topics = (state.topics || []).filter((t) => t.eventId !== id)
+  if (ownReal()) { dropOps((o) => o.sid === state.sid && o.eid === id); markOp({ t: 'delEvent', sid: state.sid, eid: id }) }
 }
 // 主理人手动记一笔：微信里说要来的人
-export function addMember({ name, phone = '', notes = '', referredBy = '' }) {
+export const addMember = (f) => newMemberIn(state, f)
+// w = 记在哪个空间的名单上（不一定是正开着的那个：云上取回来的名单，可能属于收起来的空间）
+export function newMemberIn(w, { name, phone = '', notes = '', referredBy = '', joinedAt = '' }) {
   const id = uid('m')
-  const m = { id, name: String(name).trim(), phone, wechat: '', tier: tpl.value.tiers[0], tags: [], notes, joinedAt: ymd(new Date()), referredBy, inviteCode: id, visits: 0, spend: 0, extra: {}, offers: [], trail: [] }
-  state.members.push(m)
+  const m = { id, name: String(name).trim(), phone, wechat: '', tier: TEMPLATES[w.type].tiers[0], tags: [], notes, joinedAt: joinedAt || ymd(new Date()), referredBy, inviteCode: id, visits: 0, spend: 0, extra: {}, offers: [], trail: [] }
+  w.members.push(m)
   // 之前有人是「这个名字转发来的」，那时名单上还没有这个人：现在连到这个人身上，TA 带来了谁才数得对
-  state.members.forEach((x) => { if (x.id !== id && x.referredBy === 'by:' + m.name) x.referredBy = id })
-  return m
+  w.members.forEach((x) => { if (x.id !== id && x.referredBy === 'by:' + m.name) x.referredBy = id })
+  return w.members[w.members.length - 1]
 }
 // 从名单里删掉一位：报名一起拿掉（空出来的位置给候补），牵线记录也清掉
 export function removeMember(id) {
@@ -307,11 +354,18 @@ export function removeMember(id) {
   if (i >= 0) state.members.splice(i, 1)
   if (state.meId === id) state.meId = ''
 }
+// 主理人给一位成员改了名字：TA 在各场名单上的那一行（本人自己在小程序里报的不算，那些跟着本人走）也改到云上
+export function memberRenamed(id) {
+  if (!ownReal()) return
+  state.events.forEach((e) => { const r = myReg(e, id); if (r && r.rid && !r.live) markOp({ t: 'add', sid: state.sid, eid: e.id, rid: r.rid }) })
+}
 export function addRegByName(ev, name, plusOne) {
   name = String(name || '').trim()
   if (!name) return { ok: false, msg: '写一下名字' }
   const m = state.members.find((x) => x.name === name) || addMember({ name })
-  return register(ev, m.id, plusOne)
+  const r = register(ev, m.id, plusOne)
+  if (r.ok && ownReal()) { const reg = myReg(ev, m.id); reg.rid = newRid(); markOp({ t: 'add', sid: state.sid, eid: ev.id, rid: reg.rid }) }
+  return r
 }
 
 // ---------- 公告与话题 ----------
@@ -553,7 +607,8 @@ export function cityEvents() {
   const today = ymd(new Date())
   if (state.kind === 'own' || state.kind === 'remote') {
     // 真实空间：只有你进过的空间里的活动，没有示例
-    const of = (w, sid, cur) => (w.events || []).filter((e) => e.date >= today).map((e) => ({ id: (cur ? 'own-' : `sh-${sid}-`) + e.id, kind: cur ? 'own' : 'shelf', sid, eventId: e.id, hostName: '', hosts: [w.type],
+    // 主理人取消了的活动、已经不在得月上的空间，不算「能参加的活动」
+    const of = (w, sid, cur) => (w.gone ? [] : w.events || []).filter((e) => e.date >= today && !e.cancelled).map((e) => ({ id: (cur ? 'own-' : `sh-${sid}-`) + e.id, kind: cur ? 'own' : 'shelf', sid, eventId: e.id, hostName: '', hosts: [w.type],
       title: e.title, date: e.date, time: e.time, placeName: shortName(w.space.name), x: w.space.x, y: w.space.y, desc: e.desc, price: e.price, capacity: e.capacity, going: e.registrations.length, km: 0, near: true, access: { level: 'open' } }))
     const rest = Object.entries(state.g.shelf).filter(([sid]) => sid !== state.sid).flatMap(([sid, w]) => of(w, sid, false))
     return [...of(state, state.sid, true), ...rest].sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
@@ -852,8 +907,9 @@ export function myPuzzle() {
 // 上面的数据大多是「示例」：六家虚构的店，用来看功能。
 // 真实空间有两种：own = 这台手机的主人自己建的；remote = 别人转发来的（资料跟着分享卡片来，见 share.js）。
 // 同一时间只打开一个空间（state 顶层就是它）；其余的收在 state.g.shelf 里，切换时整个换出换入。
-// 没有服务器的阶段，每台手机各存各的：主理人的名单在主理人手机上，客人的票在客人手机上，
-// 两边靠微信卡片传话（活动卡片发出去，报名卡片发回来）。
+// 每台手机先各存各的：主理人的名单在主理人手机上，客人的票在客人手机上。
+// 连着云的时候（小程序里），两边的改动经云端互相看得到（sync.js）；
+// 没连云、或者对方还在用旧版本的时候，照旧靠微信卡片传话（活动卡片发出去，报名卡片发回来）。
 const GLOBAL = ['font', 'entered', 'g']
 export const isReal = computed(() => state.kind === 'own' || state.kind === 'remote')
 export const isOwn = computed(() => state.kind === 'own')
@@ -899,7 +955,7 @@ export function placeOnMap(district, area, seedStr) {
   const clamp = (v) => Math.max(8, Math.min(92, v))
   return { x: clamp(base.x + (h % 9) - 4), y: clamp(base.y + ((h >> 4) % 9) - 4) }
 }
-function addPiece(p) {
+export function addPiece(p) {
   if (!state.g.pieces.some((x) => x.sid === p.sid)) state.g.pieces.push({ at: ymd(new Date()), ...p })
 }
 const spaceFields = (f, sid) => {
@@ -917,6 +973,7 @@ export function createSpace(f) {
     space: { appointmentOnly: false, bookingNote: '', ...spaceFields(f, sid) } })
   state.entered = true
   addPiece({ sid, type: f.type, name: state.space.name, how: '你的空间' })
+  markOp({ t: 'space', sid })
   return sid
 }
 export function updateSpace(f) {
@@ -926,6 +983,22 @@ export function updateSpace(f) {
   if (f.openDays && f.openDays.length) state.openDays = [...f.openDays]
   const p = state.g.pieces.find((x) => x.sid === state.sid)
   if (p) { p.name = state.space.name; p.type = state.type }
+  markOp({ t: 'space', sid: state.sid })
+  return true
+}
+// 云上记着这家空间是这个微信号建的（换了手机、删过小程序以后）：在这台手机上把它恢复成「我的空间」。
+// d = 云端给的 { type, openDays, space }；活动和名单随后由 sync.js 填进来
+export function adoptOwn(sid, d) {
+  const sp = d.space || {}
+  const type = TEMPLATES[d.type] ? d.type : 'cafe'
+  const world = { ...blankWorld(type), kind: 'own', sid, role: 'owner', cloud: 1, openDays: Array.isArray(d.openDays) && d.openDays.length ? [...d.openDays] : [0, 1, 2, 3, 4, 5, 6],
+    space: { appointmentOnly: false, bookingNote: '', name: String(sp.name || ''), city: '宁波', district: sp.district || '', districtName: sp.districtName || '', area: sp.area || '', address: sp.address || '',
+      hours: sp.hours || '', intro: sp.intro || '', cover: sp.cover || '', x: Number(sp.x) || 50, y: Number(sp.y) || 50, placed: !!sp.placed } }
+  // 这台手机上正开着它（之前是当客人点卡片进来的）：原地换成主理人的；否则先收着，在「我的 · 空间」里能看到
+  if (state.sid === sid && (state.kind === 'own' || state.kind === 'remote') && !state.preview) swapIn(world)
+  else state.g.shelf[sid] = world
+  const p = state.g.pieces.find((x) => x.sid === sid)
+  if (p) { p.how = '你的空间'; p.name = world.space.name; p.type = type } else addPiece({ sid, type, name: world.space.name, how: '你的空间' })
   return true
 }
 const nameOfSid = (sid) => (state.sid === sid && state.kind ? state.space.name : state.g.shelf[sid] ? state.g.shelf[sid].space.name : '')
@@ -948,9 +1021,19 @@ export function switchSpace(sid) {
 }
 // 把一个真实空间从这台手机上拿掉：拼图上的那一块一起拿掉。
 // 正开着的就是它时，换到另一个真实空间；一个都不剩就回到入口页的状态。
-export function removeSpace(sid) {
+// opt.local：只从这台手机上拿掉，不去动云上的（云上已经说它不在了的时候用）
+export function removeSpace(sid, opt = {}) {
   const cur = state.sid === sid && (state.kind === 'own' || state.kind === 'remote')
   if (!cur && !state.g.shelf[sid]) return false
+  if (cloudOn() && !state.preview) {
+    const w = cur ? state : state.g.shelf[sid]
+    dropOps((o) => o.sid === sid)
+    if (!opt.local) {
+      // 自己的空间：云上也删掉，朋友那边才知道它不在了。朋友转来的空间：把我在那里的报名取消，位置让出来
+      if (w.kind === 'own') markOp({ t: 'delSpace', sid })
+      else (w.events || []).forEach((e) => { if (w.meId && e.registrations.some((r) => r.memberId === w.meId)) markOp({ t: 'quit', sid, eid: e.id }) })
+    }
+  }
   delete state.g.shelf[sid]
   state.g.pieces = state.g.pieces.filter((p) => p.sid !== sid)
   if (cur) {
@@ -969,7 +1052,7 @@ export function enterDemoOwner() { stash(); if (state.kind) swapIn(seed('gallery
 
 // 这台手机在各家名单上用的同一个记号，随机生成，不含任何个人信息。
 // 主理人靠它分清「同一个人又发来一张卡片」和「另一个同名的人」。
-function myGid() {
+export function myGid() {
   if (!state.g.profile.gid) state.g.profile.gid = 'g' + Date.now().toString(36).slice(-4) + Math.random().toString(36).slice(2, 7)
   return state.g.profile.gid
 }
@@ -979,7 +1062,7 @@ const byTime = (a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)
 // 当前空间的一张卡片：ev = 哪场活动（不传就是空间本身），reg = 把我的报名带给主理人
 export function cardOf(ev, reg) {
   const today = ymd(new Date())
-  const more = ev ? [] : state.events.filter((e) => e.date >= today).sort(byTime).slice(0, 2)
+  const more = ev ? [] : state.events.filter((e) => e.date >= today && !e.cancelled).sort(byTime).slice(0, 2)
   // 是谁转发的：成员转发记成员的名字；还没报名的人转发，沿用带他来的那个人。
   // 报名卡片是「我」发给主理人的，上面要写的是当初把活动转给我的人，不是我自己
   const broughtBy = state.kind === 'remote' ? state.inviter || '' : ''
@@ -1040,10 +1123,13 @@ export function importReg(ev, reg, inviter) {
   if (reg.gid) m.gid = reg.gid
   m.cardName = reg.name
   const old = myReg(ev, m.id)
+  // 这一行也记到云上（云上已经有本人自己报的那一行时，以 TA 自己报的为准，这里不会改乱）
+  const toCloud = (x) => { if (ownReal()) { if (!x.rid) x.rid = newRid(); markOp({ t: 'add', sid: state.sid, eid: ev.id, rid: x.rid }) } }
   if (old) {
     const changed = old.plusOne !== !!reg.plusOne
     if (reg.code) old.code = reg.code
     old.plusOne = !!reg.plusOne
+    toCloud(old)
     if (!changed) return { ok: true, dup: true, msg: `${m.name} 已经在名单里了` }
     if (old.status === 'confirmed' && seatsUsed(ev) > ev.capacity) return { ok: true, msg: `${m.name} 多带 1 位朋友，超出名额了` }
     promoteWaitlist(ev)
@@ -1052,6 +1138,7 @@ export function importReg(ev, reg, inviter) {
   const need = 1 + (reg.plusOne ? 1 : 0)
   const full = seatsUsed(ev) + need > ev.capacity || waitlist(ev).length > 0
   ev.registrations.push({ memberId: m.id, plusOne: !!reg.plusOne, status: full ? 'waitlist' : 'confirmed', code: reg.code || code6(), checkedIn: false })
+  toCloud(myReg(ev, m.id))
   return { ok: true, msg: full ? `名额满了，${m.name} 排在候补` : `收到 ${m.name} 的报名` }
 }
 // 点开一张卡片。asGuest：主理人「用朋友的眼睛看」自己的卡片
@@ -1092,17 +1179,35 @@ export function ticketCode(x) {
   if (x.kind === 'shelf') { const w = state.g.shelf[x.sid]; const e = w && w.events.find((v) => v.id === x.eventId); const r = e && e.registrations.find((v) => v.memberId === w.meId); return r ? r.code : '' }
   return ''
 }
+// 我在一场活动里的那一行报名（真实空间才有；正开着的这家或者收起来的那家）
+export function myTicket(x) {
+  let r = null
+  if (x.kind === 'own' && (state.kind === 'own' || state.kind === 'remote')) { const e = eventById(x.eventId); r = e && me.value && myReg(e, me.value.id) }
+  else if (x.kind === 'shelf') { const w = state.g.shelf[x.sid]; const e = w && w.events.find((v) => v.id === x.eventId); r = e && e.registrations.find((v) => v.memberId === w.meId) }
+  return r || null
+}
+// 我在这场活动里是不是还排在候补
+export const ticketWait = (x) => { const r = myTicket(x); return !!r && r.status === 'waitlist' }
 // 真实空间里的客人：留个名字就报名（同时成为这家的社群成员）
 export function signUp(ev, name, plusOne) {
   name = String(name || '').trim()
+  let renamed = false
   if (!me.value) {
     if (!name) return { ok: false, msg: '怎么称呼你？' }
     joinWithInvite({ name, phone: '', inviteCode: '' })
-  } else if (name && name !== me.value.name) me.value.name = name // 上次名字打错了，这次报名时改过来
+  } else if (name && name !== me.value.name) { me.value.name = name; renamed = true } // 上次名字打错了，这次报名时改过来
   // 预览里的「朋友」是假扮的：同一个名字算同一个人，主理人自己反复试也不会记出一串重名
   if (!me.value.gid) me.value.gid = state.preview ? 'pv-' + me.value.name : myGid()
   if (!state.preview) state.g.profile.name = me.value.name
   const r = register(ev, me.value.id, plusOne)
   if (r.ok && !state.preview) addPiece({ sid: state.sid, type: state.type, name: state.space.name, how: `报名了${qt(ev.title)}` })
+  if (r.ok && state.kind === 'remote' && !state.preview && cloudOn()) {
+    // 这台手机只知道自己的报名；云上告诉过它这场已经报了多少，就按那个数先估一下是不是候补（准数等云端回话）
+    const mine = myReg(ev, me.value.id), s = ev.seats
+    if (s && (s.used + 1 + (mine.plusOne ? 1 : 0) > s.cap || s.wait > 0)) { mine.status = 'waitlist'; r.msg = '名额已满，已加入候补' }
+    markOp({ t: 'join', sid: state.sid, eid: ev.id })
+    // 改了名字：我在这家报过的别的场次，名单上的名字也跟着改
+    if (renamed) state.events.forEach((e) => { if (e.id !== ev.id && myReg(e, me.value.id)) markOp({ t: 'join', sid: state.sid, eid: e.id }) })
+  }
   return r
 }

@@ -38,7 +38,7 @@
     <view class="row" style="gap:36rpx;margin:12rpx 0 40rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="f.cover = ''">去掉</text></view>
 
     <button :class="['btn', !ok && 'off']" @click="save">{{ isNew ? '建好了' : '保存' }}</button>
-    <view v-if="isNew" class="muted sp-note">空间的资料现在只存在这台手机上。发出去的活动卡片会带着它，朋友点开就能看到。</view>
+    <view v-if="isNew" class="muted sp-note">{{ net.on ? '空间的资料会存到云端。换了手机，用同一个微信打开得月就能找回来。' : '空间的资料现在只存在这台手机上。发出去的活动卡片会带着它，朋友点开就能看到。' }}</view>
     <view v-else class="sp-del"><text class="link" @click="del">删除这个空间</text></view>
   </view>
 </template>
@@ -52,6 +52,7 @@ import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 import { CITIES, cityMapSvg } from '../../store/city'
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
+import { net } from '../../store/sync'
 
 const inst = getCurrentInstance()
 const isNew = ref(true)
@@ -110,7 +111,7 @@ const pick = async () => { const c = await pickCover(); if (c) f.cover = c }
 // 删除自己建的空间（试着建的、建错的）。删完去剩下的空间；一个都不剩就回入口页
 function del() {
   uni.showModal({
-    title: `删除「${shortName(state.space.name)}」？`, content: '这家空间的活动、报名名单和成员备注，都会从这台手机上删掉，找不回来。', confirmText: '删除', cancelText: '再想想',
+    title: `删除「${shortName(state.space.name)}」？`, content: net.on ? '这家空间的活动、报名名单和成员备注都会删掉，朋友那边也会看到它不在了。找不回来。' : '这家空间的活动、报名名单和成员备注，都会从这台手机上删掉，找不回来。', confirmText: '删除', cancelText: '再想想',
     success: (r) => {
       if (!r.confirm) return
       removeSpace(state.sid)

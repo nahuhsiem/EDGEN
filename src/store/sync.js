@@ -1,0 +1,616 @@
+// 云同步：把本机排着的改动发到云上，再把云上的最新情况取回来。
+// 三条规矩：
+//  1. 本机永远先改、先存。云只是让别的手机也看得到：断网、云端出错都不耽误用，改动排着队，网好了自己补上。
+//  2. 主理人这边，一场活动的名单以云上的为准（朋友是直接往云上报名的）；
+//     客人这边，自己那张票以云上那一行为准（是不是候补、票号是多少）。
+//  3. 「用朋友的眼睛看」和网页演示从不碰云（markOp 不排队，这里也不取）。
+// 这个文件只管「发」和「取」；每一种请求在云上怎么判断，见 cloudfunctions/wm/core.js。
+import { reactive } from 'vue'
+import { state, markOp, dropOps, onMark, myGid, newRid, newMemberIn, addPiece, adoptOwn, removeSpace, ymd, qt } from './index'
+import { TEMPLATES } from './templates'
+import { cloudOn, call } from './cloud'
+
+// 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
+export const net = reactive({ on: false, bad: false, at: 0 })
+
+const isRealKind = (k) => k === 'own' || k === 'remote'
+// 一家空间现在放在哪：正开着的就是 state 本身，收起来的在 state.g.shelf 里。预览用的临时空间不算
+const worldOf = (sid) => (state.sid === sid && isRealKind(state.kind) && !state.preview ? state : state.g.shelf[sid] || null)
+const eventOf = (w, eid) => (w && w.events ? w.events.find((e) => e.id === eid) : null) || null
+const queued = (test) => state.g.out.some(test)
+const ROSTER = ['add', 'remove', 'check']
+const rosterBusy = (sid, eid) => queued((o) => o.sid === sid && o.eid === eid && ROSTER.includes(o.t))
+// 页面用：我这场的报名是不是还排着队没发出去
+export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid === sid && o.eid === eid)
+
+// ---------- 发到云上的内容（发送的那一刻才取，所以总是最新的） ----------
+function spaceData(w) {
+  const s = w.space
+  return { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
+    hours: s.hours || '', intro: s.intro || '', cover: s.cover || '', x: s.x, y: s.y, placed: !!s.placed } }
+}
+const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc']
+function eventData(e) {
+  return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '', cover: e.cover || '' }
+}
+// 这位是谁带来的。本机记的是邀请码或「by:名字」，云上只记名字
+function byOf(w, m) {
+  const code = String(m.referredBy || '')
+  if (code.slice(0, 3) === 'by:') return code.slice(3)
+  const p = code ? w.members.find((x) => x.inviteCode === code) : null
+  return p ? p.name : ''
+}
+// 反过来：云上说是某某带来的，本机名单上有这个人就连到 TA 身上
+function refOf(w, by) {
+  const p = by ? w.members.find((x) => x.name === by) : null
+  return p ? p.inviteCode : by ? 'by:' + by : ''
+}
+function rowData(w, reg) {
+  const m = w.members.find((x) => x.id === reg.memberId)
+  if (!m) return null
+  if (!reg.rid) reg.rid = newRid()
+  return { rid: reg.rid, gid: m.gid || '', name: m.name, plusOne: !!reg.plusOne, status: reg.status, code: reg.code, checkedIn: !!reg.checkedIn, by: byOf(w, m) }
+}
+
+// ---------- 把云上的东西落到本机 ----------
+function seatsIn(ev, s) {
+  if (!s) return
+  if (!ev.seats) ev.seats = { used: s.used, wait: s.wait, cap: s.cap }
+  else ['used', 'wait', 'cap'].forEach((k) => { if (ev.seats[k] !== s[k]) ev.seats[k] = s[k] })
+}
+function eventIn(ev, d) {
+  EV_FIELDS.forEach((k) => { if (d[k] !== undefined && ev[k] !== d[k]) ev[k] = d[k] })
+  // 云上只认传到云存储的照片；本机选的照片还没传的时候，别让空的把它盖掉
+  if (d.cover && ev.cover !== d.cover) ev.cover = d.cover
+}
+function spaceIn(w, r, own) {
+  const s = r.space || {}
+  const keys = own ? ['name', 'district', 'districtName', 'area', 'address', 'hours', 'intro', 'x', 'y', 'placed'] : ['name', 'district', 'address', 'hours', 'intro', 'x', 'y']
+  keys.forEach((k) => { if (s[k] !== undefined && w.space[k] !== s[k]) w.space[k] = s[k] })
+  if (s.cover && w.space.cover !== s.cover) w.space.cover = s.cover
+  if (TEMPLATES[r.type] && w.type !== r.type) w.type = r.type
+  if (Array.isArray(r.openDays) && r.openDays.length && JSON.stringify(w.openDays) !== JSON.stringify(r.openDays)) w.openDays = r.openDays
+  const p = state.g.pieces.find((x) => x.sid === w.sid)
+  if (p) { if (p.name !== w.space.name) p.name = w.space.name; if (p.type !== w.type) p.type = w.type }
+}
+
+// 主理人：把云上的名单（rows）落到本机的这场活动上。只在这场活动没有待发的名单改动时调用。
+// settled = 刚发完的那一行的编号：云上要是没有单独给它一行，说明它和名单上已有的某一行是同一个人，本机这行就不留了。
+function applyRoster(w, ev, rows, settled) {
+  const regs = ev.registrations
+  const memberOf = (reg) => w.members.find((m) => m.id === reg.memberId) || null
+  // 认行。先按编号；剩下的再按「同一台手机」（gid）；最后是主理人手记的、同名的、还没传上去的那一行
+  const hit = rows.map((row) => regs.find((x) => x.rid && x.rid === row.rid) || null)
+  rows.forEach((row, i) => {
+    if (hit[i]) return
+    const free = regs.filter((x) => hit.indexOf(x) < 0)
+    let reg = row.gid ? free.find((x) => (memberOf(x) || {}).gid === row.gid) : null
+    if (!reg) reg = free.find((x) => { const m = memberOf(x); return !x.up && !!m && !m.gid && m.name === row.name })
+    hit[i] = reg || null
+  })
+  // 云上没有的本机行：传上去过的 = 云上已经拿掉了（客人自己取消，或者另一台手机删的），本机也拿掉；
+  // 没传上去过的留着，重新排一次队（最多三次，免得为同一行没完没了地试）
+  const kept = []
+  regs.forEach((x) => {
+    if (hit.indexOf(x) >= 0) return
+    if (x.up || (settled && x.rid === settled)) return
+    kept.push(x)
+  })
+  const busy = {}
+  hit.concat(kept).forEach((x) => { if (x) busy[x.memberId] = 1 })
+  // 名字跟着本人走：本人在小程序里填的名字变了，主理人又没另外改过，名单上就跟着改
+  const follow = (m, row) => {
+    if (!(row.live || row.gid) || !row.name) return
+    if ((row.at || 0) < (m.nameAt || 0)) return
+    if (m.name !== row.name && (m.cardName == null || m.cardName === m.name)) m.name = row.name
+    if (m.cardName !== row.name) m.cardName = row.name
+    if (m.nameAt !== (row.at || 0)) m.nameAt = row.at || 0
+  }
+  const next = rows.map((row, i) => {
+    const status = row.status === 'waitlist' ? 'waitlist' : 'confirmed'
+    const code = String(row.code || '')
+    let reg = hit[i]
+    if (reg) {
+      const m = memberOf(reg)
+      if (reg.rid !== row.rid) reg.rid = row.rid
+      if (!reg.up) reg.up = 1
+      if (!!reg.live !== !!row.live) { if (row.live) reg.live = 1; else delete reg.live }
+      if (reg.plusOne !== !!row.plusOne) reg.plusOne = !!row.plusOne
+      if (reg.status !== status) reg.status = status
+      if (code && reg.code !== code) reg.code = code
+      if (!!reg.checkedIn !== !!row.checkedIn) {
+        reg.checkedIn = !!row.checkedIn
+        if (m) m.visits = Math.max(0, (m.visits || 0) + (row.checkedIn ? 1 : -1))
+      }
+      if (reg.no) delete reg.no
+      if (reg.tries) delete reg.tries
+      if (m) { if (row.gid && !m.gid) m.gid = row.gid; follow(m, row) }
+      return reg
+    }
+    // 本机还没有这一行：先找人（同一台手机的那位；没有就找同名的、这场还不在名单上的），找不到就新记一位
+    let m = row.gid ? w.members.find((x) => x.gid === row.gid && !busy[x.id]) : null
+    if (!m) m = w.members.find((x) => (row.gid ? !x.gid : true) && x.name === row.name && !busy[x.id]) || null
+    if (!m) m = newMemberIn(w, { name: row.name, referredBy: refOf(w, row.by), joinedAt: row.at ? ymd(new Date(row.at)) : '' })
+    busy[m.id] = 1
+    if (row.gid && !m.gid) m.gid = row.gid
+    follow(m, row)
+    reg = { memberId: m.id, plusOne: !!row.plusOne, status, code, checkedIn: !!row.checkedIn, rid: row.rid, up: 1 }
+    if (row.live) reg.live = 1
+    if (reg.checkedIn) m.visits = (m.visits || 0) + 1
+    return reg
+  })
+  kept.forEach((x) => {
+    next.push(x)
+    if (x.no) return
+    x.tries = (x.tries || 0) + 1
+    if (x.tries > 3) { x.no = 1; return }
+    if (!x.rid) x.rid = newRid()
+    markOp({ t: 'add', sid: w.sid, eid: ev.id, rid: x.rid })
+  })
+  // 顺序和内容都没变就不动它（不然每次取回来都会让页面重画、让本机重存一遍）
+  if (next.length !== regs.length || next.some((x, i) => x !== regs[i])) regs.splice(0, regs.length, ...next)
+}
+function rosterIn(w, ev, rows, settled) {
+  if (Array.isArray(rows) && !rosterBusy(w.sid, ev.id)) applyRoster(w, ev, rows, settled)
+}
+
+// 主理人：一家空间在云上的全部（资料、活动、每场的名单）落到本机
+function applySync(w, r) {
+  const sid = w.sid
+  if (!w.cloud) w.cloud = 1
+  if (!queued((o) => o.t === 'space' && o.sid === sid)) spaceIn(w, r, true)
+  const seen = {}
+  ;(r.events || []).forEach((x) => {
+    seen[x.eid] = 1
+    if (queued((o) => o.t === 'delEvent' && o.sid === sid && o.eid === x.eid)) return // 我刚删掉，只是还没发出去
+    let ev = eventOf(w, x.eid)
+    if (!ev) {
+      // 本机没有的活动：在另一台手机上发的，或者这台手机是刚找回来的
+      w.events.push({ id: x.eid, ...eventData(x.ev), registrations: [], cloud: 1 })
+      ev = w.events[w.events.length - 1]
+    } else if (!queued((o) => o.t === 'event' && o.sid === sid && o.eid === x.eid)) eventIn(ev, x.ev)
+    if (!ev.cloud) ev.cloud = 1
+    rosterIn(w, ev, x.regs || [])
+  })
+  // 在另一台手机上删掉的活动：这台也拿掉
+  ;(r.gone || []).forEach((eid) => {
+    seen[eid] = 1
+    const i = w.events.findIndex((e) => e.id === eid)
+    if (i < 0) return
+    w.events.splice(i, 1)
+    if (w.topics) w.topics = w.topics.filter((t) => t.eventId !== eid)
+    dropOps((o) => o.sid === sid && o.eid === eid)
+  })
+  // 本机有、云上没有的活动：还没传上去（比如开通云之前发的），排队传
+  w.events.forEach((e) => {
+    if (seen[e.id]) return
+    if (e.cloud) e.cloud = 0
+    markOp({ t: 'event', sid, eid: e.id })
+  })
+}
+
+// 客人：我在一场活动里的那张票，以云上的为准
+function mineIn(w, ev, my) {
+  // 我自己刚报名或刚取消、还没发完：等发完再说，别让旧的回答把新的盖掉
+  if (queued((o) => o.sid === w.sid && o.eid === ev.id && (o.t === 'join' || o.t === 'quit'))) return
+  const reg = w.meId ? ev.registrations.find((x) => x.memberId === w.meId) : null
+  if (my) {
+    let m = w.meId ? w.members.find((x) => x.id === w.meId) : null
+    if (!m) {
+      // 这台手机上没有我在这家的记录（换了手机、删过小程序）：按云上的把我认回来
+      m = newMemberIn(w, { name: my.name || state.g.profile.name || '' })
+      m.gid = myGid()
+      w.meId = m.id
+      if (!state.g.profile.name && m.name) state.g.profile.name = m.name
+    }
+    if (w.role !== 'member') w.role = 'member'
+    let mine = reg
+    if (!mine) {
+      ev.registrations.push({ memberId: m.id, plusOne: !!my.plusOne, status: my.status, code: String(my.code || ''), checkedIn: !!my.checkedIn, rid: my.rid, cloud: 1 })
+      mine = ev.registrations[ev.registrations.length - 1]
+      addPiece({ sid: w.sid, type: w.type, name: w.space.name, how: `报名了${qt(ev.title)}` })
+    }
+    if (mine.plusOne !== !!my.plusOne) mine.plusOne = !!my.plusOne
+    if (mine.status !== my.status) mine.status = my.status
+    if (my.code && mine.code !== String(my.code)) mine.code = String(my.code)
+    if (!!mine.checkedIn !== !!my.checkedIn) mine.checkedIn = !!my.checkedIn
+    if (mine.rid !== my.rid) mine.rid = my.rid
+    if (mine.cloud !== 1) mine.cloud = 1
+    if (mine.no) delete mine.no
+    if (ev.dropped) delete ev.dropped
+  } else if (reg) {
+    if (reg.cloud) {
+      // 云上已经没有我这一行了：主理人把我从名单上拿掉了
+      ev.registrations.splice(ev.registrations.indexOf(reg), 1)
+      ev.dropped = 1
+    } else if (!reg.no) markOp({ t: 'join', sid: w.sid, eid: ev.id }) // 本机报过、云上还没有（之前没网，或者主理人那时还没连上云）：现在补上
+  }
+}
+
+// 客人：一家空间现在的样子（资料、近期的活动、还剩几个位置、我的票）落到本机
+function applyLook(w, r) {
+  if (r.unknown) { if (w.cloud !== 0) w.cloud = 0; return } // 主理人还没连上云（还在用旧版本）：照旧靠卡片
+  if (w.cloud !== 1) w.cloud = 1
+  if (r.spaceGone) {
+    // 主理人把这家空间拿掉了：还没办的活动都算取消，我的票收回，排着没发的也不用发了
+    if (!w.gone) w.gone = true
+    const from = ymd(new Date())
+    w.events.forEach((ev) => {
+      if (ev.date < from) return
+      const mine = w.meId ? ev.registrations.findIndex((x) => x.memberId === w.meId) : -1
+      if (mine >= 0) ev.registrations.splice(mine, 1)
+      if (!ev.cancelled) ev.cancelled = true
+    })
+    dropOps((o) => o.sid === w.sid)
+    return
+  }
+  if (w.gone) delete w.gone
+  spaceIn(w, r, false)
+  const today = ymd(new Date())
+  const seen = {}
+  ;(r.events || []).forEach((x) => {
+    seen[x.eid] = 1
+    let ev = eventOf(w, x.eid)
+    if (!ev) {
+      w.events.push({ id: x.eid, ...eventData(x.ev), registrations: [], cloud: 1 })
+      ev = w.events[w.events.length - 1]
+    } else eventIn(ev, x.ev)
+    if (ev.cloud !== 1) ev.cloud = 1
+    if (ev.cancelled) delete ev.cancelled
+    seatsIn(ev, x.seats)
+    mineIn(w, ev, x.my)
+  })
+  // 主理人取消了的活动：我报过名的留着（标上「取消了」，票收回），没报过的直接不显示
+  ;(r.gone || []).forEach((eid) => {
+    seen[eid] = 1
+    const ev = eventOf(w, eid)
+    if (!ev) return
+    const mine = w.meId ? ev.registrations.findIndex((x) => x.memberId === w.meId) : -1
+    if (mine < 0 && !ev.cancelled || ev.date < today) { w.events.splice(w.events.indexOf(ev), 1); dropOps((o) => o.sid === w.sid && o.eid === eid); return }
+    if (mine >= 0) ev.registrations.splice(mine, 1)
+    if (!ev.cancelled) ev.cancelled = true
+    dropOps((o) => o.sid === w.sid && o.eid === eid)
+  })
+  // 本机有、云上没提到的活动：多半是很久以前的，留着不动
+  w.events.forEach((e) => { if (!seen[e.id] && e.cloud) e.cloud = 0 })
+}
+
+// ---------- 一条一条发 ----------
+const DONE = 'done', DROP = 'drop', WAIT = 'wait', AGAIN = 'again'
+// 云端的回答该怎么办：发不出去 → 等网；云上忙、云上出错 → 过会儿再试（试太多次就放弃）；别的失败再发也没用
+const verdict = (r) => (r.ok ? DONE : r.code === 'net' || r.code === 'off' ? WAIT : r.code === 'busy' || r.code === 'error' ? AGAIN : DROP)
+// 云上说这家空间不归这个微信号管：以后不再替它同步（手机上的资料原样留着）
+function refuse(sid) {
+  const w = worldOf(sid)
+  if (w) w.cloudNo = 1
+  dropOps((o) => o.sid === sid)
+}
+
+async function pushSpace(sid) {
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'own' || w.cloudNo) return { v: DROP }
+  const r = await call('saveSpace', spaceData(w))
+  if (r.ok) { const now = worldOf(sid); if (now && now.kind === 'own' && !now.cloud) now.cloud = 1; return { v: DONE } }
+  if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
+  return { v: verdict(r) }
+}
+
+async function pushEvent(sid, eid) {
+  let w = worldOf(sid)
+  if (!w || w.kind !== 'own' || w.cloudNo || !eventOf(w, eid)) return { v: DROP }
+  if (!w.cloud) {
+    // 空间自己还没传上去：先传空间
+    const s = await pushSpace(sid)
+    if (s.v !== DONE) return s
+    w = worldOf(sid)
+    if (!w || w.kind !== 'own') return { v: DROP }
+  }
+  const ev = eventOf(w, eid)
+  if (!ev) return { v: DROP }
+  const data = { sid, eid, ev: eventData(ev) }
+  // 第一次传这场活动：把手机里已经有的名单一起带上（云端开通前记下的那些）
+  if (!ev.cloud) data.regs = ev.registrations.map((x) => rowData(w, x)).filter(Boolean)
+  const r = await call('saveEvent', data)
+  if (r.ok) {
+    return { v: DONE, after: () => {
+      const w2 = worldOf(sid), e2 = eventOf(w2, eid)
+      if (!w2 || w2.kind !== 'own' || !e2) return
+      if (!e2.cloud) e2.cloud = 1
+      rosterIn(w2, e2, r.regs)
+    } }
+  }
+  if (r.code === 'unknown') { const w2 = worldOf(sid); if (w2 && w2.cloud) w2.cloud = 0; return { v: AGAIN } } // 云上没有这家空间：下次先把空间传上去
+  if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
+  return { v: verdict(r) }
+}
+
+// 主理人改名单：记一笔 / 拿掉一行 / 签到
+async function pushRoster(op) {
+  const sid = op.sid, eid = op.eid, rid = op.rid
+  let w = worldOf(sid)
+  if (w && (w.kind !== 'own' || w.cloudNo)) return { v: DROP }
+  let ev = eventOf(w, eid)
+  if (op.t === 'add' && !(ev && ev.registrations.some((x) => x.rid === rid))) return { v: DROP } // 这一行已经不在了
+  if (ev && !ev.cloud) {
+    // 这场活动还没传上去：先传活动（名单会跟着一起上去）
+    const s = await pushEvent(sid, eid)
+    if (s.v !== DONE) return s
+    if (s.after) s.after()
+    w = worldOf(sid); ev = eventOf(w, eid)
+  }
+  let r
+  if (op.t === 'add') {
+    const reg = ev ? ev.registrations.find((x) => x.rid === rid) : null
+    const row = reg ? rowData(w, reg) : null
+    if (!row) return { v: DROP }
+    r = await call('ownerAdd', { sid, eid, rid, name: row.name, gid: row.gid, plusOne: row.plusOne, code: row.code, by: row.by })
+  } else if (op.t === 'remove') r = await call('ownerRemove', { sid, eid, rid })
+  else r = await call('checkIn', { sid, eid, rid, on: op.on !== false })
+  if (r.ok) {
+    return { v: DONE, after: () => {
+      const w2 = worldOf(sid), e2 = eventOf(w2, eid)
+      if (w2 && w2.kind === 'own' && e2) rosterIn(w2, e2, r.regs, op.t === 'add' ? rid : '')
+    } }
+  }
+  if (r.code === 'unknown') {
+    // 本机记着传过，云上却没有这场活动：下次连活动带名单重传一遍
+    const e2 = eventOf(worldOf(sid), eid)
+    if (e2 && e2.cloud) { e2.cloud = 0; return { v: AGAIN } }
+    return { v: DROP }
+  }
+  if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
+  const v = verdict(r)
+  if (v === DROP && op.t === 'add') {
+    // 云上不收这一行（比如名单已经满了）：本机留着，但不再反复试
+    return { v, after: () => { const e2 = eventOf(worldOf(sid), eid), x = e2 ? e2.registrations.find((y) => y.rid === rid) : null; if (x) x.no = 1 } }
+  }
+  return { v }
+}
+
+// 客人：把我的报名发上去
+async function pushJoin(op) {
+  const sid = op.sid, eid = op.eid
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote') return { v: DROP }
+  const ev = eventOf(w, eid)
+  const m = w.meId ? w.members.find((x) => x.id === w.meId) : null
+  const reg = ev && m ? ev.registrations.find((x) => x.memberId === m.id) : null
+  if (!reg) return { v: DROP } // 已经取消了
+  if (!m.gid) m.gid = myGid()
+  const r = await call('signUp', { sid, eid, name: m.name, gid: m.gid, plusOne: !!reg.plusOne, code: reg.code, by: w.inviter || '' })
+  const mineNow = () => {
+    const w2 = worldOf(sid), e2 = eventOf(w2, eid)
+    const i = e2 && w2.kind === 'remote' && w2.meId ? e2.registrations.findIndex((x) => x.memberId === w2.meId) : -1
+    return { w2, e2, i, reg2: i >= 0 ? e2.registrations[i] : null }
+  }
+  if (r.ok) {
+    return { v: DONE, after: () => {
+      const { w2, e2, reg2 } = mineNow()
+      if (w2 && w2.cloud !== 1) w2.cloud = 1
+      if (!e2) return
+      if (e2.cloud !== 1) e2.cloud = 1
+      if (e2.cancelled) delete e2.cancelled
+      if (e2.refused) delete e2.refused
+      if (e2.dropped) delete e2.dropped
+      seatsIn(e2, r.seats)
+      // 后面还排着我自己的新改动（比如又取消了）：这次的回答就不往票上写了
+      if (reg2 && r.my && !queued((o) => o.sid === sid && o.eid === eid && (o.t === 'join' || o.t === 'quit'))) {
+        Object.assign(reg2, { plusOne: !!r.my.plusOne, status: r.my.status, code: String(r.my.code || reg2.code), checkedIn: !!r.my.checkedIn, rid: r.my.rid, cloud: 1 })
+        if (reg2.no) delete reg2.no
+      }
+    } }
+  }
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  return { v, after: () => {
+    const { e2, i, reg2 } = mineNow()
+    if (!e2) return
+    if (r.code === 'unknown') { if (e2.cloud !== 0) e2.cloud = 0 } // 主理人那边还没把这场放到云上：票留在手机上，照旧发卡片告诉 TA
+    else if (r.code === 'gone') { if (reg2) e2.registrations.splice(i, 1); e2.cancelled = true } // 这场活动被主理人取消了
+    else if (r.code === 'full') { if (reg2) e2.registrations.splice(i, 1); e2.refused = 'full' } // 名单满了，没有报上
+    else if (reg2) reg2.no = 1 // 活动已经结束之类：票留着，不再试
+  } }
+}
+
+async function pushQuit(op) {
+  const r = await call('cancel', { sid: op.sid, eid: op.eid })
+  if (!r.ok) return { v: verdict(r) }
+  return { v: DONE, after: () => { const e = eventOf(worldOf(op.sid), op.eid); if (e) seatsIn(e, r.seats) } }
+}
+async function pushPlain(action, data) {
+  const r = await call(action, data)
+  return { v: verdict(r) }
+}
+function sendOp(op) {
+  switch (op.t) {
+    case 'space': return pushSpace(op.sid)
+    case 'event': return pushEvent(op.sid, op.eid)
+    case 'add': case 'remove': case 'check': return pushRoster(op)
+    case 'join': return pushJoin(op)
+    case 'quit': return pushQuit(op)
+    case 'delEvent': return pushPlain('removeEvent', { sid: op.sid, eid: op.eid })
+    case 'delSpace': return pushPlain('removeSpace', { sid: op.sid })
+    default: return Promise.resolve({ v: DROP })
+  }
+}
+
+// ---------- 发送的队伍：一次只发一条，按先后顺序 ----------
+let running = null, again = false, timer = null, fails = 0
+const GIVE_UP = 8 // 同一条改动，云上连着出错这么多次就不再试（没网不算）
+function later() {
+  clearTimeout(timer)
+  // 第一次失败 2 秒后再试，之后每次翻倍，最长一分钟
+  timer = setTimeout(flush, Math.min(60000, 2000 * Math.pow(2, Math.min(Math.max(fails, 1) - 1, 5))))
+}
+async function drain() {
+  const out = state.g.out
+  for (let guard = 0; guard < 600 && out.length; guard++) {
+    const k = out[0].k
+    out[0].fly = 1
+    let res
+    try { res = await sendOp(out[0]) } catch (e) { res = { v: AGAIN } }
+    const i = out.findIndex((o) => o.k === k)
+    if (res.v === WAIT || res.v === AGAIN) {
+      net.bad = res.v === WAIT
+      if (i >= 0) {
+        delete out[i].fly
+        if (res.v === AGAIN) { out[i].n = (out[i].n || 0) + 1; if (out[i].n >= GIVE_UP) { out.splice(i, 1); continue } }
+      }
+      fails++
+      later()
+      return false
+    }
+    if (i >= 0) out.splice(i, 1)
+    fails = 0
+    net.bad = false
+    net.at = Date.now()
+    if (res.after) { try { res.after() } catch (e) {} }
+  }
+  return true
+}
+// 把排着的改动发出去。同一时间只有一趟在发；正在发的时候又有人喊，就等这趟发完再看一眼。
+export function flush() {
+  if (!cloudOn()) return Promise.resolve()
+  if (running) { again = true; return running }
+  running = (async () => {
+    try {
+      let ok = true
+      do { again = false; ok = await drain() } while (ok && again)
+    } catch (e) {} finally { running = null }
+  })()
+  return running
+}
+// 页面用：等排着的改动发完（最多等 ms 毫秒）。发完了返回 true；没发完也不要紧，后台会接着试
+export function settle(ms = 5000) {
+  if (!cloudOn()) return Promise.resolve(false)
+  return new Promise((resolve) => {
+    const t = setTimeout(() => resolve(false), ms)
+    flush().then(() => { clearTimeout(t); resolve(!state.g.out.length) })
+  })
+}
+// 有新的改动排进来：等手头这一下做完（数据都改好了）再开始发
+onMark(() => { Promise.resolve().then(flush) })
+
+// ---------- 取回来 ----------
+const GAP = 8000 // 同一家空间，这么久之内不重复取
+const last = {}, pulling = {}
+
+// 云上记着是我建的空间：在这台手机上恢复成「我的空间」，活动和名单一起取回来
+async function restoreOwn(sid) {
+  const s = await call('sync', { sid })
+  if (!s.ok) return false
+  if (state.preview || queued((o) => o.t === 'delSpace' && o.sid === sid)) return false
+  const now = worldOf(sid)
+  if (now && now.kind === 'own') return false
+  adoptOwn(sid, s)
+  const w = worldOf(sid)
+  if (w && w.kind === 'own') applySync(w, s)
+  return true
+}
+
+async function pullWorld(sid) {
+  let w = worldOf(sid)
+  if (!w) return false
+  if (w.kind === 'own') {
+    if (!w.cloud) {
+      // 这家空间还没上过云（云开通之前建的）：把空间和每场活动排队传上去
+      markOp({ t: 'space', sid })
+      w.events.forEach((e) => { if (!e.cloud) markOp({ t: 'event', sid, eid: e.id }) })
+    }
+    await flush()
+    w = worldOf(sid)
+    if (!w || w.kind !== 'own' || !w.cloud || w.cloudNo) return false
+    const r = await call('sync', { sid })
+    w = worldOf(sid)
+    if (!w || w.kind !== 'own') return false
+    if (!r.ok) {
+      net.bad = r.code === 'net'
+      if (r.code === 'gone') {
+        // 在另一台手机上删掉了：这台也拿掉
+        removeSpace(sid, { local: true })
+        uni.showToast({ title: '这家空间已经在另一台手机上删掉了', icon: 'none', duration: 2600 })
+      } else if (r.code === 'unknown') w.cloud = 0
+      else if (r.code === 'denied') refuse(sid)
+      return false
+    }
+    net.bad = false
+    applySync(w, r)
+    return true
+  }
+  await flush()
+  const r = await call('look', { sid })
+  w = worldOf(sid)
+  if (!r.ok) { net.bad = r.code === 'net'; return false }
+  net.bad = false
+  if (!w || w.kind !== 'remote') return false
+  // 云上说这家空间是我建的（我在新手机上点开了自己的卡片）：恢复成主理人
+  if (r.mine && !r.spaceGone) return restoreOwn(sid)
+  applyLook(w, r)
+  return true
+}
+
+// 取一家空间的最新情况。不传 sid = 正开着的这家。force = 不管刚才取没取过
+export function pull(force, sid, gap) {
+  if (!cloudOn()) return Promise.resolve(false)
+  if (!sid) {
+    if (state.preview || !isRealKind(state.kind)) return Promise.resolve(false)
+    sid = state.sid
+  }
+  const w = worldOf(sid)
+  if (!w || w.cloudNo) return Promise.resolve(false)
+  if (pulling[sid]) return pulling[sid]
+  const now = Date.now()
+  if (!force && last[sid] && now - last[sid] < (gap || GAP)) return Promise.resolve(false)
+  last[sid] = now
+  pulling[sid] = pullWorld(sid).then((v) => { delete pulling[sid]; return v }, () => { delete pulling[sid]; return false })
+  return pulling[sid]
+}
+
+// 收起来的空间里，我有票的那几家：隔一阵看一眼（候补转正、活动取消，票上要跟着变）
+function pullShelf() {
+  if (state.preview) return
+  const from = ymd(new Date(Date.now() - 86400000))
+  const sids = Object.keys(state.g.shelf).filter((sid) => {
+    const w = state.g.shelf[sid]
+    return !!w && w.kind === 'remote' && !!w.meId && w.cloud !== 0 && (w.events || []).some((e) => e.date >= from && e.registrations.some((x) => x.memberId === w.meId))
+  })
+  sids.slice(0, 4).reduce((p, sid) => p.then(() => pull(false, sid, 600000)), Promise.resolve())
+}
+
+// 这个微信号建过的空间，这台手机上没有的（换了手机、删过小程序）：找回来
+let restoring = null
+export function restoreMine() {
+  if (!cloudOn() || state.preview) return Promise.resolve(0)
+  if (restoring) return restoring
+  restoring = (async () => {
+    try {
+      await flush()
+      const r = await call('mine', {})
+      if (!r.ok) return 0
+      let n = 0
+      for (const s of r.spaces || []) {
+        const w = worldOf(s.sid)
+        if (w && w.kind === 'own') continue
+        if (await restoreOwn(s.sid)) n++
+      }
+      return n
+    } catch (e) { return 0 } finally { restoring = null }
+  })()
+  return restoring
+}
+
+// 小程序打开、回到前台的时候：接着发没发完的，再看看云上有什么新的
+let listening = false
+export function wake(launch) {
+  net.on = cloudOn()
+  if (!net.on) return
+  if (!listening) {
+    listening = true
+    // 网络回来了：马上把排着的改动补发，不等下一次定时重试
+    try { uni.onNetworkStatusChange((r) => { if (r && r.isConnected && state.g.out.length) { fails = 0; flush() } }) } catch (e) {}
+  }
+  flush()
+  pull()
+  pullShelf()
+  if (launch) restoreMine()
+}
