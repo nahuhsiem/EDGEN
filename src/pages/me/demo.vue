@@ -9,16 +9,21 @@
     <view class="gap" />
     <button class="btn ghost" @click="reset">恢复演示数据</button>
     <view class="regate" @click="regate">从店里扫码重新进入</view>
+    <view v-if="iceEv" class="regate" @click="toIce">看看破冰卡（当作「{{ iceEv.title }}」那天）</view>
   </view>
 </template>
 
 <script setup>
-import { state, resetDemo, resetGate } from '../../store'
+import { computed } from 'vue'
+import { state, resetDemo, resetGate, ymd } from '../../store'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
 function switchType(k) {
   if (k === state.type) return
   uni.showModal({ title: `切换为${TEMPLATES[k].label}？`, content: '会换成该类型的示例数据', success: (r) => r.confirm && resetDemo(k) })
 }
+// 破冰卡只在活动当天打开：示例里的活动都在以后几天，这里当作那天打开最近的一场看看
+const iceEv = computed(() => (state.kind ? null : [...(state.events || [])].filter((e) => e.date >= ymd(new Date())).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))[0] || null))
+const toIce = () => uni.navigateTo({ url: `/pages/ice/index?id=own-${iceEv.value.id}&demo=1` })
 const regate = () => { resetGate(); uni.reLaunch({ url: '/pages/gate/index' }) }
 const reset = () => uni.showModal({ title: '恢复演示数据？', success: (r) => r.confirm && resetDemo() })
 </script>

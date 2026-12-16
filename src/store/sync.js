@@ -12,6 +12,7 @@ import { cloudOn, call, upload, online, isLocalFile, isCloudFile, dropLocal } fr
 import { setGroup, putPost, dropCached, dropCachedCm, viewOf } from './gcache'
 import { miniOf } from './mini'
 import { mineOf, mineFromCloud, mineStatus, rowsIn } from './answers'
+import { iceData } from './icebreak'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -52,11 +53,11 @@ function bookData(w) {
 // 键的顺序不算的 JSON（云上的数据库读回来时键的顺序可能变）
 const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
   : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v))
-// suit = 这场适合谁，ask = 想问来的人一个问题（0.24 起；旧的云函数不认得、也不会带回来，手机上的照旧留着）
-const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc', 'suit', 'ask']
+// suit = 这场适合谁，ask = 想问来的人一个问题，ice = 破冰卡的设置（0.24 起；旧的云函数不认得、也不会带回来，手机上的照旧留着）
+const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc', 'suit', 'ask', 'ice']
 function eventData(e, keep) {
   return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '',
-    suit: e.suit || '', ask: e.ask || '', cover: keep ? '' : coverOut(e.cover) }
+    suit: e.suit || '', ask: e.ask || '', ice: iceData(e), cover: keep ? '' : coverOut(e.cover) }
 }
 const coverOut = (c) => (isCloudFile(c) ? c : '')
 // 这位是谁带来的。本机记的是邀请码或「by:名字」，云上只记名字
@@ -93,7 +94,12 @@ function coverIn(h, c) {
   if (h.cover !== c) h.cover = c
 }
 function eventIn(ev, d) {
-  EV_FIELDS.forEach((k) => { if (d[k] !== undefined && ev[k] !== d[k]) ev[k] = d[k] })
+  EV_FIELDS.forEach((k) => {
+    if (d[k] === undefined) return
+    // 破冰卡的设置是一个小对象：内容一样就不换（不然每次取回来都算改过）
+    if (k === 'ice') { const v = iceData(d); if (stable(v) !== stable(ev.ice === undefined ? null : iceData(ev))) ev.ice = v; return }
+    if (ev[k] !== d[k]) ev[k] = d[k]
+  })
   coverIn(ev, d.cover)
 }
 function spaceIn(w, r, own) {
@@ -511,6 +517,9 @@ async function pushEvent(sid, eid) {
       if (!w2 || w2.kind !== 'own' || !e2) return
       if (!e2.cloud) e2.cloud = 1
       rosterIn(w2, e2, r.regs)
+      // 破冰卡里自己写的卡有没通过内容检测的：云上拿掉了，这里也跟着拿掉，记下几张（活动页上告诉主理人）
+      if (r.iceOff && r.ice && !queued((o) => o.t === 'event' && o.sid === sid && o.eid === eid && !o.fly)) { e2.ice = iceData({ ice: r.ice }); e2.iceOff = r.iceOff }
+      else if (!r.iceOff && e2.iceOff) delete e2.iceOff
     } }
   }
   if (r.code === 'unknown') { const w2 = worldOf(sid); if (w2 && w2.cloud) w2.cloud = 0; return { v: AGAIN } } // 云上没有这家空间：下次先把空间传上去

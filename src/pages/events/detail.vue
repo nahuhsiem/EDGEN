@@ -25,7 +25,9 @@
           <text class="link" @click="go('/pages/events/checkin?id=' + ev.id)">现场签到</text>
           <text class="link" @click="go('/pages/events/edit?id=' + ev.id)">编辑</text>
           <text class="link" @click="preview">朋友看到的样子</text>
+          <text v-if="iceOn" class="link" @click="toIce">破冰卡</text>
         </view>
+        <view v-if="iceOn && ev.iceOff" class="muted ice-off-n">破冰卡里自己写的卡，有 {{ ev.iceOff }} 张没通过微信的内容检查，没有放进去。可以在「编辑」里改一改。</view>
       </block>
       <view v-else class="row" style="gap:20rpx; margin-bottom:24rpx">
         <button class="btn" style="flex:1" @click="go('/pages/events/checkin?id=' + ev.id)">现场签到</button>
@@ -89,6 +91,7 @@
         </view>
         <AskBox :ev="ev" :reg="reg" />
         <view class="acts">
+          <text v-if="iceToday && reg.status === 'confirmed'" class="link" @click="toIce">破冰卡</text>
           <text class="link" @click="go('/pages/dex/index')">看我的拼图</text>
           <text class="link" @click="toHome">进店看看</text>
           <text v-if="!reg.checkedIn" class="link" @click="doCancel">取消报名</text>
@@ -136,6 +139,7 @@
           <button class="btn ghost" @click="doCancel">取消报名</button>
         </view>
         <AskBox :ev="ev" :reg="reg" />
+        <view v-if="iceToday && reg.status === 'confirmed'" class="acts"><text class="link" @click="toIce">破冰卡</text></view>
       </block>
       <block v-else>
         <view v-if="blocked" class="banner">这是仅限社群成员的活动，加入社群后即可报名。</view>
@@ -169,6 +173,7 @@ import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/u
 import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel, ymd,
   shareInfo, signUp, addRegByName, previewAsGuest, exitPreview, answerOf, setMyAnswer, hasStarted } from '../../store'
 import AskBox from '../../components/AskBox.vue'
+import { iceOf } from '../../store/icebreak'
 import Welcome from '../../components/Welcome.vue'
 import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
@@ -210,6 +215,10 @@ const anyAnswer = computed(() => ev.value.registrations.some((r) => !!answerOf(e
 // 活动已经开始（当天报名的人就不再问那个问题了）
 const started = computed(() => hasStarted(ev.value))
 const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length)
+// 破冰卡：主理人随时能打开看看（活动之前是预览）；来的人只在活动当天看得到入口
+const iceOn = computed(() => iceOf(ev.value).on)
+const iceToday = computed(() => iceOn.value && ev.value.date === ymd(new Date()) && !ev.value.cancelled && !state.gone)
+const toIce = () => go('/pages/ice/index?id=own-' + ev.value.id)
 const past = computed(() => ev.value.date < ymd(new Date()))
 const canSign = computed(() => !!me.value || !!myName.value.trim())
 // 主理人用朋友的眼睛看的时候：这场活动自己在不在云上（在，朋友报名就会直接到名单上）
@@ -321,5 +330,6 @@ onShareAppMessage((res) => {
 .ask-q { font-family: var(--f-title); font-size: 32rpx; line-height: 1.5; margin: 4rpx 0 12rpx; }
 .ans-l { margin-top: 8rpx; font-size: 26rpx; line-height: 1.7; color: var(--ink); border-left: 2rpx solid var(--line); padding-left: 16rpx; white-space: pre-wrap; }
 .ans-none { margin: 4rpx 0 20rpx; }
+.ice-off-n { margin: 0 0 24rpx; line-height: 1.7; }
 
 </style>

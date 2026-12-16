@@ -162,6 +162,19 @@ function run(cx, core) {
       })
     })
   }) })
+  then(function () { return step('破冰卡：自己写的卡存得下（多的截掉），旧版本保存不丢，朋友看得到', function () {
+    var ev = {}
+    for (var k in evF) ev[k] = evF[k]
+    ev.ice = { on: true, deep: 2, own: ['自检的一张卡', '自检的一张卡', '第二张', '3', '4', '5', '6', '第七张不收'] }
+    return call(owner, { action: 'saveEvent', sid: tag, eid: eidF, ev: ev }).then(function (r) {
+      if (!r.ok) return { ok: false, note: brief(r) }
+      return call(owner, { action: 'saveEvent', sid: tag, eid: eidF, ev: evF })
+    }).then(function () { return call(g1, { action: 'look', sid: tag }) }).then(function (l) {
+      var e = l.ok && l.events.filter(function (x) { return x.eid === eidF })[0]
+      var i = e && e.ev.ice
+      return i && i.on === true && i.deep === 2 && i.own.length === 6 && i.own[0] === '自检的一张卡' && i.own[1] === '第二张' && i.own.indexOf('第七张不收') < 0 ? true : { ok: false, note: brief(e && e.ev) }
+    })
+  }) })
   then(function () { return step('主理人手记一位，再拿掉', function () {
     return call(owner, { action: 'ownerAdd', sid: tag, eid: eidF, rid: 'rhand1', name: '手记的人' }).then(function (r) {
       if (!r.ok || r.regs.length !== 2 || r.regs[1].live) return { ok: false, note: brief(r) }

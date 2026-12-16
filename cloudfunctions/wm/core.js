@@ -154,10 +154,34 @@ function cleanEvent(e) {
     // 0.24 起：这场适合谁、想问来的人一个问题。旧版本的小程序不带这两项（undefined），保存时云上原来的不动（见 keepNew）
     suit: e.suit === undefined ? undefined : str(e.suit, 30),
     ask: e.ask === undefined ? undefined : str(e.ask, 40),
+    // 破冰卡：放不放、最深玩到第几轮（1 新月、2 上弦、3 满月）、主理人自己写的卡（最多 6 张，每张 40 字）
+    ice: e.ice === undefined ? undefined : cleanIce(e.ice),
   }
 }
+var ICE_MAX = 6, ICE_LEN = 40
+function cleanIce(i) {
+  i = i && typeof i === 'object' ? i : {}
+  var own = []
+  ;(Array.isArray(i.own) ? i.own : []).forEach(function (c) {
+    var t = str(c, ICE_LEN)
+    if (t && own.indexOf(t) < 0 && own.length < ICE_MAX) own.push(t)
+  })
+  return { on: i.on !== false, deep: int(i.deep, 1, 3, 3), own: own }
+}
+// 主理人自己写的破冰卡，朋友会看到：先过内容安全检测（scene 1 = 资料）。云上已经存过的不再查；
+// 没通过的拿掉，告诉主理人拿掉了几张（不整场拒收，免得改的时间地点也存不上）
+function checkIce(cx, ice, old) {
+  if (!ice || !ice.own.length) return Promise.resolve(0)
+  var had = (old && Array.isArray(old.own)) ? old.own : []
+  var fresh = ice.own.filter(function (c) { return had.indexOf(c) < 0 })
+  return Promise.all(fresh.map(function (c) { return checkText(cx, c, 1) })).then(function (pass) {
+    var bad = fresh.filter(function (c, k) { return !pass[k] })
+    if (bad.length) ice.own = ice.own.filter(function (c) { return bad.indexOf(c) < 0 })
+    return bad.length
+  })
+}
 // 0.24 起活动上新加的几项。旧版本保存活动时不带它们：留着云上原来的；数据库里不存 undefined
-var NEW_EV = ['suit', 'ask']
+var NEW_EV = ['suit', 'ask', 'ice']
 function keepNew(ev, old) {
   NEW_EV.forEach(function (k) {
     if (ev[k] !== undefined) return
@@ -521,22 +545,28 @@ var actions = {
     var ev = cleanEvent(d.ev)
     if (!ev.title || !ev.date || !ev.time) return Promise.resolve(fail('bad', 'event'))
     var id = d.sid + '.' + d.eid
+    var iceOff = 0
+    // 破冰卡里有没通过检测的卡：回话里带上拿掉了几张和存下来的那一份
+    var told = function (out) { if (iceOff) { out.iceOff = iceOff; out.ice = ev.ice } return out }
     return ownedSpace(st, d.sid, cx.openid).then(function (o) {
       if (!o.ok) return o
       return st.get(C_EVENT, id).then(function (doc) {
-        if (!doc) {
-          var regs = (Array.isArray(d.regs) ? d.regs : []).slice(0, MAX_REGS).map(function (r) { return cleanReg(r, cx.now) }).filter(function (r) { return r.name })
-          regs.forEach(function (r) { r.code = freeCode(regs, r.code, r) })
-          settle(regs, ev.capacity)
-          var fresh = { _id: id, sid: d.sid, eid: d.eid, owner: cx.openid, ev: keepNew(ev, null), regs: regs, rev: 1, at: cx.now, gone: false }
-          return st.add(C_EVENT, fresh).then(function () { return { ok: true, eid: d.eid, regs: ownerRegs(fresh), seats: seatsOf(fresh), rev: 1 } })
-        }
-        return mutate(st, id, cx.now, function (cur) {
-          // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
-          if (d.keepCover) ev.cover = (cur.ev && cur.ev.cover) || ''
-          cur.ev = keepNew(ev, cur.ev)
-          settle(cur.regs, ev.capacity)
-          return { ok: true, eid: d.eid, regs: ownerRegs(cur), seats: seatsOf(cur), rev: cur.rev + 1 }
+        return checkIce(cx, ev.ice, doc && doc.ev && doc.ev.ice).then(function (n) {
+          iceOff = n
+          if (!doc) {
+            var regs = (Array.isArray(d.regs) ? d.regs : []).slice(0, MAX_REGS).map(function (r) { return cleanReg(r, cx.now) }).filter(function (r) { return r.name })
+            regs.forEach(function (r) { r.code = freeCode(regs, r.code, r) })
+            settle(regs, ev.capacity)
+            var fresh = { _id: id, sid: d.sid, eid: d.eid, owner: cx.openid, ev: keepNew(ev, null), regs: regs, rev: 1, at: cx.now, gone: false }
+            return st.add(C_EVENT, fresh).then(function () { return told({ ok: true, eid: d.eid, regs: ownerRegs(fresh), seats: seatsOf(fresh), rev: 1 }) })
+          }
+          return mutate(st, id, cx.now, function (cur) {
+            // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
+            if (d.keepCover) ev.cover = (cur.ev && cur.ev.cover) || ''
+            cur.ev = keepNew(ev, cur.ev)
+            settle(cur.regs, ev.capacity)
+            return told({ ok: true, eid: d.eid, regs: ownerRegs(cur), seats: seatsOf(cur), rev: cur.rev + 1 })
+          })
         })
       })
     })

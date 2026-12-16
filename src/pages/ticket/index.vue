@@ -20,6 +20,8 @@
         <view class="muted" style="text-align:center">{{ holder }} · {{ code ? '到了给主理人扫一下，或者报票号' : '到了给主理人扫一下' }}</view>
       </block>
     </view>
+    <!-- 活动当天：破冰卡的入口 -->
+    <view v-if="iceToday" class="ice-l"><text class="link" @click="toIce">破冰卡</text><text class="muted ice-l-n">活动开始时，大家一起抽</text></view>
     <view v-if="!checked" class="muted" style="text-align:center;margin-top:28rpx">{{ wait ? '它也在「我的」里，随时打开看有没有补上。' : '票也在「我的」里，随时打开。' }}</view>
   </view>
   <view v-else class="wrap"><view class="banner">找不到这张票。</view></view>
@@ -28,7 +30,8 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
-import { state, cityEventById, me, ticketCode, ticketReg, ticketHolder, ymd } from '../../store'
+import { state, cityEventById, me, ticketCode, ticketReg, ticketHolder, iceEvent, ymd } from '../../store'
+import { iceOf } from '../../store/icebreak'
 import { pull, peekTicket } from '../../store/sync'
 import { qrSvg } from '../../store/qr'
 import Welcome from '../../components/Welcome.vue'
@@ -40,6 +43,13 @@ const mine = computed(() => (x.value ? ticketReg(x.value) : null))
 const wait = computed(() => !!mine.value && mine.value.status === 'waitlist')
 const checked = computed(() => !!mine.value && !!mine.value.checkedIn)
 const holder = computed(() => ticketHolder(x.value))
+// 活动当天、不是候补：票下面放破冰卡的入口（主理人关掉了就不放）
+const iceToday = computed(() => {
+  if (!x.value || !mine.value || wait.value || x.value.date !== ymd(new Date())) return false
+  const it = iceEvent(id.value)
+  return !!it && iceOf(it.ev).on
+})
+const toIce = () => uni.navigateTo({ url: '/pages/ice/index?id=' + id.value })
 // 这张票在哪家（正开着的这家，或者收起来的那家）
 const sidOf = () => (x.value && x.value.kind === 'shelf' ? x.value.sid : state.sid)
 // 打开票的时候看一眼云上：候补有没有补上（收起来的那家要带上它的 sid）
@@ -81,5 +91,7 @@ const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 .tk-d { font-size: 72rpx; font-weight: 300; line-height: 1; }
 .tk-cut { border-top: 1px dashed #c8c8c8; margin: 32rpx -40rpx; }
 .tk-qr { width: 360rpx; height: 360rpx; display: block; margin: 0 auto 16rpx; }
+.ice-l { text-align: center; margin-top: 36rpx; }
+.ice-l-n { margin-left: 20rpx; }
 .tk-code { text-align: center; font-family: var(--f-num); font-size: 56rpx; letter-spacing: 10rpx; margin-bottom: 8rpx; }
 </style>

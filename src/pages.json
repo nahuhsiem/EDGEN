@@ -237,6 +237,12 @@
       }
     },
     {
+      "path": "pages/ice/index",
+      "style": {
+        "navigationBarTitleText": "破冰卡"
+      }
+    },
+    {
       "path": "pages/lit/index",
       "style": {
         "navigationStyle": "custom"

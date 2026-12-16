@@ -1301,13 +1301,14 @@ export function previewAsGuest(ev) {
   // 自家小程序的链接：卡片里不带（朋友从云上拿到），预览时也直接带过去
   const mini = miniOf(state.space.mini)
   // 报名时的问题也不在卡片里（朋友从云上拿到）：预览时照着主理人手机上的带过去
-  const asks = {}
-  state.events.forEach((e) => { if (e.ask) asks[e.id] = e.ask })
+  // 破冰卡的设置（主理人自己写的卡）也一样
+  const asks = {}, ices = {}
+  state.events.forEach((e) => { if (e.ask) asks[e.id] = e.ask; if (e.ice) ices[e.id] = JSON.parse(JSON.stringify(e.ice)) })
   const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
   if (r && r.ok && state.preview) {
     Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use, topics: grp.topics, posts: grp.posts })
     Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt, mini })
-    state.events.forEach((e) => { if (asks[e.id]) e.ask = asks[e.id] })
+    state.events.forEach((e) => { if (asks[e.id]) e.ask = asks[e.id]; if (ices[e.id]) e.ice = ices[e.id] })
   }
   return r
 }
@@ -1333,6 +1334,22 @@ export function ticketReg(x) {
   const r = myTicket(x)
   if (r) return r
   if (x.kind === 'own' && !state.kind && me.value) { const e = eventById(x.eventId); return (e && myReg(e, me.value.id)) || null }
+  return null
+}
+// 破冰卡页用：活动票的编号（own-活动 / sh-空间-活动）找到那场活动本身，和这台手机上记抽卡的那个键
+export function iceEvent(id) {
+  id = String(id || '')
+  let m = /^own-(.+)$/.exec(id)
+  if (m) {
+    const ev = eventById(m[1])
+    return ev ? { ev, key: (state.sid || state.type) + '.' + ev.id, host: state.role === 'owner' } : null
+  }
+  m = /^sh-(.+)-([^-]+)$/.exec(id)
+  if (m) {
+    const w = state.g.shelf[m[1]]
+    const ev = w && (w.events || []).find((e) => e.id === m[2])
+    return ev ? { ev, key: m[1] + '.' + ev.id, host: w.role === 'owner' } : null
+  }
   return null
 }
 // 票上写谁的名字：收起来的那家用我在那家留的名字

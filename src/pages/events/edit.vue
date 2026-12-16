@@ -27,6 +27,22 @@
       <view v-if="!isReal" class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#12365a" /></view>
       <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#12365a" /></view>
     </view>
+    <!-- 破冰卡（0.24 起）：活动当天，来的人在票上打开，抽卡互相问 -->
+    <view class="card ice-set">
+      <view class="between"><text>活动当天放一副破冰卡</text><switch :checked="f.iceOn" @change="f.iceOn = $event.detail.value" color="#12365a" /></view>
+      <block v-if="f.iceOn">
+        <view class="muted ice-n">来的人在票上打开，每人抽一张，问身边还不熟的人。</view>
+        <view class="label">最深玩到哪一轮</view>
+        <view class="ice-deep"><text v-for="(x, i) in ROUNDS" :key="x.key" :class="['tag', f.iceDeep === i + 1 && 'on']" @click="f.iceDeep = i + 1">{{ x.name }} · {{ x.note }}</text></view>
+        <view class="label">自己写几张（可不填，最多 {{ OWN_MAX }} 张，大家会先抽到）</view>
+        <view v-for="(c, i) in f.iceOwn" :key="'o' + i" class="row ice-own-r">
+          <input class="input ice-own-in" v-model="f.iceOwn[i]" :maxlength="OWN_LEN" placeholder="想让大家互相问的一句" />
+          <text class="link" @click="f.iceOwn.splice(i, 1)">去掉</text>
+        </view>
+        <text v-if="f.iceOwn.length < OWN_MAX" class="link" @click="f.iceOwn.push('')">{{ f.iceOwn.length ? '再写一张' : '写一张' }}</text>
+        <view v-if="old && old.iceOff" class="muted ice-off">上次有 {{ old.iceOff }} 张没通过微信的内容检查，没有放进去。</view>
+      </block>
+    </view>
     <view class="muted" style="margin:0 4rpx 20rpx">{{ isReal ? '名额满了会自动排候补。收费的活动先标价，现场或微信里收；小程序里直接付款要等以后开通。' : '名额满了会自动进入候补，有人取消按顺序补位。付费活动的微信支付在接入后端时开通。' }}</view>
     <button :class="['btn', !f.title.trim() && 'off']" @click="save">{{ old ? '保存' : isReal ? '发布' : '创建活动' }}</button>
     <view v-if="old" class="del"><text class="link" @click="del">删除这场活动</text></view>
@@ -41,6 +57,7 @@ import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, reci
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
 import { net } from '../../store/sync'
+import { ROUNDS, OWN_MAX, OWN_LEN, iceOf } from '../../store/icebreak'
 // 封面只在这一页上动过（选了、去掉了）才跟着保存：没动过就不写，免得把这期间传到云上、换成云上编号的那张又写回旧的
 const coverTouched = ref(false)
 const pick = async () => { const c = await pickCover(); if (c) { f.cover = c; coverTouched.value = true } }
@@ -49,6 +66,8 @@ const today = ymd(new Date())
 const f = reactive({
   title: '', date: ymd(new Date(Date.now() + 7 * 86400000)), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', cover: '', membersOnly: false, allowPlusOne: true,
   suit: '', ask: '',
+  // 破冰卡（存的时候合成 ice 一项）
+  iceOn: true, iceDeep: 3, iceOwn: [],
 })
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = computed(() => (/^\d{4}-\d\d-\d\d$/.test(f.date) ? W[new Date(f.date + 'T00:00:00').getDay()] : ''))
@@ -59,6 +78,8 @@ onLoad((q) => {
   if (e) {
     old.value = e
     Object.keys(f).forEach((k) => { if (e[k] != null) f[k] = e[k] })
+    const i = iceOf(e)
+    Object.assign(f, { iceOn: i.on, iceDeep: i.deep, iceOwn: [...i.own] })
     uni.setNavigationBarTitle({ title: '编辑活动' })
     return
   }
@@ -77,7 +98,8 @@ onLoad((q) => {
 function save() {
   if (!f.title.trim()) return uni.showToast({ title: '先写个活动名称', icon: 'none' })
   const data = { ...f, title: f.title.trim(), place: f.place.trim() || '店内', capacity: Math.max(1, Math.round(Number(f.capacity)) || 1), price: Math.max(0, Number(f.price) || 0),
-    suit: f.suit.trim(), ask: f.ask.trim() }
+    suit: f.suit.trim(), ask: f.ask.trim(), ice: iceOf({ ice: { on: !!f.iceOn, deep: f.iceDeep, own: f.iceOwn } }) }
+  delete data.iceOn; delete data.iceDeep; delete data.iceOwn
   if (old.value) {
     if (!coverTouched.value) delete data.cover
     // 名额不能改得比已经确认的人数还少
@@ -110,4 +132,10 @@ function del() {
 .cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
 .del { text-align: center; margin-top: 44rpx; }
 .ask-n { margin-top: 8rpx; }
+.ice-set { border-top-color: var(--ink); }
+.ice-n { margin-top: 8rpx; }
+.ice-deep { margin-top: 12rpx; }
+.ice-own-r { gap: 24rpx; }
+.ice-own-in { flex: 1; margin: 0 0 8rpx; }
+.ice-off { margin-top: 16rpx; }
 </style>
