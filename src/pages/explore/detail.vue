@@ -37,7 +37,7 @@
     </view>
     <view v-for="t in (x.kind === 'blind' && !isUnlocked(x.hosts[0]) ? [] : x.hosts)" :key="t" class="card host">
       <view class="between">
-        <view><view class="en x-k">{{ TEMPLATES[t].label }} · {{ TEMPLATES[t].space.district }}</view><view class="h2" style="margin:4rpx 0">{{ short(t) }}</view></view>
+        <view><view class="en x-k">{{ SAMPLE_TAG }} · {{ TEMPLATES[t].space.district }}</view><view class="h2" style="margin:4rpx 0">{{ short(t) }}</view></view>
         <text v-if="t === state.type" class="tag moon">你常去的</text>
       </view>
       <view class="muted">{{ TEMPLATES[t].space.intro }}</view>
@@ -62,7 +62,7 @@
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, cityEventById, isJoined, joinCity, spaceShort, myUnlocks, blindById, revealBlind, isUnlocked, sealedWho, qt } from '../../store'
-import { TEMPLATES } from '../../store/templates'
+import { TEMPLATES, SAMPLE_TAG } from '../../store/templates'
 import { art } from '../../store/art'
 const id = ref(''), tick = ref(0)
 onLoad((q) => (id.value = q.id))

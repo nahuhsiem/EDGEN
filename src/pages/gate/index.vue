@@ -24,9 +24,9 @@
     <view class="sec-g">
       <view class="between" @click="open = !open"><text class="g-k" style="margin:0">先看看示例</text><text class="g-k" style="margin:0">{{ open ? '–' : '+' }}</text></view>
       <block v-if="open">
-        <view class="g-p" style="margin-top:16rpx">六家虚构的店，用来看看得月能做什么。假装你在其中一家扫到了得月码：</view>
+        <view class="g-p" style="margin-top:16rpx">六种空间的测试版本，用来看看得月能做什么。假装你在其中一家扫到了得月码：</view>
         <view v-for="t in TYPE_KEYS" :key="t" class="pick" @click="scan(t)">
-          <text>{{ name(t) }}</text><text class="pick-l">{{ TEMPLATES[t].label }}</text>
+          <text>{{ TEMPLATES[t].label }}</text><text class="pick-l">{{ SAMPLE_TAG }}</text>
         </view>
         <view class="owner" @click="asOwner">以示例主理人的身份看</view>
       </block>
@@ -39,11 +39,10 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { scanIn, realSpaces, switchSpace, enterDemoOwner } from '../../store'
 import { showFlash } from '../../store/flash'
-import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+import { TEMPLATES, TYPE_KEYS, SAMPLE_TAG } from '../../store/templates'
 onShow(() => showFlash())
 const open = ref(false)
 const mine = computed(() => realSpaces())
-const name = (t) => TEMPLATES[t].space.name.replace(/（.*）/, '')
 function scan(t) {
   scanIn(t)
   uni.redirectTo({ url: `/pages/lit/index?type=${t}&first=1&how=${encodeURIComponent('在店里扫了得月码')}` })

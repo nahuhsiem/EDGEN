@@ -2,7 +2,7 @@
 // 成员在所有空间里统一叫「社群成员」。
 export const TEMPLATES = {
   gallery: {
-    label: '画廊',
+    label: '艺术空间',
     eventWord: '开幕 / 导览',
     tiers: ['社群成员', '常客', '核心成员'],
     fields: [
@@ -12,9 +12,9 @@ export const TEMPLATES = {
     ],
     tags: ['新媒体', '纸本', '雕塑', '青年艺术家', '企业收藏'],
     space: {
-      name: '月湖白盒子（示例画廊）',
+      name: '艺术空间（测试版本）',
       district: '海曙区 · 月湖',
-      intro: '专注长三角青年艺术家的小型画廊。社群成员优先收到开幕、导览与新作预览。',
+      intro: '专注长三角青年艺术家的小型艺术空间。社群成员优先收到开幕、导览与新作预览。',
       hours: '周二至周日 10:30–18:30',
     },
     openDays: [2,3,4,5,6,0],
@@ -38,7 +38,7 @@ export const TEMPLATES = {
     ],
     tags: ['手冲', '浓缩', '燕麦奶', '带电脑', '周末来'],
     space: {
-      name: '慢半拍咖啡（示例）',
+      name: '咖啡店（测试版本）',
       district: '鄞州区 · 南塘老街',
       intro: '一间只有十个座位的小店。新豆到店、杯测和闭店后的小活动会先在这里通知。',
       hours: '每天 8:00–19:00，周一休',
@@ -64,7 +64,7 @@ export const TEMPLATES = {
     ],
     tags: ['海鲜', '素食', '带孩子', '商务宴请', '品酒'],
     space: {
-      name: '甬上小馆（示例）',
+      name: '餐厅（测试版本）',
       district: '江北区 · 老外滩',
       intro: '做应季宁波菜的小馆。时令菜单、主厨晚宴和订位提醒都在这里。',
       hours: '午市 11:00–14:00，晚市 17:00–21:30',
@@ -90,7 +90,7 @@ export const TEMPLATES = {
     ],
     tags: ['小说', '社科', '诗歌', '绘本', '读书会常客'],
     space: {
-      name: '半页书店（示例）',
+      name: '独立书店（测试版本）',
       district: '海曙区 · 天一阁附近',
       intro: '一间选书很挑的小书店。新书到店、读书会和作者分享会先在这里通知书友。',
       hours: '每天 10:00–21:00',
@@ -116,7 +116,7 @@ export const TEMPLATES = {
     ],
     tags: ['日系', '设计师品牌', '古着', '配饰', '男装'],
     space: {
-      name: '东岸买手店（示例）',
+      name: '买手店（测试版本）',
       district: '鄞州区 · 东部新城',
       intro: '小众设计师品牌买手店。新品预览、私享试穿和到货提醒只发给社群成员。',
       hours: '每天 11:00–21:00',
@@ -142,7 +142,7 @@ export const TEMPLATES = {
     ],
     tags: ['威士忌', '鸡尾酒', '精酿', '低度', '周五常客'],
     space: {
-      name: '夜航船酒吧（示例）',
+      name: '酒吧（测试版本）',
       district: '江北区 · 老外滩',
       intro: '一间安静的鸡尾酒吧。主题夜、新酒单和存酒提醒都在这里。',
       hours: '每天 19:00–次日 2:00',
@@ -160,3 +160,7 @@ export const TEMPLATES = {
 }
 
 export const TYPE_KEYS = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
+// 示例空间不编店名（Mei 2026-12-16）：名字就是「类型（测试版本）」。平时写类型的那一栏，示例空间改写「测试版本」，免得和名字重复
+export const SAMPLE_TAG = '测试版本'
+// kind 为空 = 示例空间；真实空间（own / remote）照旧写类型
+export const typeTag = (type, kind) => (kind ? (TEMPLATES[type] ? TEMPLATES[type].label : '') : SAMPLE_TAG)

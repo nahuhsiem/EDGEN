@@ -4,7 +4,7 @@
     <view class="orb-wrap"><image class="pslot" :src="slot" /><image class="piece" :src="piece" /></view>
     <view class="k">{{ mine ? (litN === 1 ? '空间建好了 · 你的第一块' : '空间建好了 · 新拼上一块') : first ? '你的第一块' : '新拼上一块' }}</view>
     <view class="name">{{ name }}</view>
-    <view class="label">{{ label }} · {{ district }}</view>
+    <view class="label">{{ sid ? label : SAMPLE_TAG }} · {{ district }}</view>
     <view class="how">{{ how }}</view>
     <view v-if="nextTo" class="label" style="margin-top:12rpx">接在「{{ nextTo }}」旁边</view>
     <view class="count"><text class="c-t">你的拼图，第</text><text class="en c-n"> {{ litN }} </text><text class="c-t">块</text></view>
@@ -22,7 +22,7 @@ import { back as goBack } from '../../store/nav'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, dex, spaceShort } from '../../store'
-import { TEMPLATES } from '../../store/templates'
+import { TEMPLATES, SAMPLE_TAG } from '../../store/templates'
 import { myPieceSvg } from '../../store/city'
 import { myPuzzle } from '../../store'
 // 用这一块在「我的拼图」里的真实形状

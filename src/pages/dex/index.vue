@@ -58,7 +58,7 @@ import { state, dex, badges } from '../../store'
 import { pieceSvg, pieceOf as cellOf, myPuzzleSvg, myPieceSvg } from '../../store/city'
 import { myPuzzle, spaceShort } from '../../store'
 import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
-const EN = { gallery: 'gallery', cafe: 'café', restaurant: 'restaurant', bookstore: 'bookstore', boutique: 'boutique', bar: 'bar' }
+const EN = { gallery: 'art space', cafe: 'café', restaurant: 'restaurant', bookstore: 'bookstore', boutique: 'boutique', bar: 'bar' }
 const names = Object.fromEntries(TYPE_KEYS.map((t) => [t, spaceShort(t)]))
 const pieces = computed(() => myPuzzle())
 const pz = computed(() => myPuzzleSvg(pieces.value, names, EN))

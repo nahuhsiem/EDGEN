@@ -36,7 +36,7 @@
 
       <view class="sec"><text class="sec-t">可以借的空间</text></view>
       <view v-for="t in spaces" :key="t" class="card" @click="go('/pages/host/apply?space=' + t)">
-        <view class="between"><view><view class="en x-k">{{ TEMPLATES[t].label }} · {{ dist(t) }} km</view><view class="h2" style="margin:4rpx 0">{{ short(t) }}</view></view><text class="link">申请 ›</text></view>
+        <view class="between"><view><view class="en x-k">{{ SAMPLE_TAG }} · {{ dist(t) }} km</view><view class="h2" style="margin:4rpx 0">{{ short(t) }}</view></view><text class="link">申请 ›</text></view>
         <view class="muted">{{ lendInfo(t).when }} · 最多 {{ lendInfo(t).cap }} 人</view>
         <view class="muted">{{ lendInfo(t).note }}</view>
       </view>
@@ -48,7 +48,7 @@
 <script setup>
 import { computed } from 'vue'
 import { state, isOwner, myHostApps, hostAppsForMe, lendInfo, spaceShort, authorName, HOST_STATUS as S } from '../../store'
-import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+import { TEMPLATES, TYPE_KEYS, SAMPLE_TAG } from '../../store/templates'
 import { km, ME_POS, spacePos } from '../../store/collab'
 const forMe = computed(() => hostAppsForMe())
 const mine = computed(() => myHostApps())

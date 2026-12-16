@@ -88,7 +88,7 @@
     <view class="en me-sec">spaces · 空间</view>
     <view v-for="s in spaces" :key="s.sid" class="mrow" @click="toSpace(s)">
       <text class="ini" :style="initialOf(s.name).script ? '' : 'font-family:var(--f-title);font-size:52rpx'">{{ initialOf(s.name).ch }}</text>
-      <view class="mrow-body"><view class="mrow-t">{{ s.name }}</view><view class="mrow-s">{{ s.kind === 'own' ? '你是主理人' : TEMPLATES[s.type].label }}<text v-if="s.district"> · {{ s.district }}</text></view></view>
+      <view class="mrow-body"><view class="mrow-t">{{ s.name }}</view><view class="mrow-s">{{ s.kind === 'own' ? '你是主理人' : typeTag(s.type, s.kind) }}<text v-if="s.district"> · {{ s.district }}</text></view></view>
       <text class="caps mrow-en">{{ s.cur ? 'Here' : 'Enter' }}</text>
     </view>
     <view class="mrow" @click="go('/pages/space/edit?new=1')">
@@ -98,7 +98,7 @@
     </view>
     <view v-if="isReal" class="mrow" @click="toDemo">
       <text class="ini">E</text>
-      <view class="mrow-body"><view class="mrow-t">看看示例空间</view><view class="mrow-s">六家虚构的店，看看得月还能做什么</view></view>
+      <view class="mrow-body"><view class="mrow-t">看看示例空间</view><view class="mrow-s">六种空间的测试版本，看看得月还能做什么</view></view>
       <text class="caps mrow-en">Examples</text>
     </view>
 
@@ -122,7 +122,7 @@ import { computed, reactive } from 'vue'
 import PillBar from '../../components/PillBar.vue'
 import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, isReal, isRemote, me, introsOf, introOther, myHostApps, friends, dex, badges, sealedBoxes, openedBoxes, cityEvents, isJoined, ticketWait, realSpaces, switchSpace, leaveToGate, exitPreview, removeSpace } from '../../store'
-import { TEMPLATES } from '../../store/templates'
+import { TEMPLATES, typeTag } from '../../store/templates'
 import { initialOf } from '../../store/initials'
 import { showFlash } from '../../store/flash'
 import { OFFERS } from '../../store/extras'
@@ -130,9 +130,9 @@ import { pickCover } from '../../store/img'
 import { net, pull } from '../../store/sync'
 // 页脚：版本，和数据现在存在哪里
 const foot = computed(() => {
-  if (!net.on) return '得月 WITH MOON · 原型 v0.22.0 · 数据只保存在本机'
+  if (!net.on) return '得月 WITH MOON · 原型 v0.22.1 · 数据只保存在本机'
   const n = state.g.out.length
-  return n ? `得月 WITH MOON · v0.22.0 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.22.0 · 已连上云端'
+  return n ? `得月 WITH MOON · v0.22.1 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.22.1 · 已连上云端'
 })
 const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
 const open = reactive({ space: false, intro: false, offer: false })

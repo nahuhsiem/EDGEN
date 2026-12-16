@@ -2,7 +2,7 @@
 // 0.19 起，真实空间的资料、活动和报名名单还会同步到微信云开发：这里只负责「排一条待发的改动」（markOp），
 // 发出去、取回来都在 sync.js。网页演示和示例空间不连云。
 import { reactive, watch, computed } from 'vue'
-import { TEMPLATES, TYPE_KEYS } from './templates'
+import { TEMPLATES, TYPE_KEYS, SAMPLE_TAG, typeTag } from './templates'
 import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 import { CITIES } from './city'
@@ -844,7 +844,7 @@ export function dex() {
   const un = owner ? ownerLit().map((t) => ({ type: t, how: t === state.type ? '你的空间' : '一起联动过', date: '' })) : myUnlocks()
   const found = un.map((u, i) => {
     const s = city.spaces.find((x) => x.type === u.type) || { type: u.type }
-    return { no: String(i + 1).padStart(3, '0'), s, status: 'lit', name: spaceShort(u.type), label: TEMPLATES[u.type].label, how: u.how, date: u.date }
+    return { no: String(i + 1).padStart(3, '0'), s, status: 'lit', name: spaceShort(u.type), label: SAMPLE_TAG, how: u.how, date: u.date }
   })
   const clues = owner ? [] : revealed().map((r) => ({ s: city.spaces.find((x) => x.type === r.type) || { type: r.type }, status: 'clue', label: TEMPLATES[r.type].label, via: r.via }))
   return [...found, ...clues]
@@ -958,7 +958,7 @@ export function myPuzzle() {
 }
 
 // ---------- 真实空间 ----------
-// 上面的数据大多是「示例」：六家虚构的店，用来看功能。
+// 上面的数据大多是「示例」：六种空间的测试版本，用来看功能（名字只写类型和「测试版本」，不编店名）。
 // 真实空间有两种：own = 这台手机的主人自己建的；remote = 别人转发来的（资料跟着分享卡片来，见 share.js）。
 // 同一时间只打开一个空间（state 顶层就是它）；其余的收在 state.g.shelf 里，切换时整个换出换入。
 // 每台手机先各存各的：主理人的名单在主理人手机上，客人的票在客人手机上。
@@ -984,6 +984,21 @@ function swapIn(world) {
 // 把正开着的真实空间收起来（「用朋友的眼睛看」的临时空间不收，示例空间也不收）
 function stash() {
   if ((state.kind === 'own' || state.kind === 'remote') && !state.preview) state.g.shelf[state.sid] = worldOf()
+}
+// 0.22.1：示例空间不再用编出来的店名，「画廊」改叫「艺术空间」（Mei 2026-12-16）。
+// 手机里存着的示例数据跟着改：只有示例空间开着时它才存在（真实空间收起来时不存示例），长的先换
+const OLD_NAMES = [
+  ['月湖白盒子（示例画廊）', '艺术空间（测试版本）'], ['月湖白盒子画廊', '艺术空间（测试版本）'], ['月湖白盒子', '艺术空间（测试版本）'],
+  ['慢半拍咖啡（示例）', '咖啡店（测试版本）'], ['慢半拍咖啡', '咖啡店（测试版本）'],
+  ['甬上小馆（示例）', '餐厅（测试版本）'], ['甬上小馆', '餐厅（测试版本）'],
+  ['半页书店（示例）', '独立书店（测试版本）'], ['半页书店', '独立书店（测试版本）'],
+  ['东岸买手店（示例）', '买手店（测试版本）'], ['东岸买手店', '买手店（测试版本）'],
+  ['夜航船酒吧（示例）', '酒吧（测试版本）'], ['夜航船酒吧', '酒吧（测试版本）'],
+  ['缸鸭狗汤圆', '汤圆店'], ['画廊', '艺术空间'],
+]
+if (!state.kind) {
+  const was = JSON.stringify(worldOf())
+  if (OLD_NAMES.some(([a]) => was.includes(a))) swapIn(JSON.parse(OLD_NAMES.reduce((s, [a, b]) => s.split(a).join(b), was)))
 }
 // 一个空的真实空间：没有示例成员，也没有示例活动
 function blankWorld(type) {
@@ -1141,7 +1156,7 @@ export function shareInfo(ev, reg) {
   const imageUrl = cardImage((ev && ev.cover) || state.space.cover)
   const title = reg && me.value ? `${me.value.name} 报名了${qt(ev.title)} · ${whenLabel(ev)}`
     : ev ? `${ev.title} · ${whenLabel(ev)}`
-      : `${shortName(state.space.name)} · ${TEMPLATES[state.type].label}${state.space.district ? ' · ' + state.space.district : ''}`
+      : `${shortName(state.space.name)} · ${typeTag(state.type, state.kind)}${state.space.district ? ' · ' + state.space.district : ''}`
   return imageUrl ? { title, path, imageUrl } : { title, path }
 }
 

@@ -9,7 +9,7 @@
         <view class="moon-wrap" @click="toMapTab"><view class="moon" /><text class="map-link">城市地图</text></view>
       </view>
       <view class="cover-name">{{ shortName }}</view>
-      <view class="cover-sub">{{ tpl.label }}<text v-if="state.space.district"><text class="dot">·</text>{{ state.space.district }}</text><text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
+      <view class="cover-sub">{{ typeTag(state.type, state.kind) }}<text v-if="state.space.district"><text class="dot">·</text>{{ state.space.district }}</text><text v-if="state.space.appointmentOnly"><text class="dot">·</text>预约制</text></view>
     </view>
 
     <view class="greet">{{ greeting }}</view>
@@ -86,6 +86,7 @@ import { onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import PillBar from '../../components/PillBar.vue'
 import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareInfo, previewAsGuest, exitPreview, seatsUsed, qt, FLEX } from '../../store'
 import { art } from '../../store/art'
+import { typeTag } from '../../store/templates'
 import { showFlash } from '../../store/flash'
 import { pull } from '../../store/sync'
 import { firstShown, imgFail } from '../../store/img'
@@ -116,7 +117,7 @@ const greeting = computed(() => {
   if (isOwner.value) return todayBookings.value ? `${t}。今天有 ${todayBookings.value} 位客人预约，记得留意他们。` : `${t}。今天还没有预约，适合给老朋友写几句话。`
   return me.value ? `${t}，${me.value.name}。欢迎回来。` : `${t}，欢迎来坐坐。`
 })
-const EN = { gallery: 'Gallery', cafe: 'Café', restaurant: 'Restaurant', bookstore: 'Bookstore', boutique: 'Boutique', bar: 'Bar' }
+const EN = { gallery: 'Art Space', cafe: 'Café', restaurant: 'Restaurant', bookstore: 'Bookstore', boutique: 'Boutique', bar: 'Bar' }
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const pendingBooks = computed(() => state.bookings.filter((b) => b.status === 'pending').length)
 const myNextBook = computed(() => (me.value ? state.bookings.filter((b) => b.memberId === me.value.id && !b.refused && ['pending', 'confirmed', 'proposed'].includes(b.status) && b.date >= today)

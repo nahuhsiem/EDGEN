@@ -69,7 +69,7 @@
     <view v-if="sel && sel.sid" class="sheet">
       <view class="between">
         <view>
-          <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
+          <view class="en s-type">{{ EN[sel.type] }} · {{ typeTag(sel.type, sel.kind) }}</view>
           <view class="s-name">{{ sel.name }}</view>
           <view class="s-dist">{{ [sel.district, sel.hours].filter(Boolean).join(' · ') }}</view>
         </view>
@@ -85,7 +85,7 @@
     <view v-else-if="sel" class="sheet">
       <view class="between">
         <view>
-          <view class="en s-type">{{ EN[sel.type] }} · {{ TEMPLATES[sel.type].label }}</view>
+          <view class="en s-type">{{ EN[sel.type] }} · {{ typeTag(sel.type, sel.kind) }}</view>
           <view class="s-name">{{ light(sel) === 'lit' ? name(sel) : '？？？' }}</view>
           <view class="s-dist">{{ light(sel) === 'lit' ? TEMPLATES[sel.type].space.district + ' · ' + TEMPLATES[sel.type].space.hours : '还没拼上' }}</view>
         </view>
@@ -113,12 +113,12 @@ import { ref, computed } from 'vue'
 import { onShow } from '@dcloudio/uni-app'
 import { state, isOwner, isReal, resetDemo, visibleEvents, cityEvents, spaceShort, isUnlocked, revealed, myUnlocks, dexNoOf, sealedBoxes, realSpaces, switchSpace, exitPreview } from '../../store'
 import { ME_POS, RADIUS_KM } from '../../store/collab'
-import { TEMPLATES, TYPE_KEYS } from '../../store/templates'
+import { TEMPLATES, TYPE_KEYS, typeTag } from '../../store/templates'
 import { CITIES, cityMapSvg, veilSvg, pinOf } from '../../store/city'
 
 const city = computed(() => CITIES[state.space.city] || CITIES['宁波'])
 const bg = cityMapSvg()
-const EN = { gallery: 'GALLERY', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
+const EN = { gallery: 'ART SPACE', cafe: 'CAFÉ', restaurant: 'RESTAURANT', bookstore: 'BOOKSTORE', boutique: 'BOUTIQUE', bar: 'BAR' }
 const filter = ref(''), sel = ref(null), selE = ref(null), mode = ref('spaces')
 // 同一个地点的多场活动错开一点，免得叠在一起
 const evts = computed(() => { const seen = {}; return visibleEvents().filter((e) => e.kind !== 'blind' || e.revealed).map((e) => { const k = e.x + ',' + e.y; const n = (seen[k] = (seen[k] || 0) + 1) - 1; return { ...e, x: e.x + (n % 3) * 5 - (n ? 0 : 0), y: e.y + Math.floor(n / 3) * 4 + (n % 3 ? 2 : 0) } }) })
@@ -171,7 +171,7 @@ onShow(() => {
   if (g.focus) setTimeout(() => { selE.value = evts.value.find((e) => e.id === g.focus) || null }, 0)
 })
 const pos = (p) => `left:${p.x}%;top:${p.y}%`
-const name = (s) => (s.sid ? s.name : TEMPLATES[s.type].space.name.replace(/（示例.*?）|（示例）/, ''))
+const name = (s) => (s.sid ? s.name : TEMPLATES[s.type].space.name.replace(/（.*）/, ''))
 // 地图上的名字只有一行：太长的店名截一下，点开底下的卡片能看到全名
 const cap = (n) => (n.length > 9 ? n.slice(0, 8) + '…' : n)
 const shown = (s) => !filter.value || s.type === filter.value

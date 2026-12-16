@@ -19,12 +19,12 @@ export const CITIES = {
       { name: '鄞州', x: 74, y: 72 },
     ],
     spaces: [
-      { id: 'gallery', type: 'gallery', lit: true, x: 36, y: 51, lat: 29.868, lng: 121.540, why: '小而安静的白盒子，常有长三角青年艺术家的第一次个展。', week: '周六「潮汐线」群展开幕', by: '半页书店' },
-      { id: 'bookstore', type: 'bookstore', lit: true, x: 25, y: 47, lat: 29.872, lng: 121.534, why: '选书很挑，二楼的阅读座位适合一个下午。', week: '十二月共读会', by: '月湖白盒子' },
-      { id: 'cafe', type: 'cafe', lit: true, x: 44, y: 67, lat: 29.857, lng: 121.548, why: '十个座位，主理人记得每位熟客的口味。', week: '周六埃塞新豆杯测', by: '夜航船酒吧' },
-      { id: 'restaurant', type: 'restaurant', lit: true, x: 53, y: 29, lat: 29.880, lng: 121.560, why: '应季宁波菜，冬至有主厨长桌晚宴。', week: '冬至主厨晚宴', by: '慢半拍咖啡' },
-      { id: 'bar', type: 'bar', lit: true, x: 71, y: 31, lat: 29.878, lng: 121.563, why: '老外滩一间安静的鸡尾酒吧，适合两个人慢慢聊。', week: '艾雷岛威士忌品鉴夜', by: '甬上小馆' },
-      { id: 'boutique', type: 'boutique', lit: true, x: 82, y: 56, lat: 29.866, lng: 121.616, why: '小众设计师品牌，私人试穿时会提前备好你的尺码。', week: '春夏新品预览', by: '月湖白盒子' },
+      { id: 'gallery', type: 'gallery', lit: true, x: 36, y: 51, lat: 29.868, lng: 121.540, why: '小而安静的白盒子，常有长三角青年艺术家的第一次个展。', week: '周六「潮汐线」群展开幕', by: '独立书店' },
+      { id: 'bookstore', type: 'bookstore', lit: true, x: 25, y: 47, lat: 29.872, lng: 121.534, why: '选书很挑，二楼的阅读座位适合一个下午。', week: '十二月共读会', by: '艺术空间' },
+      { id: 'cafe', type: 'cafe', lit: true, x: 44, y: 67, lat: 29.857, lng: 121.548, why: '十个座位，主理人记得每位熟客的口味。', week: '周六埃塞新豆杯测', by: '酒吧' },
+      { id: 'restaurant', type: 'restaurant', lit: true, x: 53, y: 29, lat: 29.880, lng: 121.560, why: '应季宁波菜，冬至有主厨长桌晚宴。', week: '冬至主厨晚宴', by: '咖啡店' },
+      { id: 'bar', type: 'bar', lit: true, x: 71, y: 31, lat: 29.878, lng: 121.563, why: '老外滩一间安静的鸡尾酒吧，适合两个人慢慢聊。', week: '艾雷岛威士忌品鉴夜', by: '餐厅' },
+      { id: 'boutique', type: 'boutique', lit: true, x: 82, y: 56, lat: 29.866, lng: 121.616, why: '小众设计师品牌，私人试穿时会提前备好你的尺码。', week: '春夏新品预览', by: '艺术空间' },
       // 还没被点亮的空间：只显示暗点，不显示名字
       ...[[12, 38], [20, 70], [29, 30], [47, 24], [50, 58], [55, 76], [63, 48], [76, 66], [88, 44], [90, 70], [16, 54], [38, 80], [66, 86], [30, 88], [84, 30], [8, 24], [58, 14]]
         .map(([x, y], i) => ({ id: 'dim' + i, lit: false, x, y })),
