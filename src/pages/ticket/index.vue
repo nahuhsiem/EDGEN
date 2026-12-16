@@ -1,7 +1,7 @@
 <template>
   <view v-if="x" class="wrap">
     <view class="tk">
-      <view class="en tk-k">{{ wait ? 'waitlist' : 'ticket' }}<text class="zh"> · {{ wait ? '候补中' : '入场票' }}</text></view>
+      <view class="en tk-k">{{ wait ? 'waitlist' : checked ? 'welcome' : 'ticket' }}<text class="zh"> · {{ wait ? '候补中' : checked ? '已签到' : '入场票' }}</text></view>
       <view class="h1" style="margin-top:8rpx">{{ x.title }}</view>
       <view class="tk-when">
         <view class="en tk-d">{{ x.date.slice(5).replace('-', '.') }}</view>
@@ -12,33 +12,60 @@
         <view class="h2" style="text-align:center">名额满了，你排在候补</view>
         <view class="muted" style="text-align:center;margin-top:12rpx">{{ holder }} · 有人取消会按顺序补上。补上以后，这里会变成入场票。</view>
       </block>
+      <!-- 签到了：二维码换成一句欢迎，和那天的月亮 -->
+      <Welcome v-else-if="checked" :name="holder" :date="x.date" :time="x.time" />
       <block v-else>
         <image class="tk-qr" :src="qr" mode="aspectFit" />
         <view v-if="code" class="en tk-code">{{ code }}</view>
-        <view class="muted" style="text-align:center">{{ holder }} · {{ checked ? '已签到' : code ? '到了给主理人扫一下，或者报票号' : '到了给主理人扫一下' }}</view>
+        <view class="muted" style="text-align:center">{{ holder }} · {{ code ? '到了给主理人扫一下，或者报票号' : '到了给主理人扫一下' }}</view>
       </block>
     </view>
-    <view class="muted" style="text-align:center;margin-top:28rpx">{{ wait ? '它也在「我的」里，随时打开看有没有补上。' : '票也在「我的」里，随时打开。' }}</view>
+    <view v-if="!checked" class="muted" style="text-align:center;margin-top:28rpx">{{ wait ? '它也在「我的」里，随时打开看有没有补上。' : '票也在「我的」里，随时打开。' }}</view>
   </view>
   <view v-else class="wrap"><view class="banner">找不到这张票。</view></view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
-import { onLoad, onShow } from '@dcloudio/uni-app'
-import { state, cityEventById, me, ticketCode, myTicket } from '../../store'
-import { pull } from '../../store/sync'
+import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
+import { state, cityEventById, me, ticketCode, ticketReg, ticketHolder, ymd } from '../../store'
+import { pull, peekTicket } from '../../store/sync'
 import { qrSvg } from '../../store/qr'
+import Welcome from '../../components/Welcome.vue'
 const id = ref('')
 onLoad((q) => (id.value = q.id))
-// 打开票的时候看一眼云上：候补有没有补上（收起来的那家要带上它的 sid）
-onShow(() => { const m = /^sh-(.+)-[^-]+$/.exec(id.value); pull(false, m ? m[1] : '') })
 const x = computed(() => cityEventById(id.value))
-// 我在这场是不是还排在候补
-const mine = computed(() => (x.value ? myTicket(x.value) : null))
+// 我在这场的那一行：是不是还排在候补、签到了没有
+const mine = computed(() => (x.value ? ticketReg(x.value) : null))
 const wait = computed(() => !!mine.value && mine.value.status === 'waitlist')
 const checked = computed(() => !!mine.value && !!mine.value.checkedIn)
-const holder = computed(() => me.value?.name || state.g.profile.name || '你')
+const holder = computed(() => ticketHolder(x.value))
+// 这张票在哪家（正开着的这家，或者收起来的那家）
+const sidOf = () => (x.value && x.value.kind === 'shelf' ? x.value.sid : state.sid)
+// 打开票的时候看一眼云上：候补有没有补上（收起来的那家要带上它的 sid）
+onShow(() => { const m = /^sh-(.+)-[^-]+$/.exec(id.value); pull(false, m ? m[1] : ''); startPeek() })
+onHide(() => stopPeek())
+onUnload(() => stopPeek())
+// 活动当天、票开着、还没签到：隔几秒问一次自己这一张（只读一行），主理人一签到，这里就换成欢迎。
+// 头一分半每 3 秒一次，之后每 9 秒一次，6 分钟后不再问（下次打开再问）；签到了、关了票、切到后台都停
+let peek = null, n = 0, busy = false
+function stopPeek() { if (peek) { clearInterval(peek); peek = null } }
+function startPeek() {
+  stopPeek()
+  n = 0
+  // 示例空间、网页演示不连云：不问
+  if (!x.value || (x.value.kind !== 'own' && x.value.kind !== 'shelf') || !state.kind) return
+  peek = setInterval(async () => {
+    n++
+    if (n > 120 || !x.value || !mine.value || checked.value || wait.value || x.value.date !== ymd(new Date())) return stopPeek()
+    if (n > 30 && n % 3) return
+    if (busy) return
+    busy = true
+    const r = await peekTicket(sidOf(), x.value.eventId).catch(() => false)
+    busy = false
+    if (r === 'stop') stopPeek()
+  }, 3000)
+}
 // 真实空间的票带一个 6 位票号，主理人签到时用
 const code = computed(() => (x.value ? ticketCode(x.value) : ''))
 // 真实空间的票，二维码里就是票号（WM + 6 位），主理人在签到页扫一下就签上

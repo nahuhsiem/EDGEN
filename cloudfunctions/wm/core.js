@@ -665,6 +665,17 @@ var actions = {
     }).then(function (r) { return r.code === 'unknown' || r.code === 'gone' ? { ok: true } : r })
   },
 
+  // 客人：只看自己这一张票（0.24 起）。票开着的时候隔几秒问一次，主理人一签到，票就变成欢迎页。
+  // 只读一份文档、只回本人那一行，比整家空间的 look 轻得多
+  ticket: function (st, d, cx) {
+    if (!okId(d.sid) || !okId(d.eid)) return Promise.resolve(fail('bad'))
+    return st.get(C_EVENT, d.sid + '.' + d.eid).then(function (doc) {
+      if (!doc) return { ok: true, unknown: true }
+      if (doc.gone) return { ok: true, gone: true }
+      return { ok: true, my: myView(doc, cx.openid) }
+    })
+  },
+
   // 客人：回答主理人在这场活动上问的那个问题（0.24 起）。只写自己那一行，活动开始以后不能再改；
   // 先过内容安全检测。回答只有本人和主理人看得到（ownerRegs 给主理人，myView 只给本人）。空的 = 不答了
   answer: function (st, d, cx) {
@@ -743,6 +754,9 @@ var actions = {
     var on = d.on !== false
     if (r.checkedIn === on) return { ok: true, same: true }
     r.checkedIn = on
+    // 几点签到的（0.24 起）：月光标本只送给签到了的人；撤销签到就拿掉
+    if (on) r.inAt = cx.now
+    else delete r.inAt
     return { ok: true }
   }) },
 

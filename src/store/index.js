@@ -350,13 +350,14 @@ export function checkInByCode(ev, code) {
 export function checkInReg(r, ev) {
   if (!r) return { ok: false, msg: '没有找到这张票' }
   if (r.status !== 'confirmed') return { ok: false, msg: '这位还在候补中' }
-  if (r.checkedIn) return { ok: false, msg: `${memberById(r.memberId)?.name} 已签到过` }
+  // reg 带回去：签到页把这位的名字和报名时的回答放在眼前，好打招呼
+  if (r.checkedIn) return { ok: false, msg: `${memberById(r.memberId)?.name} 已签到过`, reg: r }
   r.checkedIn = true
   const m = memberById(r.memberId)
   if (m) m.visits += 1
   // 这一行还没有云上的编号 = 整场活动还没传上去，到时候「已签到」会跟着名单一起传
   if (ownReal() && ev && r.rid) markOp({ t: 'check', sid: state.sid, eid: ev.id, rid: r.rid, on: true })
-  return { ok: true, msg: `${m?.name || ''} 签到成功${r.plusOne ? '（+1）' : ''}` }
+  return { ok: true, msg: `${m?.name || ''} 签到成功${r.plusOne ? '（+1）' : ''}`, reg: r }
 }
 
 export function addEvent(data) {
@@ -1326,6 +1327,23 @@ export function myTicket(x) {
 }
 // 我在这场活动里是不是还排在候补
 export const ticketWait = (x) => { const r = myTicket(x); return !!r && r.status === 'waitlist' }
+// 票页用：我这一行（示例空间的票也算，演示签到以后的欢迎页）
+export function ticketReg(x) {
+  if (!x) return null
+  const r = myTicket(x)
+  if (r) return r
+  if (x.kind === 'own' && !state.kind && me.value) { const e = eventById(x.eventId); return (e && myReg(e, me.value.id)) || null }
+  return null
+}
+// 票上写谁的名字：收起来的那家用我在那家留的名字
+export function ticketHolder(x) {
+  if (x && x.kind === 'shelf') {
+    const w = state.g.shelf[x.sid]
+    const m = w && w.meId ? (w.members || []).find((v) => v.id === w.meId) : null
+    if (m && m.name) return m.name
+  }
+  return me.value?.name || state.g.profile.name || '你'
+}
 // 真实空间里的客人：留个名字就报名（同时成为这家的社群成员）
 export function signUp(ev, name, plusOne, answer) {
   name = String(name || '').trim()

@@ -12,6 +12,11 @@
       <view v-if="isReal" class="scan"><text class="link" @click="scan">扫票上的二维码</text></view>
       <!-- #endif -->
       <view v-if="msg" :class="['banner', ok && 'okb']" style="margin-top:20rpx">{{ msg }}</view>
+      <!-- 刚签到的这位报名时的回答：打招呼的时候可以聊起来（只有主理人看得到） -->
+      <view v-if="hi" class="hi">
+        <view class="hi-q">{{ ev.ask ? '你问的「' + ev.ask + '」' : 'TA 报名时写的' }}</view>
+        <view class="hi-a">{{ hi }}</view>
+      </view>
     </view>
     <view class="sec"><text class="sec-t">未签到</text></view>
     <view v-for="r in pending" :key="r.memberId" class="card between">
@@ -25,9 +30,9 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { eventById, memberById, seatsUsed, checkInByCode, checkInReg, isReal } from '../../store'
-import { pull } from '../../store/sync'
-const id = ref(''), code = ref(''), msg = ref(''), ok = ref(false)
+import { eventById, memberById, seatsUsed, checkInByCode, checkInReg, isReal, isOwn, answerOf } from '../../store'
+import { pull, net } from '../../store/sync'
+const id = ref(''), code = ref(''), msg = ref(''), ok = ref(false), hi = ref('')
 onLoad((q) => (id.value = q.id))
 // 签到前先看一眼云上的名单：刚刚才报名的人也要签得上
 onShow(() => { pull() })
@@ -35,11 +40,20 @@ const ev = computed(() => eventById(id.value))
 const confirmed = computed(() => ev.value.registrations.filter((r) => r.status === 'confirmed'))
 const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length)
 const pending = computed(() => confirmed.value.filter((r) => !r.checkedIn))
-function doCheck() {
-  const r = checkInByCode(ev.value, code.value)
-  msg.value = r.msg; ok.value = r.ok; code.value = ''
+// 签上了（或者已经签过）：名字在提示里，报名时的回答放在下面
+function shown(x) { msg.value = x.msg; ok.value = x.ok; code.value = ''; hi.value = x.reg ? answerOf(ev.value, x.reg) : '' }
+async function doCheck() {
+  const c = code.value
+  let r = checkInByCode(ev.value, c)
+  // 本机的名单上找不到：可能是刚刚才报的名，马上再取一次云上的名单再找一遍
+  if (!r.ok && !r.reg && net.on && isOwn.value) {
+    msg.value = '正在找这张票…'; ok.value = false; hi.value = ''
+    await pull(true)
+    r = checkInByCode(ev.value, c)
+  }
+  shown(r)
 }
-const quick = (r) => { const x = checkInReg(r, ev.value); msg.value = x.msg; ok.value = x.ok; code.value = '' }
+const quick = (r) => shown(checkInReg(r, ev.value))
 // #ifdef MP-WEIXIN
 // 扫客人票上的二维码：里面是 WM + 6 位票号。扫不了（或者对方的票是手记的）就照旧输入票号、手动签到
 function scan() {
@@ -61,4 +75,7 @@ function scan() {
 .code-in { font-size: 48rpx; letter-spacing: 10rpx; text-align: center; height: 80rpx; }
 .okb { background: #e3efe3; color: #2f6b3a; }
 .scan { text-align: center; margin-top: 32rpx; }
+.hi { margin-top: 24rpx; padding: 24rpx 0 4rpx; border-top: 1px solid var(--line); }
+.hi-q { font-size: 22rpx; color: var(--stone); line-height: 1.6; }
+.hi-a { font-family: var(--f-title); font-size: 34rpx; line-height: 1.6; margin-top: 8rpx; color: var(--ink); white-space: pre-wrap; }
 </style>

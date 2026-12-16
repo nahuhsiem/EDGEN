@@ -606,6 +606,22 @@ async function pushJoin(op) {
   } }
 }
 
+// 客人：票开着的时候看一眼自己这一张（0.24 起）。只问这一场、只回我那一行，比整家空间的 look 轻得多。
+// 回 true = 问到了（签到了没有都落到本机）；'stop' = 不用再问了（云函数还是旧的、活动没了、不在云上）；false = 这次没问到（没网之类）
+export async function peekTicket(sid, eid) {
+  if (!cloudOn() || state.preview) return 'stop'
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote' || w.cloudNo || w.cloud === 0) return 'stop'
+  const ev = eventOf(w, eid)
+  if (!ev) return 'stop'
+  const r = await call('ticket', { sid, eid })
+  if (!r.ok) return r.code === 'net' || r.code === 'off' || r.code === 'busy' || r.code === 'error' ? false : 'stop'
+  // 活动取消了、空间不在了：交给平常那一眼（look）去收拾
+  if (r.gone || r.unknown) { pull(true, sid); return 'stop' }
+  mineIn(w, ev, r.my || null)
+  return true
+}
+
 // 客人：把我的回答发上去（发的那一刻再取字，所以总是最新的那句）
 async function pushAnswer(op) {
   const sid = op.sid, eid = op.eid

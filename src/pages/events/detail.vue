@@ -63,12 +63,16 @@
         <view v-if="!state.gone" class="acts"><text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text></view>
       </block>
       <block v-else-if="reg && !signing">
-        <view class="card ticket">
+        <!-- 签到了：票号换成一句欢迎和那天的月亮 -->
+        <view v-if="reg.checkedIn" class="card ticket">
+          <view class="muted">已签到</view>
+          <Welcome small :name="me ? me.name : ''" :date="ev.date" :time="ev.time" />
+        </view>
+        <view v-else class="card ticket">
           <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中' }}</view>
           <view class="code">{{ reg.code }}</view>
-          <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text><text v-if="reg.status === 'confirmed' && !reg.checkedIn"> · 到场把票号给主理人看</text></view>
-          <view v-if="reg.checkedIn" class="tag ok" style="margin-top:12rpx">已签到</view>
-          <view v-else-if="!past && reg.status === 'confirmed'" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
+          <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text><text v-if="reg.status === 'confirmed'"> · 到场把票号给主理人看</text></view>
+          <view v-if="!past && reg.status === 'confirmed'" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
         </view>
         <!-- 已经签到了：下面这些「有没有告诉主理人」的话就不用说了 -->
         <view v-if="reg.checkedIn" />
@@ -120,11 +124,14 @@
     <!-- 示例空间里的社群成员 / 访客 -->
     <block v-else>
       <block v-if="reg">
-        <view class="card ticket">
+        <view v-if="reg.checkedIn" class="card ticket">
+          <view class="muted">已签到</view>
+          <Welcome small :name="me ? me.name : ''" :date="ev.date" :time="ev.time" />
+        </view>
+        <view v-else class="card ticket">
           <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中：有人取消会自动补位' }}</view>
           <view class="code">{{ reg.code }}</view>
           <view class="muted">到场出示票号给主理人签到<text v-if="reg.plusOne">（含 1 位同行）</text></view>
-          <view v-if="reg.checkedIn" class="tag ok" style="margin-top:12rpx">已签到</view>
           <view class="gap" />
           <button class="btn ghost" @click="doCancel">取消报名</button>
         </view>
@@ -162,6 +169,7 @@ import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/u
 import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel, ymd,
   shareInfo, signUp, addRegByName, previewAsGuest, exitPreview, answerOf, setMyAnswer, hasStarted } from '../../store'
 import AskBox from '../../components/AskBox.vue'
+import Welcome from '../../components/Welcome.vue'
 import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
 import { firstShown, imgFail } from '../../store/img'

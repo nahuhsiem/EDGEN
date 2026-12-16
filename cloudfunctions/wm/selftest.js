@@ -137,6 +137,9 @@ function run(cx, core) {
     })
   }) })
   then(function () { return step('主理人给甲签到', function () { return call(owner, { action: 'checkIn', sid: tag, eid: eidF, rid: ridG1 }).then(function (r) { return r.ok && r.regs[0].checkedIn ? true : { ok: false, note: brief(r) } }) }) })
+  then(function () { return step('甲看自己的票：签到了，只带本人那一行', function () {
+    return call(g1, { action: 'ticket', sid: tag, eid: eidF }).then(function (r) { return r.ok && r.my && r.my.checkedIn === true && !r.regs && JSON.stringify(r).indexOf('乙') < 0 ? true : { ok: false, note: brief(r) } })
+  }) })
   then(function () { return step('甲取消：乙自动补上', function () {
     return call(g1, { action: 'cancel', sid: tag, eid: eidF }).then(function (r) {
       if (!r.ok || r.seats.used !== 1 || r.seats.wait !== 0) return { ok: false, note: brief(r) }
