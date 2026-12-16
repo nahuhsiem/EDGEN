@@ -1,8 +1,9 @@
 <template>
   <view class="lit">
+    <NavBack dark @back="leave" />
     <view class="en no">No. {{ no }}</view>
     <view class="orb-wrap"><image class="pslot" :src="slot" /><image class="piece" :src="piece" /></view>
-    <view class="k">{{ mine ? (litN === 1 ? '空间建好了 · 你的第一块' : '空间建好了 · 新拼上一块') : first ? '你的第一块' : '新拼上一块' }}</view>
+    <view class="k">{{ mine ? (litN === 1 ? '空间建好了 · 你的第一块' : '空间建好了 · 新拼上一块') : first && litN === 1 ? '你的第一块' : '新拼上一块' }}</view>
     <view class="name">{{ name }}</view>
     <view class="label">{{ sid ? label : SAMPLE_TAG }} · {{ district }}</view>
     <view class="how">{{ how }}</view>
@@ -19,6 +20,7 @@
 
 <script setup>
 import { back as goBack } from '../../store/nav'
+import NavBack from '../../components/NavBack.vue'
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { state, dex, spaceShort } from '../../store'
@@ -47,8 +49,16 @@ const litN = computed(() => d.value.filter((x) => x.status === 'lit').length)
 // 这一类空间里第一处被拼上时，得到这一类的徽章
 const badge = computed(() => (d.value.filter((x) => x.status === 'lit' && x.s.type === (me_p.value.type || type.value)).length === 1 ? label.value : ''))
 const next = () => (back.value ? goBack() : uni.switchTab({ url: '/pages/home/index' }))
-const toBox = () => uni.redirectTo({ url: '/pages/box/index' })
-const toDex = () => uni.redirectTo({ url: '/pages/dex/index' })
+// 左上角的返回：前面有页面就回去（示例列表、活动页）；这一页是直接打开的（刚建好空间），
+// 自己的空间回空间主页，示例回到入口页的示例列表，换一家再看
+function leave() {
+  if (getCurrentPages().length > 1) return uni.navigateBack()
+  if (mine.value || sid.value) return uni.switchTab({ url: '/pages/home/index' })
+  uni.reLaunch({ url: '/pages/gate/index?open=1' })
+}
+// 用 navigateTo 而不是 redirectTo：留着这一页，拼图和盲盒页才有返回（网页版里只剩一页时没有返回键）
+const toBox = () => uni.navigateTo({ url: '/pages/box/index' })
+const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 </script>
 
 <style>

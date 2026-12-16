@@ -36,16 +36,19 @@
 
 <script setup>
 import { ref, computed } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { scanIn, realSpaces, switchSpace, enterDemoOwner } from '../../store'
 import { showFlash } from '../../store/flash'
 import { TEMPLATES, TYPE_KEYS, SAMPLE_TAG } from '../../store/templates'
 onShow(() => showFlash())
 const open = ref(false)
+// 从「你的第一块」页返回时带 open=1：示例列表直接展开，换一家再看
+onLoad((q) => { if (q && q.open) open.value = true })
 const mine = computed(() => realSpaces())
 function scan(t) {
   scanIn(t)
-  uni.redirectTo({ url: `/pages/lit/index?type=${t}&first=1&how=${encodeURIComponent('在店里扫了得月码')}` })
+  // navigateTo：入口页留在下面，「你的第一块」页能返回到这个列表
+  uni.navigateTo({ url: `/pages/lit/index?type=${t}&first=1&how=${encodeURIComponent('在店里扫了得月码')}` })
 }
 function asOwner() { enterDemoOwner(); uni.switchTab({ url: '/pages/home/index' }) }
 const add = () => uni.navigateTo({ url: '/pages/space/edit?new=1' })

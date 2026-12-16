@@ -146,6 +146,7 @@ import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
 import { firstShown, imgFail } from '../../store/img'
 import { warm } from '../../store/cloud'
+import { reopen } from '../../store/nav'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
@@ -252,11 +253,11 @@ function shareTap(kind) {
 }
 function preview() {
   previewAsGuest(ev.value)
-  uni.reLaunch({ url: '/pages/events/detail?id=' + id.value })
+  reopen('/pages/events/detail?id=' + id.value)
 }
 function backToOwner() {
   exitPreview()
-  uni.reLaunch({ url: '/pages/events/detail?id=' + id.value })
+  reopen('/pages/events/detail?id=' + id.value)
 }
 onShareAppMessage((res) => {
   if (!ev.value) return { title: '得月 WITH MOON', path: '/pages/map/index' }
