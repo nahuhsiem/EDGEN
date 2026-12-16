@@ -8,7 +8,7 @@
 import { reactive } from 'vue'
 import { state, markOp, dropOps, onMark, myGid, newRid, newMemberIn, addPiece, adoptOwn, removeSpace, ymd, qt } from './index'
 import { TEMPLATES } from './templates'
-import { cloudOn, call } from './cloud'
+import { cloudOn, call, upload, online, isLocalFile, isCloudFile } from './cloud'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -24,15 +24,20 @@ const rosterBusy = (sid, eid) => queued((o) => o.sid === sid && o.eid === eid &&
 export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid === sid && o.eid === eid)
 
 // ---------- 发到云上的内容（发送的那一刻才取，所以总是最新的） ----------
-function spaceData(w) {
+// keep = 这次不带封面，云上原来那张不动（手机上的照片还没传上去的时候）。封面只发云上的编号（cloud://…）
+function spaceData(w, keep) {
   const s = w.space
-  return { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
-    hours: s.hours || '', intro: s.intro || '', cover: s.cover || '', x: s.x, y: s.y, placed: !!s.placed } }
+  const d = { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
+    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed } }
+  if (keep) d.keepCover = true
+  return d
 }
 const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc']
-function eventData(e) {
-  return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '', cover: e.cover || '' }
+function eventData(e, keep) {
+  return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '',
+    cover: keep ? '' : coverOut(e.cover) }
 }
+const coverOut = (c) => (isCloudFile(c) ? c : '')
 // 这位是谁带来的。本机记的是邀请码或「by:名字」，云上只记名字
 function byOf(w, m) {
   const code = String(m.referredBy || '')
@@ -58,16 +63,23 @@ function seatsIn(ev, s) {
   if (!ev.seats) ev.seats = { used: s.used, wait: s.wait, cap: s.cap }
   else ['used', 'wait', 'cap'].forEach((k) => { if (ev.seats[k] !== s[k]) ev.seats[k] = s[k] })
 }
+// 云上的封面落到手机上：以云上的为准（主理人在另一台手机上换了、去掉了，这里跟着变）。
+// 例外：主理人这台手机上刚选、还没传上去的照片（手机上的文件），别让云上原来那张把它盖掉
+function coverIn(h, c) {
+  c = isCloudFile(c) ? c : ''
+  if (isLocalFile(h.cover)) return
+  if (h.keepCover) delete h.keepCover
+  if (h.cover !== c) h.cover = c
+}
 function eventIn(ev, d) {
   EV_FIELDS.forEach((k) => { if (d[k] !== undefined && ev[k] !== d[k]) ev[k] = d[k] })
-  // 云上只认传到云存储的照片；本机选的照片还没传的时候，别让空的把它盖掉
-  if (d.cover && ev.cover !== d.cover) ev.cover = d.cover
+  coverIn(ev, d.cover)
 }
 function spaceIn(w, r, own) {
   const s = r.space || {}
   const keys = own ? ['name', 'district', 'districtName', 'area', 'address', 'hours', 'intro', 'x', 'y', 'placed'] : ['name', 'district', 'address', 'hours', 'intro', 'x', 'y']
   keys.forEach((k) => { if (s[k] !== undefined && w.space[k] !== s[k]) w.space[k] = s[k] })
-  if (s.cover && w.space.cover !== s.cover) w.space.cover = s.cover
+  coverIn(w.space, s.cover)
   if (TEMPLATES[r.type] && w.type !== r.type) w.type = r.type
   if (Array.isArray(r.openDays) && r.openDays.length && JSON.stringify(w.openDays) !== JSON.stringify(r.openDays)) w.openDays = r.openDays
   const p = state.g.pieces.find((x) => x.sid === w.sid)
@@ -286,10 +298,56 @@ function refuse(sid) {
   dropOps((o) => o.sid === sid)
 }
 
+// ---------- 封面照片 ----------
+// 主理人手机上选的照片，发资料之前先传到云存储，资料里带云上的编号，朋友的手机才看得到。
+// 回答：'ok' = 封面好了（刚传上去，或者本来就不用传）；'keep' = 这次不带封面，云上原来那张不动；
+// { v: WAIT } = 没网，等网回来；{ v: AGAIN } = 有网却没传成，过会儿再试（同一张最多试三次，之后这次打开小程序期间不再试，资料照发）
+const upTries = {}
+const UP_TRIES = 3
+const needsUp = (c) => isLocalFile(c) && (upTries[c] || 0) < UP_TRIES
+function coverHolder(sid, eid) {
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'own') return null
+  return eid ? eventOf(w, eid) : w.space
+}
+async function coverUp(sid, eid) {
+  const h = coverHolder(sid, eid)
+  const c = h ? h.cover || '' : ''
+  // 手机上的照片丢了、云上那张还没取回来（keepCover）：先别动云上的
+  if (!c && h && h.keepCover) return 'keep'
+  if (!isLocalFile(c)) return 'ok'
+  if (!state.g.ups) state.g.ups = {}
+  // 这张已经传过了（比如传的时候编辑页正开着，保存时又把手机上的文件名写了回来）：直接换成云上的
+  if (state.g.ups[c]) { h.cover = state.g.ups[c]; return 'ok' }
+  if (!needsUp(c)) return 'keep'
+  const r = await upload(c, `covers/${sid}/${eid || 'space'}-${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`)
+  const h2 = coverHolder(sid, eid)
+  if (r.ok) {
+    if (!state.g.ups) state.g.ups = {}
+    state.g.ups[c] = r.fileID
+    if (h2 && h2.cover === c) { h2.cover = r.fileID; if (h2.keepCover) delete h2.keepCover }
+    return 'ok'
+  }
+  if (r.code === 'nofile') {
+    // 照片文件在手机上已经没有了，这张传不了了：手机上先拿掉，云上原来那张不动，
+    // 在取回云上那张之前，之后的保存也都不动它（keepCover）
+    upTries[c] = UP_TRIES
+    if (h2 && h2.cover === c) { h2.cover = ''; h2.keepCover = 1 }
+    return 'keep'
+  }
+  if (!(await online())) return { v: WAIT }
+  upTries[c] = (upTries[c] || 0) + 1
+  return upTries[c] >= UP_TRIES ? 'keep' : { v: AGAIN }
+}
+
 async function pushSpace(sid) {
+  const w0 = worldOf(sid)
+  if (!w0 || w0.kind !== 'own' || w0.cloudNo) return { v: DROP }
+  const up = await coverUp(sid, '')
+  if (typeof up === 'object') return up
   const w = worldOf(sid)
   if (!w || w.kind !== 'own' || w.cloudNo) return { v: DROP }
-  const r = await call('saveSpace', spaceData(w))
+  const r = await call('saveSpace', spaceData(w, up === 'keep'))
   if (r.ok) { const now = worldOf(sid); if (now && now.kind === 'own' && !now.cloud) now.cloud = 1; return { v: DONE } }
   if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
   return { v: verdict(r) }
@@ -305,9 +363,14 @@ async function pushEvent(sid, eid) {
     w = worldOf(sid)
     if (!w || w.kind !== 'own') return { v: DROP }
   }
-  const ev = eventOf(w, eid)
+  if (!eventOf(w, eid)) return { v: DROP }
+  const up = await coverUp(sid, eid)
+  if (typeof up === 'object') return up
+  w = worldOf(sid)
+  const ev = w && w.kind === 'own' ? eventOf(w, eid) : null
   if (!ev) return { v: DROP }
-  const data = { sid, eid, ev: eventData(ev) }
+  const data = { sid, eid, ev: eventData(ev, up === 'keep') }
+  if (up === 'keep') data.keepCover = true
   // 第一次传这场活动：把手机里已经有的名单一起带上（云端开通前记下的那些）
   if (!ev.cloud) data.regs = ev.registrations.map((x) => rowData(w, x)).filter(Boolean)
   const r = await call('saveEvent', data)
@@ -516,6 +579,11 @@ async function pullWorld(sid) {
       // 这家空间还没上过云（云开通之前建的）：把空间和每场活动排队传上去
       markOp({ t: 'space', sid })
       w.events.forEach((e) => { if (!e.cloud) markOp({ t: 'event', sid, eid: e.id }) })
+    }
+    if (!w.cloudNo) {
+      // 封面还是手机上的照片、没传上去的（0.20 之前选的，或者上次没传成）：排队传。已经排着（或者正在传）的不再排
+      if (needsUp(w.space.cover) && !queued((o) => o.t === 'space' && o.sid === sid)) markOp({ t: 'space', sid })
+      w.events.forEach((e) => { if (needsUp(e.cover) && !queued((o) => o.t === 'event' && o.sid === sid && o.eid === e.id)) markOp({ t: 'event', sid, eid: e.id }) })
     }
     await flush()
     w = worldOf(sid)

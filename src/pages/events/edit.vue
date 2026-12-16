@@ -18,7 +18,7 @@
       <textarea class="textarea" v-model="f.desc" maxlength="300" placeholder="做什么、带什么、适合谁来。写两三句就好。" />
       <view class="label">封面照片（活动页顶上的大图）</view>
       <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
-      <view class="row" style="gap:36rpx;margin:12rpx 0 28rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="f.cover = ''">去掉</text></view>
+      <view class="row" style="gap:36rpx;margin:12rpx 0 28rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="dropCover">去掉</text></view>
       <view v-if="!isReal" class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#12365a" /></view>
       <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#12365a" /></view>
     </view>
@@ -36,7 +36,10 @@ import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, reci
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
 import { net } from '../../store/sync'
-const pick = async () => { const c = await pickCover(); if (c) f.cover = c }
+// 封面只在这一页上动过（选了、去掉了）才跟着保存：没动过就不写，免得把这期间传到云上、换成云上编号的那张又写回旧的
+const coverTouched = ref(false)
+const pick = async () => { const c = await pickCover(); if (c) { f.cover = c; coverTouched.value = true } }
+const dropCover = () => { f.cover = ''; coverTouched.value = true }
 const today = ymd(new Date())
 const f = reactive({
   title: '', date: ymd(new Date(Date.now() + 7 * 86400000)), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', cover: '', membersOnly: false, allowPlusOne: true,
@@ -67,6 +70,7 @@ function save() {
   if (!f.title.trim()) return uni.showToast({ title: '先写个活动名称', icon: 'none' })
   const data = { ...f, title: f.title.trim(), place: f.place.trim() || '店内', capacity: Math.max(1, Math.round(Number(f.capacity)) || 1), price: Math.max(0, Number(f.price) || 0) }
   if (old.value) {
+    if (!coverTouched.value) delete data.cover
     // 名额不能改得比已经确认的人数还少
     const used = seatsUsed(old.value)
     if (data.capacity < used) return uni.showToast({ title: `已经有 ${used} 位确认了，名额不能更少`, icon: 'none' })

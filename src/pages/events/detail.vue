@@ -1,7 +1,7 @@
 <template>
   <view v-if="ev" class="wrap">
     <view v-if="state.preview" class="pv" @click="backToOwner"><text>你正在用朋友的眼睛看</text><text class="pv-l">回到主理人视角</text></view>
-    <image class="ev-cover" :src="coverOf(ev)" mode="aspectFill" />
+    <image class="ev-cover" :src="coverOf(ev)" mode="aspectFill" @error="imgFail(coverOf(ev))" />
     <view class="card" style="border-top:0">
       <view class="between"><text class="h1">{{ ev.title }}</text></view>
       <view class="gap" />
@@ -144,10 +144,15 @@ import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memb
   shareInfo, signUp, addRegByName, previewAsGuest, exitPreview } from '../../store'
 import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
+import { firstShown, imgFail } from '../../store/img'
+import { warm } from '../../store/cloud'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
-const coverOf = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
+// 照片显示不出来（比如云上已经删了）就用下一张，最后是生成的插画
+const coverOf = (e) => firstShown([e.cover, state.space.cover], art('ev-' + e.id, state.type, 0.66))
+// 转发这一场时卡片上用的封面：云上的照片先下载好一份
+const warmCover = () => { const e = eventById(id.value); warm((e && e.cover) || state.space.cover) }
 const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null), signing = ref(false)
 onLoad((q) => (id.value = q.id))
 // 从卡片直接进来时，这一页前面没有别的页，给一个回主页的入口
@@ -159,7 +164,8 @@ const stopPoll = () => { if (poll) { clearInterval(poll); poll = null } }
 onShow(() => {
   showFlash(); solo.value = getCurrentPages().length <= 1
   // 主理人打开活动页就是来看名单的：每次都取最新的，不管刚才取没取过
-  pull(net.on && isOwn.value)
+  warmCover()
+  pull(net.on && isOwn.value).then(warmCover)
   stopPoll()
   if (net.on && isOwn.value) { polls = 0; poll = setInterval(() => { if (++polls > 20) stopPoll(); else pull(true) }, 30000) }
 })

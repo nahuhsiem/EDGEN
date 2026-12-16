@@ -7,7 +7,7 @@ import { NEARBY, RECIPES, MUTUAL, OFFERS } from './extras'
 import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LENDABLE, DEFAULT_SPLIT } from './collab'
 import { CITIES } from './city'
 import { unpackCard, cardPath } from './share'
-import { cloudOn } from './cloud'
+import { cloudOn, shareImage } from './cloud'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -962,15 +962,18 @@ const spaceFields = (f, sid) => {
   const district = [f.district, f.area].filter(Boolean).join(' · ')
   // 位置由表单给（自动放的，或主理人在地图上点的）；没给就按区和地标放
   const pos = f.x != null && f.y != null ? { x: f.x, y: f.y, placed: !!f.placed } : { ...placeOnMap(f.district, f.area, sid), placed: false }
-  return { name: String(f.name).trim(), city: '宁波', district, districtName: f.district || '', area: String(f.area || '').trim(), address: String(f.address || '').trim(),
-    hours: String(f.hours || '').trim(), intro: String(f.intro || '').trim(), cover: f.cover || '', ...pos }
+  const out = { name: String(f.name).trim(), city: '宁波', district, districtName: f.district || '', area: String(f.area || '').trim(), address: String(f.address || '').trim(),
+    hours: String(f.hours || '').trim(), intro: String(f.intro || '').trim(), ...pos }
+  // 没给封面（编辑页上没动过）：保留原来的
+  if (f.cover !== undefined) out.cover = f.cover || ''
+  return out
 }
 // 主理人添加自己的空间
 export function createSpace(f) {
   stash()
   const sid = 's' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6)
   swapIn({ ...blankWorld(f.type), kind: 'own', sid, role: 'owner', openDays: f.openDays && f.openDays.length ? [...f.openDays] : [0, 1, 2, 3, 4, 5, 6],
-    space: { appointmentOnly: false, bookingNote: '', ...spaceFields(f, sid) } })
+    space: { appointmentOnly: false, bookingNote: '', cover: '', ...spaceFields(f, sid) } })
   state.entered = true
   addPiece({ sid, type: f.type, name: state.space.name, how: '你的空间' })
   markOp({ t: 'space', sid })
@@ -1072,8 +1075,9 @@ export function cardOf(ev, reg) {
 }
 const WK = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 export const whenLabel = (e) => `${Number(e.date.slice(5, 7))}月${Number(e.date.slice(8))}日 ${WK[new Date(e.date + 'T00:00:00').getDay()]} ${e.time}`
-// 小程序里本地照片的路径可以直接当卡片封面；生成的插画（data:）不行，交给微信截当前页面
-const cardImage = (src) => (src && !/^data:/.test(src) ? src : '')
+// 卡片封面：手机上的照片直接用；云上的照片用页面打开时下载好的那份（见 cloud.js 的 warm）；
+// 生成的插画（data:）不行，交给微信截当前页面
+const cardImage = (src) => shareImage(src)
 export function shareInfo(ev, reg) {
   const path = cardPath(cardOf(ev, reg))
   const imageUrl = cardImage((ev && ev.cover) || state.space.cover)

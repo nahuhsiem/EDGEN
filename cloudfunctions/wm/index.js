@@ -4,6 +4,13 @@ const core = require('./core')
 
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
+// 删云存储里的文件（删空间、删活动时，它们的封面照片一起删掉）。微信一次最多删 50 个
+const files = {
+  remove: async (list) => {
+    for (let i = 0; i < list.length; i += 50) await cloud.deleteFile({ fileList: list.slice(i, i + 50) })
+  },
+}
+
 exports.main = async (event) => {
   const { OPENID } = cloud.getWXContext()
   const db = cloud.database()
@@ -12,5 +19,5 @@ exports.main = async (event) => {
     if (process.env.WM_SELFTEST !== '1') return { ok: false, code: 'denied', msg: '' }
     return require('./selftest').run({ db, budget: 20000 }, core)
   }
-  return core.handle(event || {}, { db, openid: OPENID || '', now: Date.now() })
+  return core.handle(event || {}, { db, openid: OPENID || '', now: Date.now(), files })
 }

@@ -1,9 +1,12 @@
+import { reactive } from 'vue'
 import { state } from './index'
 import { art } from './art'
+import { isLocalFile } from './cloud'
 // 图片：上传的用 src；示例数据用种子生成
 export const imgSrc = (img) => (img && img.src) || art(img?.seed || 'x', state.type, img?.ratio || 1.25)
 
-// 选一张封面照片。网页演示：压成小图存在本机；小程序：存成本地文件（正式版会上传到云存储）
+// 选一张封面照片。网页演示：压成小图存在本机；小程序：压到手机屏幕够用的大小，存成本地文件。
+// 连着云的时候，这张照片随后由 sync.js 传到云存储（换成 cloud:// 的编号），朋友的手机才看得到
 export function pickCover() {
   return new Promise((resolve) => {
     uni.chooseImage({
@@ -23,11 +26,40 @@ export function pickCover() {
         // #endif
         // #ifndef H5
         // 临时文件过后会被微信清掉，存不下来就老实说，不拿一张过几天会消失的照片当封面
-        uni.saveFile({ tempFilePath: path, success: (s) => resolve(s.savedFilePath), fail: () => { uni.showToast({ title: '照片没存下来，再试一次', icon: 'none' }); resolve('') } })
+        const keep = (p) => uni.saveFile({ tempFilePath: p, success: (s) => resolve(s.savedFilePath), fail: () => { uni.showToast({ title: '照片没存下来，再试一次', icon: 'none' }); resolve('') } })
+        // 封面最宽占满手机屏幕：压到 1080 像素宽就够清楚，传得快，也省朋友的流量。压不了就用原图
+        uni.compressImage({ src: path, quality: 80, compressedWidth: 1080, success: (c) => keep(c.tempFilePath || path), fail: () => keep(path) })
         // #endif
       },
       // 自己点了取消不用提示；别的失败（比如小程序后台还没声明「选照片」的用途）说一声，不然点了没反应
       fail: (e) => { if (!/cancel/i.test((e && e.errMsg) || '')) uni.showToast({ title: '暂时选不了照片', icon: 'none' }); resolve('') },
     })
   })
+}
+
+// 显示不出来的照片（云上已经删了、没网、权限不对）：这次打开小程序期间改用后面的那一张（最后是生成的插画）。
+// 回到前台时清空，再试一次
+export const broken = reactive({})
+export const firstShown = (list, fallback) => list.find((s) => s && !broken[s]) || fallback
+export function imgFail(src) { if (src && !/^data:/.test(src) && !broken[src]) broken[src] = 1 }
+export function retryImages() { Object.keys(broken).forEach((k) => delete broken[k]) }
+
+// 手机上存着、但已经没有封面在用的照片文件（换掉了，或者已经传到云上了）：删掉。微信给每个小程序存文件的地方很小，攒多了会存不下新照片。
+// 只在小程序刚打开时做：那时候没有正在填的表单还拿着某张照片
+export function sweepFiles() {
+  // #ifdef MP-WEIXIN
+  const used = {}
+  const take = (c) => { if (isLocalFile(c)) used[c] = 1 }
+  const world = (w) => { if (!w) return; take(w.space && w.space.cover); (w.events || []).forEach((e) => take(e.cover)) }
+  world(state)
+  Object.values(state.g.shelf || {}).forEach(world)
+  // 记着「这张已经传过」的：照片文件不在了，记录也不用留
+  const ups = state.g.ups || {}
+  Object.keys(ups).forEach((p) => { if (!used[p]) delete ups[p] })
+  try {
+    uni.getSavedFileList({
+      success: (r) => (r.fileList || []).forEach((f) => { if (f && f.filePath && !used[f.filePath]) uni.removeSavedFile({ filePath: f.filePath, fail: () => {} }) }),
+    })
+  } catch (e) {}
+  // #endif
 }

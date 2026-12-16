@@ -1,9 +1,11 @@
 <script>
-// 小程序打开、回到前台：接着把没发完的改动发到云上，再看看云上有什么新的（网页演示里什么也不做）
+// 小程序打开、回到前台：接着把没发完的改动发到云上，再看看云上有什么新的（网页演示里什么也不做）。
+// 刚打开时顺手清掉手机上用不着的照片文件；回到前台时，上次没显示出来的照片再试一次
 import { wake } from './store/sync'
+import { sweepFiles, retryImages } from './store/img'
 export default {
-  onLaunch() { wake(true) },
-  onShow() { wake(false) },
+  onLaunch() { sweepFiles(); wake(true) },
+  onShow() { retryImages(); wake(false) },
 }
 </script>
 

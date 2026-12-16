@@ -180,6 +180,27 @@ function ownedSpace(st, sid, openid) {
   })
 }
 
+// 云存储里的封面照片：删空间、删活动的时候一起删掉，朋友那边也就看不到了。
+// 只删这家空间自己目录下、小程序自己起的名字（covers/<sid>/<名字>.jpg）；check = 先看看这家空间别处是不是还在用同一张。
+// 删不成不要紧（不影响这次请求），最多是云存储里多留一张没人用的照片。
+// （换封面时不删旧的：主理人可能还有另一台手机拿着旧的编号，删了它那边一保存，封面就坏了）
+function dropCovers(st, cx, sid, list, check) {
+  if (!cx.files || !okId(sid)) return Promise.resolve()
+  var mine = new RegExp('^cloud://[^/]+/covers/' + sid + '/[A-Za-z0-9_-]+\\.jpg$'), out = []
+  list.forEach(function (c) { if (typeof c === 'string' && mine.test(c) && out.indexOf(c) < 0) out.push(c) })
+  if (!out.length) return Promise.resolve()
+  var used = !check ? Promise.resolve({}) : Promise.all([st.get(C_SPACE, sid), st.list(C_EVENT, { sid: sid })]).then(function (r) {
+    var u = {}
+    if (r[0] && !r[0].gone && r[0].space && r[0].space.cover) u[r[0].space.cover] = 1
+    r[1].forEach(function (doc) { if (!doc.gone && doc.ev && doc.ev.cover) u[doc.ev.cover] = 1 })
+    return u
+  })
+  return used.then(function (u) {
+    var gone = out.filter(function (c) { return !u[c] })
+    return gone.length ? cx.files.remove(gone) : null
+  }).then(function () {}, function () {})
+}
+
 // ---------- 每一种请求 ----------
 var actions = {
   hello: function (st, d, cx) { return Promise.resolve({ ok: true, v: VERSION, now: cx.now, who: cx.openid ? 1 : 0 }) },
@@ -196,6 +217,8 @@ var actions = {
       }
       if (sp.owner !== cx.openid) return fail('denied')
       if (sp.gone) return fail('gone')
+      // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
+      if (d.keepCover) c.space.cover = (sp.space && sp.space.cover) || ''
       return st.swap(C_SPACE, d.sid, sp.rev, { type: c.type, openDays: c.openDays, space: c.space, at: cx.now }).then(function (won) {
         return won ? { ok: true, rev: sp.rev + 1 } : fail('busy')
       })
@@ -205,13 +228,26 @@ var actions = {
   // 主理人：删掉自己的空间（留一个「已经不在了」的记号，朋友那边才知道）
   removeSpace: function (st, d, cx) {
     if (!okId(d.sid)) return Promise.resolve(fail('bad'))
-    return st.get(C_SPACE, d.sid).then(function (sp) {
-      if (!sp || sp.gone) return { ok: true }
-      if (sp.owner !== cx.openid) return fail('denied')
-      return st.removeWhere(C_EVENT, { sid: d.sid }).then(function () {
-        return st.swap(C_SPACE, d.sid, sp.rev, { gone: true, at: cx.now, space: { name: sp.space.name } })
-      }).then(function () { return { ok: true } })
-    })
+    var tries = 0, covers = []
+    function once() {
+      return st.get(C_SPACE, d.sid).then(function (sp) {
+        if (!sp || sp.gone) return { ok: true }
+        if (sp.owner !== cx.openid) return fail('denied')
+        if (sp.space && sp.space.cover) covers.push(sp.space.cover)
+        return st.list(C_EVENT, { sid: d.sid }).then(function (docs) {
+          docs.forEach(function (doc) { if (doc.ev && doc.ev.cover) covers.push(doc.ev.cover) })
+          return st.removeWhere(C_EVENT, { sid: d.sid })
+        }).then(function () {
+          return st.swap(C_SPACE, d.sid, sp.rev, { gone: true, at: cx.now, space: { name: sp.space.name } })
+        }).then(function (won) {
+          if (won) return dropCovers(st, cx, d.sid, covers, false).then(function () { return { ok: true } })
+          // 正好在另一台手机上改了资料：重读一遍再删
+          tries += 1
+          return tries >= TRIES ? fail('busy') : once()
+        })
+      })
+    }
+    return once()
   },
 
   // 主理人：发布 / 修改一场活动。第一次上传时可以带上手机里已有的名单（云端开通前记下的那些）
@@ -231,6 +267,8 @@ var actions = {
           return st.add(C_EVENT, fresh).then(function () { return { ok: true, eid: d.eid, regs: ownerRegs(fresh), seats: seatsOf(fresh), rev: 1 } })
         }
         return mutate(st, id, cx.now, function (cur) {
+          // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
+          if (d.keepCover) ev.cover = (cur.ev && cur.ev.cover) || ''
           cur.ev = ev
           settle(cur.regs, ev.capacity)
           return { ok: true, eid: d.eid, regs: ownerRegs(cur), seats: seatsOf(cur), rev: cur.rev + 1 }
@@ -242,12 +280,24 @@ var actions = {
   // 主理人：删掉一场活动（名单一起清掉，留一个「取消了」的记号）
   removeEvent: function (st, d, cx) {
     if (!okId(d.sid) || !okId(d.eid)) return Promise.resolve(fail('bad'))
-    var id = d.sid + '.' + d.eid
-    return st.get(C_EVENT, id).then(function (doc) {
-      if (!doc || doc.gone) return { ok: true }
-      if (doc.owner !== cx.openid) return fail('denied')
-      return st.swap(C_EVENT, id, doc.rev, { gone: true, regs: [], at: cx.now }).then(function () { return { ok: true } })
-    })
+    var id = d.sid + '.' + d.eid, tries = 0
+    function once() {
+      return st.get(C_EVENT, id).then(function (doc) {
+        if (!doc || doc.gone) return { ok: true }
+        if (doc.owner !== cx.openid) return fail('denied')
+        var cover = doc.ev && doc.ev.cover
+        var ev = {}
+        Object.keys(doc.ev || {}).forEach(function (k) { ev[k] = doc.ev[k] })
+        ev.cover = ''
+        return st.swap(C_EVENT, id, doc.rev, { gone: true, regs: [], ev: ev, at: cx.now }).then(function (won) {
+          if (won) return dropCovers(st, cx, d.sid, [cover], true).then(function () { return { ok: true } })
+          // 正好有人在报名（名单刚被改过）：重读一遍再删
+          tries += 1
+          return tries >= TRIES ? fail('busy') : once()
+        })
+      })
+    }
+    return once()
   },
 
   // 主理人：把这家空间的活动和名单都取下来
@@ -409,14 +459,14 @@ function ownerOp(st, d, cx, fn) {
 }
 
 var OPEN = { hello: 1, look: 1 }
-// 入口：event = { action, ...参数 }，cx = { db, openid, now }
+// 入口：event = { action, ...参数 }，cx = { db, openid, now, files }（files.remove(编号列表) 删云存储里的文件，可以没有）
 function handle(event, cx) {
   var fn = event && actions[event.action]
   if (!fn) return Promise.resolve(fail('bad', 'action'))
   // 除了打招呼和看一眼，别的都要知道是谁（微信会带上调用者的 openid；没有就是从控制台之类的地方来的）
   if (!cx.openid && !OPEN[event.action]) return Promise.resolve(fail('denied', 'who'))
   var st = new Store(cx.db)
-  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now() }) }
+  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now(), files: cx.files || null }) }
   // 头一次用的时候集合还不存在：建好再试一次
   return Promise.resolve().then(run).catch(function (e) {
     return st.ensure().then(run)

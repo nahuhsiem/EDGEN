@@ -46,3 +46,61 @@ export function call(action, data, ms = 12000) {
   chain = p
   return p
 }
+
+// ---------- 照片：云存储 ----------
+// 是不是这台手机上的文件（选照片时存下来的那种）。云上的（cloud://）、生成的插画（data:）、网址都不算
+export const isLocalFile = (c) => typeof c === 'string' && c !== '' && !/^(cloud|data|https):/i.test(c)
+export const isCloudFile = (c) => typeof c === 'string' && /^cloud:\/\//.test(c)
+
+// 把手机上的一张照片传到云存储。永远不抛错：
+// 成功 → { ok: true, fileID: 'cloud://…' }；照片文件在手机上已经没有了 → code 'nofile'；别的一律 code 'net'（调用的地方再看是不是真的没网）
+export function upload(filePath, cloudPath, ms = 60000) {
+  if (!cloudOn()) return Promise.resolve({ ok: false, code: 'off', msg: '' })
+  return new Promise((resolve) => {
+    let done = false
+    let timer = null
+    const end = (r) => { if (done) return; done = true; clearTimeout(timer); resolve(r) }
+    timer = setTimeout(() => end({ ok: false, code: 'net', msg: 'timeout' }), ms)
+    // #ifdef MP-WEIXIN
+    try {
+      wx.cloud.uploadFile({
+        cloudPath, filePath, config: { env: CLOUD_ENV },
+        success: (r) => end(r && isCloudFile(r.fileID) ? { ok: true, fileID: r.fileID } : { ok: false, code: 'net', msg: 'no fileID' }),
+        fail: (e) => {
+          const msg = String((e && e.errMsg) || '').slice(0, 160)
+          end({ ok: false, code: /not ?exist|no such file|ENOENT|not found|不存在/i.test(msg) ? 'nofile' : 'net', msg })
+        },
+      })
+    } catch (e) { end({ ok: false, code: 'net', msg: String((e && e.message) || e).slice(0, 160) }) }
+    // #endif
+  })
+}
+
+// 手机现在连着网吗（拿不准就当连着）
+export function online() {
+  return new Promise((resolve) => {
+    try { uni.getNetworkType({ success: (r) => resolve(!r || r.networkType !== 'none'), fail: () => resolve(true) }) } catch (e) { resolve(true) }
+  })
+}
+
+// 分享卡片的封面图：微信要的是手机上的文件或者网址，云上的照片（cloud://）先下载一份到手机上。
+// warm 在页面打开时先下好；shareImage 分享那一刻直接拿（还没下好就不带图，微信会截当前页面）
+const shareCache = {}
+export function warm(c) {
+  if (!isCloudFile(c) || shareCache[c] || !cloudOn()) return
+  shareCache[c] = 'pending'
+  // #ifdef MP-WEIXIN
+  try {
+    wx.cloud.downloadFile({
+      fileID: c, config: { env: CLOUD_ENV },
+      success: (r) => { if (r && r.tempFilePath) shareCache[c] = r.tempFilePath; else delete shareCache[c] },
+      fail: () => { delete shareCache[c] },
+    })
+  } catch (e) { delete shareCache[c] }
+  // #endif
+}
+export function shareImage(c) {
+  if (!c || /^data:/.test(c)) return ''
+  if (isCloudFile(c)) { const p = shareCache[c]; return p && p !== 'pending' ? p : '' }
+  return c
+}

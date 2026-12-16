@@ -35,7 +35,7 @@
 
     <view class="label">封面照片（可以先不放）</view>
     <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
-    <view class="row" style="gap:36rpx;margin:12rpx 0 40rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="f.cover = ''">去掉</text></view>
+    <view class="row" style="gap:36rpx;margin:12rpx 0 40rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="dropCover">去掉</text></view>
 
     <button :class="['btn', !ok && 'off']" @click="save">{{ isNew ? '建好了' : '保存' }}</button>
     <view v-if="isNew" class="muted sp-note">{{ net.on ? '空间的资料会存到云端。换了手机，用同一个微信打开得月就能找回来。' : '空间的资料现在只存在这台手机上。发出去的活动卡片会带着它，朋友点开就能看到。' }}</view>
@@ -106,7 +106,10 @@ function place(e) {
     placed.value = true
   }).exec()
 }
-const pick = async () => { const c = await pickCover(); if (c) f.cover = c }
+// 封面只在这一页上动过（选了、去掉了）才跟着保存：没动过就不写，免得把这期间传到云上、换成云上编号的那张又写回旧的
+const coverTouched = ref(false)
+const pick = async () => { const c = await pickCover(); if (c) { f.cover = c; coverTouched.value = true } }
+const dropCover = () => { f.cover = ''; coverTouched.value = true }
 
 // 删除自己建的空间（试着建的、建错的）。删完去剩下的空间；一个都不剩就回入口页
 function del() {
@@ -129,6 +132,7 @@ function save() {
     const sid = createSpace(data)
     uni.reLaunch({ url: '/pages/lit/index?mine=1&sid=' + sid })
   } else {
+    if (!coverTouched.value) delete data.cover
     updateSpace(data)
     setFlash('改好了')
     goBack()

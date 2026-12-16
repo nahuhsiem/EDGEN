@@ -172,6 +172,13 @@ function run(cx, core) {
       return bad === 0 && conf === 3 && wait === 2 && Object.keys(codes).length === 5 ? true : { ok: false, note: '确认 ' + conf + ' 候补 ' + wait + ' 失败 ' + bad + ' ' + brief(rs.filter(function (r) { return !r.ok })) }
     })
   }) })
+  then(function () { return step('封面：照片编号存得下，「先不动封面」留着原来那张', function () {
+    var c1 = 'cloud://zz-selftest/covers/' + tag + '/space-a.jpg'
+    return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', space: { name: '自检空间', cover: c1 } })
+      .then(function () { return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', keepCover: true, space: { name: '自检空间', intro: '改了', cover: '' } }) })
+      .then(function () { return call(g1, { action: 'look', sid: tag }) })
+      .then(function (l) { return l.ok && l.space.cover === c1 && l.space.intro === '改了' ? true : { ok: false, note: brief(l.space) } })
+  }) })
   then(function () { return step('删掉活动：朋友那边知道它取消了', function () {
     return call(owner, { action: 'removeEvent', sid: tag, eid: eidG }).then(function () { return call(g2, { action: 'look', sid: tag }) }).then(function (l) {
       return l.ok && l.gone.indexOf(eidG) >= 0 && l.events.length === 1 ? true : { ok: false, note: brief(l) }

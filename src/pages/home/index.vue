@@ -40,13 +40,13 @@
     <button v-else-if="firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
 
     <view v-if="next" class="feature" @click="go('/pages/events/detail?id=' + next.id)">
-      <image class="feature-img" :src="cover(next)" mode="aspectFill" />
+      <image class="feature-img" :src="cover(next)" mode="aspectFill" @error="imgFail(cover(next))" />
       <view class="en feature-k">next · {{ next.date.slice(5).replace('-', '.') }}<text class="zh"> {{ wk(next.date) }}</text></view>
       <view class="feature-t">{{ next.title }}</view>
       <view class="muted">{{ next.time }} · {{ next.place }} · {{ next.price ? '¥' + next.price : '免费' }}<text v-if="next.membersOnly"> · 仅社群成员</text></view>
     </view>
     <view v-else-if="isReal" class="feature">
-      <image class="feature-img" :src="spaceCover" mode="aspectFill" />
+      <image class="feature-img" :src="spaceCover" mode="aspectFill" @error="imgFail(spaceCover)" />
       <view v-if="!isOwner" class="muted" style="margin-top:28rpx">这里暂时没有新的活动。</view>
     </view>
 
@@ -85,13 +85,17 @@ import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareI
 import { art } from '../../store/art'
 import { showFlash } from '../../store/flash'
 import { pull } from '../../store/sync'
+import { firstShown, imgFail } from '../../store/img'
+import { warm } from '../../store/cloud'
 // #ifdef H5
 import ShareSheet from '../../components/ShareSheet.vue'
 // #endif
 // 得月只在店里：没扫过店内码的人，先看到入口页（自动化测试可跳过）
 const skipGate = () => { try { return typeof localStorage !== 'undefined' && localStorage.getItem('edgen-test') } catch (e) { return false } }
 const toMapTab = () => uni.switchTab({ url: '/pages/map/index' })
-onShow(() => { if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' }); showFlash(); pull() })
+// 转发主页时卡片上用空间的封面：云上的照片先下载好一份
+const warmCover = () => warm(state.space.cover)
+onShow(() => { if (!state.entered && !skipGate()) return uni.reLaunch({ url: '/pages/gate/index' }); showFlash(); warmCover(); pull().then(warmCover) })
 
 const today = ymd(new Date())
 const openToday = computed(() => isOpenOn(today))
@@ -114,10 +118,11 @@ const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
 const upcoming = computed(() => (isRemote.value && state.gone ? [] : state.events).filter((e) => e.date >= today && !e.cancelled).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)))
 // 访客先看公开的那一场
 const next = computed(() => (state.role === 'guest' ? upcoming.value.find((e) => !e.membersOnly) : null) || upcoming.value[0])
-const cover = (e) => e.cover || state.space.cover || art('ev-' + e.id, state.type, 0.66)
+// 照片显示不出来（比如云上已经删了）就用下一张，最后是生成的插画
+const cover = (e) => firstShown([e.cover, state.space.cover], art('ev-' + e.id, state.type, 0.66))
 // 自己的空间里近期没有活动：把「发一场活动」放在第一屏
 const ownerEmpty = computed(() => isOwner.value && isReal.value && !next.value)
-const spaceCover = computed(() => state.space.cover || art('sp-' + (state.sid || state.type), state.type, 0.66))
+const spaceCover = computed(() => firstShown([state.space.cover], art('sp-' + (state.sid || state.type), state.type, 0.66)))
 // 即将举办的活动一共有多少人报名（含带来的朋友）
 const signups = computed(() => upcoming.value.reduce((n, e) => n + seatsUsed(e), 0))
 const sheet = ref(null)
