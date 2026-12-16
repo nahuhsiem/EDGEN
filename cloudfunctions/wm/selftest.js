@@ -143,6 +143,22 @@ function run(cx, core) {
       return call(g2, { action: 'look', sid: tag }).then(function (l) { return l.events[0].my && l.events[0].my.status === 'confirmed' ? true : { ok: false, note: brief(l.events[0]) } })
     })
   }) })
+  then(function () { return step('回答问题：只有主理人和本人看得到；旧版本保存活动时问题不丢', function () {
+    var ev = {}
+    for (var k in evF) ev[k] = evF[k]
+    ev.ask = '最近什么事让你开心？'
+    ev.suit = '一个人来也不尴尬'
+    return call(owner, { action: 'saveEvent', sid: tag, eid: eidF, ev: ev }).then(function () {
+      return call(g2, { action: 'answer', sid: tag, eid: eidF, text: '自检的回答' })
+    }).then(function (r) {
+      if (!r.ok || !r.my || r.my.ans !== '自检的回答') return { ok: false, note: brief(r) }
+      return call(owner, { action: 'saveEvent', sid: tag, eid: eidF, ev: evF }).then(function () { return call(owner, { action: 'sync', sid: tag }) }).then(function (s) {
+        var e = s.ok && s.events.filter(function (x) { return x.eid === eidF })[0]
+        if (!e || e.ev.ask !== ev.ask || e.ev.suit !== ev.suit || !e.regs[0] || e.regs[0].ans !== '自检的回答') return { ok: false, note: brief(e) }
+        return call(g1, { action: 'look', sid: tag }).then(function (l) { return l.ok && JSON.stringify(l).indexOf('自检的回答') < 0 ? true : { ok: false, note: '别人看到了回答' } })
+      })
+    })
+  }) })
   then(function () { return step('主理人手记一位，再拿掉', function () {
     return call(owner, { action: 'ownerAdd', sid: tag, eid: eidF, rid: 'rhand1', name: '手记的人' }).then(function (r) {
       if (!r.ok || r.regs.length !== 2 || r.regs[1].live) return { ok: false, note: brief(r) }

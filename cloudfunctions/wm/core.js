@@ -13,7 +13,7 @@ var C_EVENT = 'wm_events' // _id = sid + '.' + eid
 // 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
 // 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
 var BOOK_KEY = '..books'
-var VERSION = 2
+var VERSION = 3
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
@@ -151,8 +151,23 @@ function cleanEvent(e) {
     place: str(e.place, 20), capacity: int(e.capacity, 1, 9999, 1), price: num(e.price, 0, 999999, 0),
     membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: str(e.desc, 300),
     cover: /^cloud:\/\//.test(e.cover || '') ? str(e.cover, 300) : '',
+    // 0.24 起：这场适合谁、想问来的人一个问题。旧版本的小程序不带这两项（undefined），保存时云上原来的不动（见 keepNew）
+    suit: e.suit === undefined ? undefined : str(e.suit, 30),
+    ask: e.ask === undefined ? undefined : str(e.ask, 40),
   }
 }
+// 0.24 起活动上新加的几项。旧版本保存活动时不带它们：留着云上原来的；数据库里不存 undefined
+var NEW_EV = ['suit', 'ask']
+function keepNew(ev, old) {
+  NEW_EV.forEach(function (k) {
+    if (ev[k] !== undefined) return
+    if (old && old[k] !== undefined) ev[k] = old[k]
+    else delete ev[k]
+  })
+  return ev
+}
+// 活动几点开始（毫秒）。日期和时间都按北京时间
+function startOf(ev) { return Date.parse(ev.date + 'T' + (ev.time || '00:00') + ':00+08:00') }
 function cleanReg(r, now) {
   r = r || {}
   return {
@@ -195,13 +210,14 @@ function seatsOf(doc) { return { used: seatsUsed(doc.regs), wait: waiting(doc.re
 // 给主理人看的名单：不带 openid，只说这一行是不是本人在小程序里报的
 function ownerRegs(doc) {
   return doc.regs.map(function (r) {
-    return { rid: r.rid, gid: r.gid, name: r.name, plusOne: !!r.plusOne, status: r.status, code: r.code, checkedIn: !!r.checkedIn, by: r.by || '', src: r.src, live: !!r.oid, at: r.at }
+    return { rid: r.rid, gid: r.gid, name: r.name, plusOne: !!r.plusOne, status: r.status, code: r.code, checkedIn: !!r.checkedIn, by: r.by || '', src: r.src, live: !!r.oid, at: r.at,
+      ans: r.ans || '', ansAt: r.ansAt || 0 }
   })
 }
 function myView(doc, openid) {
   for (var i = 0; i < doc.regs.length; i++) {
     var r = doc.regs[i]
-    if (r.oid && r.oid === openid) return { rid: r.rid, name: r.name, plusOne: !!r.plusOne, status: r.status, code: r.code, checkedIn: !!r.checkedIn }
+    if (r.oid && r.oid === openid) return { rid: r.rid, name: r.name, plusOne: !!r.plusOne, status: r.status, code: r.code, checkedIn: !!r.checkedIn, ans: r.ans || '' }
   }
   return null
 }
@@ -512,13 +528,13 @@ var actions = {
           var regs = (Array.isArray(d.regs) ? d.regs : []).slice(0, MAX_REGS).map(function (r) { return cleanReg(r, cx.now) }).filter(function (r) { return r.name })
           regs.forEach(function (r) { r.code = freeCode(regs, r.code, r) })
           settle(regs, ev.capacity)
-          var fresh = { _id: id, sid: d.sid, eid: d.eid, owner: cx.openid, ev: ev, regs: regs, rev: 1, at: cx.now, gone: false }
+          var fresh = { _id: id, sid: d.sid, eid: d.eid, owner: cx.openid, ev: keepNew(ev, null), regs: regs, rev: 1, at: cx.now, gone: false }
           return st.add(C_EVENT, fresh).then(function () { return { ok: true, eid: d.eid, regs: ownerRegs(fresh), seats: seatsOf(fresh), rev: 1 } })
         }
         return mutate(st, id, cx.now, function (cur) {
           // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
           if (d.keepCover) ev.cover = (cur.ev && cur.ev.cover) || ''
-          cur.ev = ev
+          cur.ev = keepNew(ev, cur.ev)
           settle(cur.regs, ev.capacity)
           return { ok: true, eid: d.eid, regs: ownerRegs(cur), seats: seatsOf(cur), rev: cur.rev + 1 }
         })
@@ -612,7 +628,7 @@ var actions = {
       var keep = null
       if (r && r.plusOne !== plusOne && !past && !r.checkedIn) {
         // 带不带朋友变了：等于取消后重新报一次，位置重新排
-        keep = { by: r.by, code: r.code }
+        keep = { by: r.by, code: r.code, ans: r.ans, ansAt: r.ansAt }
         regs.splice(regs.indexOf(r), 1)
         settle(regs, cap)
         r = null
@@ -627,8 +643,11 @@ var actions = {
       }
       if (past) return fail('past')
       if (regs.length >= MAX_REGS) return fail('full')
-      regs.push({ rid: rid('g', cx.now), oid: cx.openid, gid: gid, name: name, plusOne: plusOne, status: place(regs, cap, plusOne), code: freeCode(regs, d.code || (keep && keep.code), null),
-        checkedIn: false, by: (keep && keep.by) || by, src: 'guest', at: cx.now })
+      var row = { rid: rid('g', cx.now), oid: cx.openid, gid: gid, name: name, plusOne: plusOne, status: place(regs, cap, plusOne), code: freeCode(regs, d.code || (keep && keep.code), null),
+        checkedIn: false, by: (keep && keep.by) || by, src: 'guest', at: cx.now }
+      // 带不带朋友变了、重新排一次：之前写的回答跟着走
+      if (keep && keep.ans) { row.ans = keep.ans; row.ansAt = keep.ansAt || cx.now }
+      regs.push(row)
       return { ok: true, my: myView(doc, cx.openid), seats: seatsOf(doc) }
     })
   },
@@ -644,6 +663,39 @@ var actions = {
       settle(doc.regs, doc.ev.capacity)
       return { ok: true, seats: seatsOf(doc) }
     }).then(function (r) { return r.code === 'unknown' || r.code === 'gone' ? { ok: true } : r })
+  },
+
+  // 客人：回答主理人在这场活动上问的那个问题（0.24 起）。只写自己那一行，活动开始以后不能再改；
+  // 先过内容安全检测。回答只有本人和主理人看得到（ownerRegs 给主理人，myView 只给本人）。空的 = 不答了
+  answer: function (st, d, cx) {
+    if (!okId(d.sid) || !okId(d.eid)) return Promise.resolve(fail('bad'))
+    var text = str(d.text, 100)
+    var id = d.sid + '.' + d.eid
+    var look = function (doc) {
+      if (!doc) return fail('unknown')
+      if (doc.gone) return fail('gone')
+      var r = null
+      doc.regs.forEach(function (x) { if (x.oid && x.oid === cx.openid) r = x })
+      if (!r) return fail('noreg')
+      if (!doc.ev.ask && text) return fail('noask')
+      if (cx.now >= startOf(doc.ev)) return fail('started')
+      return { ok: true, r: r }
+    }
+    return st.get(C_EVENT, id).then(function (doc) {
+      var pre = look(doc)
+      if (!pre.ok) return pre
+      if ((pre.r.ans || '') === text) return { ok: true, same: true, my: myView(doc, cx.openid) }
+      return checkText(cx, text, 2).then(function (pass) {
+        if (!pass) return fail('risky')
+        return mutate(st, id, cx.now, function (cur) {
+          var x = look(cur)
+          if (!x.ok) return x
+          if ((x.r.ans || '') === text) return { ok: true, same: true, my: myView(cur, cx.openid) }
+          if (text) { x.r.ans = text; x.r.ansAt = cx.now } else { delete x.r.ans; delete x.r.ansAt }
+          return { ok: true, my: myView(cur, cx.openid) }
+        })
+      })
+    })
   },
 
   // 主理人：手记一位（微信里说要来的人），或者把点开的报名卡片记上

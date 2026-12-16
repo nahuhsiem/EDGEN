@@ -14,6 +14,7 @@ import { ref } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
 import { openShared } from '../../store'
 import { setFlash } from '../../store/flash'
+import { pull } from '../../store/sync'
 const msg = ref(''), stuck = ref(false)
 let eventId = ''
 // 这一页是每张卡片的入口，跳不走就等于卡片打不开：失败了隔一会儿再试，再不行就留一个能点的入口
@@ -34,6 +35,8 @@ onLoad((q) => {
   const r = openShared(q && q.d, { asGuest: !!q && q.as === 'guest' })
   if (!r.ok) { msg.value = r.msg; return }
   if (r.msg) setFlash(r.msg)
+  // 卡片可能是好几天前转的：连着云的空间马上再取一次云上的，免得卡片上旧的时间、地点、问题盖住新的（示例空间、预览不碰云）
+  pull(true)
   eventId = r.eventId || ''
   setTimeout(() => leave(0), 30)
 })

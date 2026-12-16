@@ -4,6 +4,7 @@
     <image class="ev-cover" :src="coverOf(ev)" mode="aspectFill" @error="imgFail(coverOf(ev))" />
     <view class="card" style="border-top:0">
       <view class="between"><text class="h1">{{ ev.title }}</text></view>
+      <view v-if="ev.suit" class="suit"><text class="suit-k">适合</text>{{ ev.suit }}</view>
       <view class="gap" />
       <view><text v-if="ev.membersOnly" class="tag">仅社群成员</text><text v-if="ev.allowPlusOne" class="tag">可带 1 位朋友</text><text class="tag">{{ ev.price ? '¥' + ev.price : '免费' }}</text><text v-if="past" class="tag">已结束</text></view>
       <view class="muted">{{ ev.date }} {{ wk }} {{ ev.time }} · {{ ev.place }}</view>
@@ -32,15 +33,17 @@
       </view>
       <view class="sec"><text class="sec-t">报名名单</text><text class="muted">签到 {{ checked }}/{{ confirmed.length }}</text></view>
       <view v-for="r in ev.registrations" :key="r.memberId" class="card between" @click="go('/pages/members/detail?id=' + r.memberId)">
-        <view class="row">
+        <view class="row" style="flex:1;min-width:0">
           <view class="avatar">{{ name(r.memberId).slice(0, 1) }}</view>
-          <view>
+          <view style="flex:1;min-width:0">
             <view>{{ name(r.memberId) }}<text v-if="r.plusOne" class="muted"> +1</text></view>
             <view class="muted">票号 {{ r.code }}</view>
+            <view v-if="answerOf(ev, r)" class="ans-l">{{ answerOf(ev, r) }}</view>
           </view>
         </view>
         <text :class="['tag', r.status === 'waitlist' ? 'warn' : r.checkedIn ? 'ok' : '']">{{ r.status === 'waitlist' ? '候补' : r.checkedIn ? '已签到' : '未签到' }}</text>
       </view>
+      <view v-if="ev.ask && ev.registrations.length && !anyAnswer" class="muted ans-none">你问的「{{ ev.ask }}」，朋友回答了会写在名字下面，只有你看得到。</view>
       <view v-if="!ev.registrations.length" class="card muted">{{ !isOwn ? '还没有人报名' : net.on ? '还没有人报名。把活动转发出去；朋友报名后，名字会自己出现在这里。' : '还没有人报名。把活动转发出去；朋友报名后会发回一张卡片，你点开它，名字就记在这里。' }}</view>
       <view v-if="isOwn && wlNote" class="muted wl-note">{{ wlNote }}</view>
       <view v-if="isOwn" class="card">
@@ -80,6 +83,7 @@
           <view class="muted">{{ waiting ? '网络好了会自动再发。着急的话，也可以把这张报名卡片发给主理人。' : reg.told ? '主理人点开那张卡片，你就在名单上了。名额满了的话，TA 会在微信里告诉你。没发成可以再发一次。' : '把这张报名卡片发给主理人，或者发到 TA 在的群里。TA 点开，你的名字就在名单上了。' }}</view>
           <button :class="['btn', reg.told && 'ghost']" style="margin-top:28rpx" open-type="share" data-kind="reg" @click="shareTap('reg')">{{ reg.told ? '再发一次' : '发给主理人' }}</button>
         </view>
+        <AskBox :ev="ev" :reg="reg" />
         <view class="acts">
           <text class="link" @click="go('/pages/dex/index')">看我的拼图</text>
           <text class="link" @click="toHome">进店看看</text>
@@ -99,6 +103,12 @@
         <view v-if="ev.allowPlusOne" class="card between">
           <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
         </view>
+        <view v-if="ev.ask && !started" class="card">
+          <view class="label" style="margin-top:0">主理人想问</view>
+          <view class="ask-q">{{ ev.ask }}</view>
+          <textarea class="textarea" v-model="ansDraft" maxlength="100" placeholder="可以不填" />
+          <view class="muted">只有主理人看得到</view>
+        </view>
         <button :class="['btn', (!canSign || signing) && 'off']" @click="doSignUp">{{ signing ? '正在报名…' : '报名' }}</button>
         <view class="acts">
           <text class="link" @click="toHome">{{ shortName(state.space.name) }} · 进店看看</text>
@@ -109,18 +119,27 @@
 
     <!-- 示例空间里的社群成员 / 访客 -->
     <block v-else>
-      <view v-if="reg" class="card ticket">
-        <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中：有人取消会自动补位' }}</view>
-        <view class="code">{{ reg.code }}</view>
-        <view class="muted">到场出示票号给主理人签到<text v-if="reg.plusOne">（含 1 位同行）</text></view>
-        <view v-if="reg.checkedIn" class="tag ok" style="margin-top:12rpx">已签到</view>
-        <view class="gap" />
-        <button class="btn ghost" @click="doCancel">取消报名</button>
-      </view>
+      <block v-if="reg">
+        <view class="card ticket">
+          <view class="muted">{{ reg.status === 'confirmed' ? '我的入场票' : '候补中：有人取消会自动补位' }}</view>
+          <view class="code">{{ reg.code }}</view>
+          <view class="muted">到场出示票号给主理人签到<text v-if="reg.plusOne">（含 1 位同行）</text></view>
+          <view v-if="reg.checkedIn" class="tag ok" style="margin-top:12rpx">已签到</view>
+          <view class="gap" />
+          <button class="btn ghost" @click="doCancel">取消报名</button>
+        </view>
+        <AskBox :ev="ev" :reg="reg" />
+      </block>
       <block v-else>
         <view v-if="blocked" class="banner">这是仅限社群成员的活动，加入社群后即可报名。</view>
         <view v-if="ev.allowPlusOne && !blocked" class="card between">
           <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
+        </view>
+        <view v-if="ev.ask && !started && !blocked && state.role !== 'guest'" class="card">
+          <view class="label" style="margin-top:0">主理人想问</view>
+          <view class="ask-q">{{ ev.ask }}</view>
+          <textarea class="textarea" v-model="ansDraft" maxlength="100" placeholder="可以不填" />
+          <view class="muted">只有主理人看得到</view>
         </view>
         <button v-if="blocked" class="btn" @click="go('/pages/invite/join?inv=ch_store')">加入社群</button>
         <button v-else-if="state.role === 'guest'" class="btn" @click="go('/pages/invite/join?inv=ch_store&ev=' + ev.id)">加入社群并报名</button>
@@ -141,7 +160,8 @@ import { art } from '../../store/art'
 import { ref, computed } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel, ymd,
-  shareInfo, signUp, addRegByName, previewAsGuest, exitPreview } from '../../store'
+  shareInfo, signUp, addRegByName, previewAsGuest, exitPreview, answerOf, setMyAnswer, hasStarted } from '../../store'
+import AskBox from '../../components/AskBox.vue'
 import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
 import { firstShown, imgFail } from '../../store/img'
@@ -154,6 +174,7 @@ import ShareSheet from '../../components/ShareSheet.vue'
 const coverOf = (e) => firstShown([e.cover, state.space.cover], art('ev-' + e.id, state.type, 0.66))
 // 转发这一场时卡片上用的封面：云上的照片先下载好一份
 const warmCover = () => { const e = eventById(id.value); warm((e && e.cover) || state.space.cover) }
+const ansDraft = ref('')
 const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null), signing = ref(false)
 onLoad((q) => (id.value = q.id))
 // 从卡片直接进来时，这一页前面没有别的页，给一个回主页的入口
@@ -177,6 +198,9 @@ const reg = computed(() => (me.value && ev.value ? myReg(ev.value, me.value.id) 
 const blocked = computed(() => ev.value.membersOnly && state.role === 'guest')
 const isFull = computed(() => seatsUsed(ev.value) + 1 + (plusOne.value ? 1 : 0) > ev.value.capacity || waitlist(ev.value).length > 0)
 const confirmed = computed(() => ev.value.registrations.filter((r) => r.status === 'confirmed'))
+const anyAnswer = computed(() => ev.value.registrations.some((r) => !!answerOf(ev.value, r)))
+// 活动已经开始（当天报名的人就不再问那个问题了）
+const started = computed(() => hasStarted(ev.value))
 const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length)
 const past = computed(() => ev.value.date < ymd(new Date()))
 const canSign = computed(() => !!me.value || !!myName.value.trim())
@@ -212,11 +236,14 @@ const toHome = () => uni.switchTab({ url: '/pages/home/index' })
 
 function doRegister() {
   const r = register(ev.value, me.value.id, plusOne.value)
+  if (r.ok && ev.value.ask && !started.value && ansDraft.value.trim()) setMyAnswer(ev.value, ansDraft.value)
+  if (r.ok) ansDraft.value = ''
   uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
 }
 async function doSignUp() {
   if (signing.value) return
-  const r = signUp(ev.value, myName.value, plusOne.value)
+  const r = signUp(ev.value, myName.value, plusOne.value, ev.value.ask && !started.value ? ansDraft.value : '')
+  if (r.ok) ansDraft.value = ''
   // 没连云（或者是主理人在预览）：和以前一样，票先记在手机上
   if (!r.ok || !net.on || state.preview) return uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
   // 连着云：等云端回话，才知道是报上了还是排在候补（等不到就先记在手机上，后面自动再发）
@@ -281,5 +308,10 @@ onShareAppMessage((res) => {
 .tk-qr-l { margin-top: 24rpx; }
 .tell { margin: 40rpx 0 8rpx; padding: 36rpx 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
 .tell-t { font-family: var(--f-title); font-size: 36rpx; margin-bottom: 8rpx; }
+.suit { margin-top: 14rpx; font-size: 28rpx; line-height: 1.6; color: var(--ink); }
+.suit-k { color: var(--stone); font-size: 22rpx; letter-spacing: 4rpx; margin-right: 16rpx; }
+.ask-q { font-family: var(--f-title); font-size: 32rpx; line-height: 1.5; margin: 4rpx 0 12rpx; }
+.ans-l { margin-top: 8rpx; font-size: 26rpx; line-height: 1.7; color: var(--ink); border-left: 2rpx solid var(--line); padding-left: 16rpx; white-space: pre-wrap; }
+.ans-none { margin: 4rpx 0 20rpx; }
 
 </style>

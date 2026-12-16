@@ -11,6 +11,7 @@ import { TEMPLATES } from './templates'
 import { cloudOn, call, upload, online, isLocalFile, isCloudFile, dropLocal } from './cloud'
 import { setGroup, putPost, dropCached, dropCachedCm, viewOf } from './gcache'
 import { miniOf } from './mini'
+import { mineOf, mineFromCloud, mineStatus, rowsIn } from './answers'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -51,10 +52,11 @@ function bookData(w) {
 // 键的顺序不算的 JSON（云上的数据库读回来时键的顺序可能变）
 const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
   : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v))
-const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc']
+// suit = 这场适合谁，ask = 想问来的人一个问题（0.24 起；旧的云函数不认得、也不会带回来，手机上的照旧留着）
+const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc', 'suit', 'ask']
 function eventData(e, keep) {
   return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '',
-    cover: keep ? '' : coverOut(e.cover) }
+    suit: e.suit || '', ask: e.ask || '', cover: keep ? '' : coverOut(e.cover) }
 }
 const coverOut = (c) => (isCloudFile(c) ? c : '')
 // 这位是谁带来的。本机记的是邀请码或「by:名字」，云上只记名字
@@ -279,6 +281,8 @@ function applyRoster(w, ev, rows, settled) {
 }
 function rosterIn(w, ev, rows, settled) {
   if (Array.isArray(rows) && !rosterBusy(w.sid, ev.id)) applyRoster(w, ev, rows, settled)
+  // 朋友报名时的回答（0.24 起）：另存一份，不进主存储（见 answers.js）。旧的云函数不带，就当没有
+  if (Array.isArray(rows) && rows.some((row) => row && row.ans !== undefined)) rowsIn(w.sid, ev.id, rows)
 }
 
 // 主理人：一家空间在云上的全部（资料、活动、每场的名单）落到本机
@@ -346,6 +350,8 @@ function mineIn(w, ev, my) {
     if (mine.cloud !== 1) mine.cloud = 1
     if (mine.no) delete mine.no
     if (ev.dropped) delete ev.dropped
+    // 我的回答：云上记着的为准（换了手机也找得回来）。我刚改了、还没发出去的除外
+    if (my.ans !== undefined && !queued((o) => o.t === 'ans' && o.sid === w.sid && o.eid === ev.id)) mineFromCloud(w.sid, ev.id, my.ans)
   } else if (reg) {
     if (reg.cloud) {
       // 云上已经没有我这一行了：主理人把我从名单上拿掉了
@@ -600,6 +606,26 @@ async function pushJoin(op) {
   } }
 }
 
+// 客人：把我的回答发上去（发的那一刻再取字，所以总是最新的那句）
+async function pushAnswer(op) {
+  const sid = op.sid, eid = op.eid
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote') return { v: DROP }
+  const ev = eventOf(w, eid)
+  const reg = ev && w.meId ? ev.registrations.find((x) => x.memberId === w.meId) : null
+  const m = mineOf(sid, eid)
+  if (!reg || !m) return { v: DROP }
+  const sent = m.t
+  const r = await call('answer', { sid, eid, text: sent })
+  // 发的路上又改了一句：那句还排在后面，这条回来时不去动它的状态
+  const still = () => { const cur = mineOf(sid, eid); return !!cur && cur.t === sent }
+  if (r.ok) return { v: DONE, after: () => { if (still()) mineStatus(sid, eid, '') } }
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  // 没送到：内容没通过检测、活动已经开始了、主理人把问题拿掉了、云函数还是旧的……留在手机上，写明为什么
+  return { v, after: () => { if (still()) mineStatus(sid, eid, 'no', r.code === 'bad' ? 'old' : r.code || 'no') } }
+}
+
 async function pushQuit(op) {
   const r = await call('cancel', { sid: op.sid, eid: op.eid })
   if (!r.ok) return { v: verdict(r) }
@@ -760,6 +786,7 @@ function sendOp(op) {
     case 'add': case 'remove': case 'check': return pushRoster(op)
     case 'join': return pushJoin(op)
     case 'quit': return pushQuit(op)
+    case 'ans': return pushAnswer(op)
     case 'book': return pushBook(op)
     case 'unbook': return pushGuestBook(op, 'unbook')
     case 'bAccept': return pushGuestBook(op, 'bAccept')

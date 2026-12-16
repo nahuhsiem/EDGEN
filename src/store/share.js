@@ -62,18 +62,19 @@ const evFlags = (e) => (e.membersOnly ? 1 : 0) | (e.allowPlusOne ? 2 : 0)
 // card = { sid, type, openDays, space: { name, district, address, hours, intro, x, y }, event?, more?, inviter?, reg?: { name, plusOne, code, gid } }
 export function packCard(card) {
   const sp = card.space
-  const build = (introN, descN, withMore, withAddr) => {
+  const build = (introN, descN, withMore, withAddr, withSuit = true) => {
     const S = [card.sid, TYPE_KEYS.indexOf(card.type), sp.name || '', sp.district || '', withAddr ? sp.address || '' : '', sp.hours || '', cut(sp.intro, introN),
       Math.round(sp.x || 50), Math.round(sp.y || 50), daysMask(card.openDays)]
     const e = card.event
-    const E = e ? [e.id, e.title || '', e.date, e.time, e.place || '', Number(e.capacity) || 0, Number(e.price) || 0, evFlags(e), cut(e.desc, descN)] : 0
+    // 第 10 位（0.24 起）：这场适合谁。旧版本读卡片时只看前 9 位，多出来的不管
+    const E = e ? [e.id, e.title || '', e.date, e.time, e.place || '', Number(e.capacity) || 0, Number(e.price) || 0, evFlags(e), cut(e.desc, descN), withSuit ? e.suit || '' : ''] : 0
     const M = withMore && card.more && card.more.length
       ? card.more.slice(0, 2).map((x) => [x.id, x.title || '', x.date, x.time, x.place || '', Number(x.capacity) || 0, Number(x.price) || 0, evFlags(x)]) : 0
     const R = card.reg ? [card.reg.name || '', card.reg.plusOne ? 1 : 0, String(card.reg.code || ''), String(card.reg.gid || '')] : 0
     return encode(toBytes(JSON.stringify([1, S, E, card.inviter || '', R, M])))
   }
   // 太长就一步步收：先缩活动介绍，再缩空间介绍，再去掉「还有哪几场」和详细地址
-  const tries = [[80, 120, true, true], [80, 60, true, true], [40, 60, true, true], [40, 30, false, true], [20, 0, false, true], [0, 0, false, false]]
+  const tries = [[80, 120, true, true], [80, 60, true, true], [40, 60, true, true], [40, 30, false, true], [20, 0, false, true], [0, 0, false, false], [0, 0, false, false, false]]
   let out = ''
   for (const t of tries) { out = build(...t); if (out.length <= LIMIT) break }
   return out
@@ -86,8 +87,13 @@ export function unpackCard(d) {
     const [, S, E, inviter, R, M] = a
     const type = TYPE_KEYS[S[1]]
     if (!S[0] || !type) return null
-    const ev = (x, full) => ({ id: String(x[0]), title: String(x[1] || ''), date: String(x[2] || ''), time: String(x[3] || ''), place: String(x[4] || ''), capacity: Number(x[5]) || 0, price: Number(x[6]) || 0,
-      membersOnly: !!(x[7] & 1), allowPlusOne: !!(x[7] & 2), desc: full ? String(x[8] || '') : '' })
+    const ev = (x, full) => {
+      const o = { id: String(x[0]), title: String(x[1] || ''), date: String(x[2] || ''), time: String(x[3] || ''), place: String(x[4] || ''), capacity: Number(x[5]) || 0, price: Number(x[6]) || 0,
+        membersOnly: !!(x[7] & 1), allowPlusOne: !!(x[7] & 2), desc: full ? String(x[8] || '') : '' }
+      // 0.24 起的卡片多带「这场适合谁」；旧卡片没有这一位（undefined = 不知道，不去动手机上已有的）
+      if (full && x.length > 9) o.suit = String(x[9] || '')
+      return o
+    }
     const okEv = (e) => /^\d{4}-\d\d-\d\d$/.test(e.date) && /^\d\d:\d\d$/.test(e.time) && e.title
     const event = Array.isArray(E) ? ev(E, true) : null
     return {

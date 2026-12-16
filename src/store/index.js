@@ -10,6 +10,7 @@ import { unpackCard, cardPath } from './share'
 import { cloudOn, shareImage } from './cloud'
 import { G, forgetGroup } from './gcache'
 import { miniOf } from './mini'
+import { mineOf, setMine, rowAnswer } from './answers'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -136,6 +137,9 @@ function seed(type) {
   ;['m1', 'm2', 'm3', 'm4', 'm6'].forEach((m, i) =>
     events[0].registrations.push({ memberId: m, plusOne: i % 2 === 0, status: 'confirmed', code: code6(), checkedIn: false })
   )
+  // 第一场演示「这场适合谁」和报名时的问题（0.24 起），前三位写了回答（只有主理人看得到）
+  Object.assign(events[0], { suit: '一个人来也不尴尬', ask: '最近什么事让你开心？' })
+  ;['上周第一次自己烤了面包，居然成功了。', '换了新工作，离这里很近。', '想认识几个周末能一起出门的人。'].forEach((t, i) => { events[0].registrations[i].ans = t })
   const cap2 = events[1].capacity
   members.slice(0, Math.min(cap2, 9)).forEach((m) =>
     events[1].registrations.push({ memberId: m.id, plusOne: false, status: 'confirmed', code: code6(), checkedIn: false })
@@ -232,7 +236,7 @@ export const eventById = (id) => state.events.find((e) => e.id === id)
 //   add / remove / check（主理人改名单）、quit（客人取消）、delEvent / delSpace：一条是一条。
 let kick = null
 export const onMark = (fn) => { kick = fn }
-const MARKS = ['space', 'event', 'join']
+const MARKS = ['space', 'event', 'join', 'ans']
 export function markOp(op) {
   // 「用朋友的眼睛看」是假扮的，网页演示没有云：都不排
   if (!cloudOn() || state.preview) return
@@ -276,6 +280,42 @@ export function register(ev, memberId, plusOne) {
   const reg = { memberId, plusOne: !!plusOne, status: full ? 'waitlist' : 'confirmed', code: code6(), checkedIn: false }
   ev.registrations.push(reg)
   return { ok: true, reg, msg: full ? '名额已满，已加入候补' : '报名成功' }
+}
+
+// ---------- 报名时的那个问题（0.24 起） ----------
+// 活动几点开始（毫秒）。日期和时间都按北京时间，和云上一样
+export const startAt = (ev) => Date.parse(`${ev.date}T${ev.time || '00:00'}:00+08:00`)
+export const hasStarted = (ev) => !!ev && Date.now() >= startAt(ev)
+// 连着云的真实空间里，回答经云端到主理人手上（另存在 answers.js）；示例空间、「用朋友的眼睛看」、没连云的时候，就记在名单那一行上
+const answersOnCloud = () => (state.kind === 'own' || state.kind === 'remote') && !state.preview && cloudOn()
+// 名单上一行的回答（主理人看的，或者我自己的）
+export function answerOf(ev, reg) {
+  if (!ev || !reg) return ''
+  if (answersOnCloud()) {
+    if (state.kind === 'own') return rowAnswer(state.sid, ev.id, reg.rid)
+    if (reg.memberId === state.meId) { const m = mineOf(state.sid, ev.id); return m ? m.t : '' }
+    return ''
+  }
+  return reg.ans || ''
+}
+// 我的回答这会儿的样子：st '' 好了、'up' 还在发、'no' 没送到（why：risky / started / noask / old ……）
+export function myAnswerState(ev) {
+  if (!ev || !answersOnCloud() || state.kind !== 'remote') return { st: '', why: '' }
+  const m = mineOf(state.sid, ev.id)
+  return m ? { st: m.st || '', why: m.why || '' } : { st: '', why: '' }
+}
+// 写下（或者改）我的回答。空的 = 不答了。活动开始以后不能再改
+export function setMyAnswer(ev, text) {
+  const reg = ev && me.value ? myReg(ev, me.value.id) : null
+  if (!reg) return { ok: false, msg: '先报名' }
+  if (hasStarted(ev)) return { ok: false, msg: '活动已经开始，回答不能再改了' }
+  text = Array.from(String(text || '').trim()).slice(0, 100).join('')
+  if (answersOnCloud() && state.kind === 'remote') {
+    setMine(state.sid, ev.id, text, 'up')
+    markOp({ t: 'ans', sid: state.sid, eid: ev.id })
+  } else if (text) reg.ans = text
+  else delete reg.ans
+  return { ok: true, msg: text ? '记下了' : '不答也没关系' }
 }
 
 export function cancel(ev, memberId) {
@@ -1180,6 +1220,8 @@ function mergeCard(p) {
     const old = state.events.find((x) => x.id === e.id)
     const data = { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: e.membersOnly, allowPlusOne: e.allowPlusOne }
     if (full) data.desc = e.desc
+    // 这场适合谁（0.24 起卡片里带着；旧版本发的卡片没有这一项，就不动手机上的）
+    if (full && e.suit !== undefined) data.suit = e.suit
     if (old) Object.assign(old, data)
     else state.events.push({ id: e.id, desc: '', ...data, registrations: [] })
   }
@@ -1257,10 +1299,14 @@ export function previewAsGuest(ev) {
     posts: plain(((G[state.sid] || {}).posts || []).filter((p) => !p.hidden).slice(0, 30)).map((p) => ({ ...p, mine: false, liked: false, comments: p.comments.slice(-20).map((c) => ({ ...c, mine: false })) })) }
   // 自家小程序的链接：卡片里不带（朋友从云上拿到），预览时也直接带过去
   const mini = miniOf(state.space.mini)
+  // 报名时的问题也不在卡片里（朋友从云上拿到）：预览时照着主理人手机上的带过去
+  const asks = {}
+  state.events.forEach((e) => { if (e.ask) asks[e.id] = e.ask })
   const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
   if (r && r.ok && state.preview) {
     Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use, topics: grp.topics, posts: grp.posts })
     Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt, mini })
+    state.events.forEach((e) => { if (asks[e.id]) e.ask = asks[e.id] })
   }
   return r
 }
@@ -1281,7 +1327,7 @@ export function myTicket(x) {
 // 我在这场活动里是不是还排在候补
 export const ticketWait = (x) => { const r = myTicket(x); return !!r && r.status === 'waitlist' }
 // 真实空间里的客人：留个名字就报名（同时成为这家的社群成员）
-export function signUp(ev, name, plusOne) {
+export function signUp(ev, name, plusOne, answer) {
   name = String(name || '').trim()
   let renamed = false
   if (!me.value) {
@@ -1293,6 +1339,8 @@ export function signUp(ev, name, plusOne) {
   if (!state.preview) state.g.profile.name = me.value.name
   const r = register(ev, me.value.id, plusOne)
   if (r.ok && !state.preview) addPiece({ sid: state.sid, type: state.type, name: state.space.name, how: `报名了${qt(ev.title)}` })
+  // 报名时顺手回答了主理人的问题：先报名，回答排在报名后面发（云上要先有我这一行）
+  const ans = String(answer || '').trim()
   if (r.ok && state.kind === 'remote' && !state.preview && cloudOn()) {
     // 这台手机只知道自己的报名；云上告诉过它这场已经报了多少，就按那个数先估一下是不是候补（准数等云端回话）
     const mine = myReg(ev, me.value.id), s = ev.seats
@@ -1301,5 +1349,6 @@ export function signUp(ev, name, plusOne) {
     // 改了名字：我在这家报过的别的场次，名单上的名字也跟着改
     if (renamed) state.events.forEach((e) => { if (e.id !== ev.id && myReg(e, me.value.id)) markOp({ t: 'join', sid: state.sid, eid: e.id }) })
   }
+  if (r.ok && ans && ev.ask) setMyAnswer(ev, ans)
   return r
 }

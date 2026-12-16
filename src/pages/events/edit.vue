@@ -1,6 +1,6 @@
 <template>
   <view class="wrap">
-    <view v-if="r" class="banner">按配方「{{ r.title }}」预填好了，改改就能发布。破冰一问：{{ r.icebreaker }}</view>
+    <view v-if="r" class="banner">按配方「{{ r.title }}」预填好了，改改就能发布。</view>
     <view class="card" :style="r ? '' : 'border-top:0'">
       <view class="label">活动名称</view>
       <input class="input" v-model="f.title" maxlength="30" :placeholder="'比如：' + tpl.sampleEvents[0].title" />
@@ -15,7 +15,12 @@
       <view class="label">价格（0 = 免费）</view>
       <input class="input" type="digit" v-model="f.price" />
       <view class="label">介绍</view>
-      <textarea class="textarea" v-model="f.desc" maxlength="300" placeholder="做什么、带什么、适合谁来。写两三句就好。" />
+      <textarea class="textarea" v-model="f.desc" maxlength="300" placeholder="做什么、带什么。写两三句就好。" />
+      <view class="label">这场适合谁（可不填）</view>
+      <input class="input" v-model="f.suit" maxlength="30" placeholder="一个人来也不尴尬" />
+      <view class="label">想问来的人一个问题（可不填）</view>
+      <input class="input" v-model="f.ask" maxlength="40" placeholder="最近什么事让你开心？" />
+      <view v-if="f.ask.trim()" class="muted ask-n">朋友报名时可以回答，只有你看得到。</view>
       <view class="label">封面照片（活动页顶上的大图）</view>
       <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
       <view class="row" style="gap:36rpx;margin:12rpx 0 28rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="dropCover">去掉</text></view>
@@ -43,6 +48,7 @@ const dropCover = () => { f.cover = ''; coverTouched.value = true }
 const today = ymd(new Date())
 const f = reactive({
   title: '', date: ymd(new Date(Date.now() + 7 * 86400000)), time: '19:00', place: '店内', capacity: 20, price: 0, desc: '', cover: '', membersOnly: false, allowPlusOne: true,
+  suit: '', ask: '',
 })
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = computed(() => (/^\d{4}-\d\d-\d\d$/.test(f.date) ? W[new Date(f.date + 'T00:00:00').getDay()] : ''))
@@ -52,7 +58,7 @@ onLoad((q) => {
   const e = q.id && eventById(q.id)
   if (e) {
     old.value = e
-    Object.keys(f).forEach((k) => { if (e[k] !== undefined) f[k] = e[k] })
+    Object.keys(f).forEach((k) => { if (e[k] != null) f[k] = e[k] })
     uni.setNavigationBarTitle({ title: '编辑活动' })
     return
   }
@@ -61,14 +67,17 @@ onLoad((q) => {
   r.value = x
   const nums = (s) => (s.match(/\d+/g) || []).map(Number)
   f.title = x.id === 'walk' && state.walk.title ? state.walk.title : x.title
-  f.desc = `${x.idea}\n\n流程：\n${x.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}\n\n开场一问：${x.icebreaker}`
+  f.desc = `${x.idea}\n\n流程：\n${x.steps.map((s, i) => `${i + 1}. ${s}`).join('\n')}`
+  // 配方的破冰一问，预填成「想问来的人一个问题」（不再写进介绍里，免得重复）
+  f.ask = x.icebreaker || ''
   f.capacity = Math.max(...nums(x.people), 8)
   f.price = x.cost.includes('元') && !x.cost.startsWith('0') ? nums(x.cost)[0] || 0 : 0
   if (x.id === 'walk') { f.place = '店门口集合'; f.time = '16:00' }
 })
 function save() {
   if (!f.title.trim()) return uni.showToast({ title: '先写个活动名称', icon: 'none' })
-  const data = { ...f, title: f.title.trim(), place: f.place.trim() || '店内', capacity: Math.max(1, Math.round(Number(f.capacity)) || 1), price: Math.max(0, Number(f.price) || 0) }
+  const data = { ...f, title: f.title.trim(), place: f.place.trim() || '店内', capacity: Math.max(1, Math.round(Number(f.capacity)) || 1), price: Math.max(0, Number(f.price) || 0),
+    suit: f.suit.trim(), ask: f.ask.trim() }
   if (old.value) {
     if (!coverTouched.value) delete data.cover
     // 名额不能改得比已经确认的人数还少
@@ -100,4 +109,5 @@ function del() {
 <style>
 .cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
 .del { text-align: center; margin-top: 44rpx; }
+.ask-n { margin-top: 8rpx; }
 </style>
