@@ -1,11 +1,12 @@
 <template>
   <view class="wrap">
+    <view v-if="isReal" class="muted" style="margin-bottom:24rpx">客人在你的主页上点「预约到访」，选项目、日子和时段。需要你确认的，在「邀约 · 预约」里确认或婉拒。这里改的都会自动保存。</view>
     <view class="sec" style="margin-top:0"><text class="sec-t">预约方式</text></view>
     <view class="card">
       <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#12365a" /></view>
       <view class="label" style="margin-top:20rpx">预约须知（客人预约时会看到）</view>
       <textarea class="textarea" style="height:180rpx" v-model="state.space.bookingNote" placeholder="比如：迟到 15 分钟时段顺延；忌口请写在备注" />
-      <view class="label">地址（导航用）</view>
+      <view class="label">{{ isReal ? '地址（客人能复制到地图里）' : '地址（导航用）' }}</view>
       <input class="input" v-model="state.space.address" placeholder="比如：海曙区月湖西岸 12 号" />
     </view>
 
@@ -33,7 +34,7 @@
       </view>
       <view class="label">时段（用逗号分开）</view>
       <input class="input" :value="bt.slots.join(', ')" @blur="setSlots(bt, $event.detail.value)" />
-      <view class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#12365a" /></view>
+      <view v-if="!isReal" class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#12365a" /></view>
       <view class="between line"><text>需要我确认</text><switch :checked="bt.approval" @change="bt.approval = $event.detail.value" color="#12365a" /></view>
     </view>
     <button class="btn ghost" @click="add">新增预约项目</button>
@@ -41,7 +42,10 @@
 </template>
 
 <script setup>
-import { state, addBookingType } from '../../store'
+import { watch } from 'vue'
+import { state, isReal, addBookingType, touchSpace } from '../../store'
+// 自己的空间：这一页上改的东西（项目、时段、营业日、预约须知……）随手发到云上，朋友那边才约得到
+watch(() => [state.bookingTypes, state.openDays, state.space.appointmentOnly, state.space.bookingNote, state.space.address], () => touchSpace(), { deep: true })
 const W = ['日', '一', '二', '三', '四', '五', '六']
 function toggleDay(i) {
   const k = state.openDays.indexOf(i)
@@ -52,7 +56,10 @@ function setSlots(bt, v) {
   if (list.length) bt.slots = [...new Set(list)].sort()
   else uni.showToast({ title: '时段格式如 10:00, 14:30', icon: 'none' })
 }
-const add = () => addBookingType({ name: '新的预约项目', desc: '', duration: 60, slots: ['14:00', '16:00'], capacity: 4, unit: '人', maxParty: 2, membersOnly: false, approval: false })
+// 真实空间里新加的项目默认要主理人确认（小空间先看一眼再答应更稳妥）
+const add = () => addBookingType(isReal.value
+  ? { name: '到访预约', desc: '', duration: 60, slots: ['11:00', '14:00', '16:00'], capacity: 4, unit: '人', maxParty: 4, membersOnly: false, approval: true, advanceHours: 2, horizonDays: 14 }
+  : { name: '新的预约项目', desc: '', duration: 60, slots: ['14:00', '16:00'], capacity: 4, unit: '人', maxParty: 2, membersOnly: false, approval: false })
 </script>
 
 <style>

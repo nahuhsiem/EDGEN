@@ -447,19 +447,48 @@ export const BOOKING_STATUS = {
 const HOLDING = ['pending', 'confirmed', 'arrived', 'proposed'] // 这些状态占用名额
 
 export const FLEX = '再商量'
+// 真实空间（0.21 起）：客人直接往云上约，主理人手机上的预约名单以云上的为准（sync.js）。
+// 这里照旧先改本机，再排一条待发的改动：客人约 book / 取消 unbook / 接受新时间 bAccept，主理人改状态 bSet。
+// 预约编号由手机起，各台手机之间不能撞，所以带上时间和随机数
+const newKid = () => 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 7)
+const remoteReal = () => state.kind === 'remote' && !state.preview
 // 主理人提议一个新时间（改约）；客人接受后变成已确认
 export function proposeTime(b, date, time, msg) {
   if (!FLOW[b.status].includes('proposed') || !date || !time) return false
   b.proposal = { date, time }
   b.status = 'proposed'
-  if (msg && msg.trim()) b.ownerMsg = msg.trim()
+  const said = msg && msg.trim() ? msg.trim() : ''
+  if (said) b.ownerMsg = said
+  if (ownReal()) markOp({ t: 'bSet', sid: state.sid, kid: b.id, s: 'proposed', date, time, msg: said })
   return true
 }
 export function acceptProposal(b) {
   if (b.status !== 'proposed' || !b.proposal) return false
   b.date = b.proposal.date; b.time = b.proposal.time; b.proposal = null; b.status = 'confirmed'
+  if (remoteReal()) markOp({ t: 'bAccept', sid: state.sid, kid: b.id })
   return true
 }
+// 云上没收下一个预约的原因（客人看的）
+const BOOK_REFUSED = {
+  full: '这个时段刚刚约满了', soon: '离这个时段太近了', past: '这个时段已经过了', range: '这一天还不能约', closed: '这一天不接待预约',
+  slot: '主理人改了时段，请重新选', party: '人数超过上限了', dup: '这个时段你已经约过了', many: '你在这家约得太多了', gone: '这家空间已经不在了', max: '这家的预约排满了，请直接联系主理人',
+}
+export const refusedText = (code) => BOOK_REFUSED[code] || '没有约上'
+// 真实空间里的客人：留个名字就预约（同时成为这家的社群成员）。和报名活动一样，上次名字打错了这次可以改
+export function bookReal(data, name) {
+  name = String(name || '').trim()
+  if (!me.value) {
+    if (!name) return { ok: false, msg: '怎么称呼你？' }
+    joinWithInvite({ name, phone: '', inviteCode: '' })
+  } else if (name && name !== me.value.name) me.value.name = name
+  if (!me.value.gid) me.value.gid = state.preview ? 'pv-' + me.value.name : myGid()
+  if (!state.preview) state.g.profile.name = me.value.name
+  return book({ ...data, memberId: me.value.id })
+}
+// 云上没收下、客人在预约页上已经看到原因的那个预约：从手机上拿掉，好重新选
+export function dropBooking(id) { const i = state.bookings.findIndex((b) => b.id === id); if (i >= 0) state.bookings.splice(i, 1) }
+// 主理人在「预约设置」里改了东西：资料（连同预约设置）排队发到云上
+export function touchSpace() { if (ownReal()) markOp({ t: 'space', sid: state.sid }) }
 export const bookingById = (id) => state.bookings.find((b) => b.id === id)
 // 访客直接预约：填名字就加入社群并提交预约
 export function bookAsGuest({ name, phone, ...rest }) {
@@ -472,7 +501,22 @@ export const isOpenOn = (date) => state.openDays.includes(new Date(date + 'T00:0
 
 export function slotUsed(bt, date, time) {
   const list = state.bookings.filter((b) => b.typeId === bt.id && b.date === date && b.time === time && HOLDING.includes(b.status))
-  return bt.unit === '组' ? list.length : list.reduce((s, b) => s + b.party, 0)
+  const n = (l) => (bt.unit === '组' ? l.length : l.reduce((s, b) => s + b.party, 0))
+  // 朋友转来的空间：这台手机上只有我自己的预约，别人约了多少看云上给的数（state.slotUse）。
+  // 云上的数里已经有我发上去的那些，还没发上去的另外加上
+  if (state.kind === 'remote' && state.slotUse) return (state.slotUse[`${bt.id}|${date}|${time}`] || 0) + n(list.filter((b) => b.cloud !== 1))
+  return n(list)
+}
+// 每个时段约掉了多少（「用朋友的眼睛看」时，按主理人手机上的预约先算好，朋友那边看到的就是这个数）
+function useLocal(list, types) {
+  const out = {}, today = ymd(new Date())
+  list.forEach((b) => {
+    const bt = types.find((t) => t.id === b.typeId)
+    if (!bt || !HOLDING.includes(b.status) || b.time === FLEX || b.date < today) return
+    const k = `${b.typeId}|${b.date}|${b.time}`
+    out[k] = (out[k] || 0) + (bt.unit === '组' ? 1 : b.party)
+  })
+  return out
 }
 
 // 某天某项目的所有时段及剩余名额；过去的时段不可约
@@ -521,9 +565,14 @@ export function book({ typeId, date, time, party, memberId, note }) {
   }
   const dup = time !== FLEX && state.bookings.find((b) => b.memberId === memberId && b.date === date && b.time === time && HOLDING.includes(b.status))
   if (dup) return { ok: false, msg: '这个时段你已经有预约了' }
-  const b = { id: uid('k'), typeId, date, time, party, memberId, note: note || '', status: bt.approval || time === FLEX ? 'pending' : 'confirmed', ownerMsg: '', proposal: null, at: ymd(new Date()) }
+  const real = state.kind === 'own' || state.kind === 'remote'
+  const b = { id: real ? newKid() : uid('k'), typeId, date, time, party, memberId, note: note || '', status: bt.approval || time === FLEX ? 'pending' : 'confirmed', ownerMsg: '', proposal: null, at: ymd(new Date()) }
   state.bookings.push(b)
-  return { ok: true, booking: b, msg: b.status === 'pending' ? '已提交，等主理人回复' : '预约成功' }
+  if (remoteReal()) {
+    addPiece({ sid: state.sid, type: state.type, name: state.space.name, how: `预约了${qt(bt.name)}` })
+    markOp({ t: 'book', sid: state.sid, kid: b.id })
+  }
+  return { ok: true, booking: state.bookings[state.bookings.length - 1], msg: b.status === 'pending' ? '已提交，等主理人回复' : '预约成功' }
 }
 
 // 状态流转：只允许合理的变化
@@ -537,8 +586,11 @@ export function setBookingStatus(b, status, msg) {
   if (!FLOW[b.status].includes(status)) return false
   if (status === 'confirmed' && b.time === FLEX) return false // 「再商量」的预约要先定一个时间
   b.status = status
-  if (msg !== undefined && msg.trim()) b.ownerMsg = msg.trim()
+  const said = msg !== undefined && msg.trim() ? msg.trim() : ''
+  if (said) b.ownerMsg = said
   if (status === 'arrived') { const m = memberById(b.memberId); if (m) m.visits += 1 }
+  if (ownReal()) markOp({ t: 'bSet', sid: state.sid, kid: b.id, s: status, msg: said })
+  else if (remoteReal() && status === 'cancelled') markOp({ t: 'unbook', sid: state.sid, kid: b.id })
   return true
 }
 
@@ -1034,7 +1086,10 @@ export function removeSpace(sid, opt = {}) {
     if (!opt.local) {
       // 自己的空间：云上也删掉，朋友那边才知道它不在了。朋友转来的空间：把我在那里的报名取消，位置让出来
       if (w.kind === 'own') markOp({ t: 'delSpace', sid })
-      else (w.events || []).forEach((e) => { if (w.meId && e.registrations.some((r) => r.memberId === w.meId)) markOp({ t: 'quit', sid, eid: e.id }) })
+      else {
+        (w.events || []).forEach((e) => { if (w.meId && e.registrations.some((r) => r.memberId === w.meId)) markOp({ t: 'quit', sid, eid: e.id }) })
+        ;(w.bookings || []).forEach((b) => { if (w.meId && b.memberId === w.meId && ['pending', 'confirmed', 'proposed'].includes(b.status)) markOp({ t: 'unbook', sid, kid: b.id }) })
+      }
     }
   }
   delete state.g.shelf[sid]
@@ -1174,7 +1229,14 @@ export function openShared(d, opt = {}) {
 // 主理人：用朋友的眼睛看这场活动 / 这个空间
 export function previewAsGuest(ev) {
   if (state.kind !== 'own') return null
-  return openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
+  // 预约设置不在卡片里（太长），朋友是从云上看到的：预览时直接带过去，名额按主理人手机上的预约算
+  const bk = { types: plain(state.bookingTypes || []), note: state.space.bookingNote || '', appt: !!state.space.appointmentOnly, use: useLocal(state.bookings || [], state.bookingTypes || []) }
+  const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
+  if (r && r.ok && state.preview) {
+    Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use })
+    Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt })
+  }
+  return r
 }
 export function exitPreview() { return state.preview ? switchSpace(state.sid) : false }
 // 一张票的 6 位票号（只有真实空间的活动才有；示例里的票用二维码）

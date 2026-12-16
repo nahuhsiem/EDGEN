@@ -38,6 +38,9 @@
       <view class="stat" @click="yue('events')"><view class="stat-n">{{ upcoming.length }}</view><view class="muted">即将举办</view></view>
     </view>
     <button v-else-if="firstType" class="btn cta" @click="go('/pages/booking/new?type=' + firstType.id)">预约到访</button>
+    <!-- 真实空间的预约：主理人看到有几个等回复；客人看到自己约的下一个 -->
+    <view v-if="isOwn && pendingBooks" class="bk-note" @click="yue('booking')">{{ pendingBooks }} 个预约等你回复</view>
+    <view v-else-if="isRemote && myNextBook" class="bk-note" @click="go('/pages/booking/detail?id=' + myNextBook.id)">{{ myNextLabel }}</view>
 
     <view v-if="next" class="feature" @click="go('/pages/events/detail?id=' + next.id)">
       <image class="feature-img" :src="cover(next)" mode="aspectFill" @error="imgFail(cover(next))" />
@@ -81,7 +84,7 @@ import TopMark from '../../components/TopMark.vue'
 import { computed, ref } from 'vue'
 import { onShareAppMessage, onShow } from '@dcloudio/uni-app'
 import PillBar from '../../components/PillBar.vue'
-import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareInfo, previewAsGuest, exitPreview, seatsUsed, qt } from '../../store'
+import { state, tpl, isOwner, isOwn, isReal, isRemote, me, isOpenOn, ymd, shareInfo, previewAsGuest, exitPreview, seatsUsed, qt, FLEX } from '../../store'
 import { art } from '../../store/art'
 import { showFlash } from '../../store/flash'
 import { pull } from '../../store/sync'
@@ -115,6 +118,17 @@ const greeting = computed(() => {
 })
 const EN = { gallery: 'Gallery', cafe: 'Café', restaurant: 'Restaurant', bookstore: 'Bookstore', boutique: 'Boutique', bar: 'Bar' }
 const firstType = computed(() => state.bookingTypes.find((b) => b.enabled))
+const pendingBooks = computed(() => state.bookings.filter((b) => b.status === 'pending').length)
+const myNextBook = computed(() => (me.value ? state.bookings.filter((b) => b.memberId === me.value.id && !b.refused && ['pending', 'confirmed', 'proposed'].includes(b.status) && b.date >= today)
+  .sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))[0] : null))
+const myNextLabel = computed(() => {
+  const b = myNextBook.value
+  if (!b) return ''
+  const t = state.bookingTypes.find((x) => x.id === b.typeId)
+  const when = b.time === FLEX ? '时间等主理人回复' : `${Number(b.date.slice(5, 7))}月${Number(b.date.slice(8))}日 ${b.time}`
+  const st = b.status === 'pending' && b.time !== FLEX ? '，等主理人确认' : b.status === 'proposed' ? '，主理人想换个时间' : ''
+  return `你约了${t ? qt(t.name) : '到访'} · ${when}${st}`
+})
 const upcoming = computed(() => (isRemote.value && state.gone ? [] : state.events).filter((e) => e.date >= today && !e.cancelled).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1)))
 // 访客先看公开的那一场
 const next = computed(() => (state.role === 'guest' ? upcoming.value.find((e) => !e.membersOnly) : null) || upcoming.value[0])
@@ -167,6 +181,7 @@ onShareAppMessage(() => (isRemote.value && state.gone ? { title: '得月 WITH MO
 .open-t { font-family: var(--f-body); font-size: 46rpx; color: var(--moon); margin-top: 10rpx; letter-spacing: 2rpx; }
 .open-s { font-size: 20rpx; letter-spacing: 5rpx; color: #4a4a4a; margin-top: 4rpx; }
 .cta { margin-top: 40rpx; }
+.bk-note { margin: 28rpx 0 8rpx; font-size: 26rpx; color: var(--moon); line-height: 1.6; }
 .first { margin-top: 36rpx; }
 .first-s { margin-top: 20rpx; }
 .stats { margin: 40rpx 0 0; padding-top: 28rpx; border-top: 1px solid var(--line); }

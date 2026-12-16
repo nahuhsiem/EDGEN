@@ -3,6 +3,7 @@
     <view class="en kicker">{{ state.space.appointmentOnly ? 'BY APPOINTMENT' : 'BOOKING' }}</view>
     <view class="h1">{{ headline }}</view>
     <view class="muted" style="margin-top:8rpx">{{ sub }}</view>
+    <view v-if="b.refused" class="banner" style="margin-top:24rpx">没有约上：{{ refusedText(b.refused) }}。可以换个时间再约。</view>
 
     <view class="when">
       <view class="when-d en">{{ b.time === FLEX ? '—' : b.date.slice(5).replace('-', '.') }}</view>
@@ -68,11 +69,11 @@
     <block v-else>
       <view class="card">
         <view class="label">地址</view>
-        <view class="between"><text>{{ state.space.name.replace(/（.*）/, '') }} · {{ state.space.address || state.space.district }}</text><text class="link" @click="nav">导航</text></view>
+        <view class="between"><text>{{ state.space.name.replace(/（.*）/, '') }} · {{ state.space.address || state.space.district }}</text><text class="link" @click="isReal ? copyAddr() : nav()">{{ isReal ? '复制' : '导航' }}</text></view>
       </view>
       <view v-if="state.space.bookingNote" class="card"><view class="label">预约须知</view><view class="body muted">{{ state.space.bookingNote }}</view></view>
       <button v-if="['pending', 'confirmed'].includes(b.status)" class="btn ghost" @click="cancelIt">取消预约</button>
-      <view class="muted" style="text-align:center;margin-top:16rpx">{{ b.status === 'confirmed' ? '到店前一天会提醒你。临时有事请取消，把时间留给别人。' : '' }}</view>
+      <view class="muted" style="text-align:center;margin-top:16rpx">{{ b.status === 'confirmed' ? (isReal ? '临时有事请取消，把时间留给别人。' : '到店前一天会提醒你。临时有事请取消，把时间留给别人。') : '' }}</view>
     </block>
   </view>
   <view v-else class="wrap"><view class="banner">找不到这个预约。</view></view>
@@ -80,10 +81,15 @@
 
 <script setup>
 import { ref, computed, watch } from 'vue'
-import { onLoad } from '@dcloudio/uni-app'
-import { state, isOwner, me, memberById, bookingById, bookingTypeById, setBookingStatus, proposeTime, acceptProposal, slotsFor, upcomingOpenDates, BOOKING_STATUS as S, FLEX } from '../../store'
+import { onLoad, onShow } from '@dcloudio/uni-app'
+import { state, isOwner, isReal, me, memberById, bookingById, bookingTypeById, setBookingStatus, proposeTime, acceptProposal, slotsFor, upcomingOpenDates, refusedText, BOOKING_STATUS as S, FLEX } from '../../store'
+import { pull } from '../../store/sync'
 const id = ref(''), msg = ref(''), mode = ref(''), pd = ref(''), pt = ref('')
 onLoad((q) => (id.value = q.id))
+// 真实空间：主理人确认了没有、客人取消了没有，打开时看一眼云上
+onShow(() => { pull() })
+// 真实空间没有地图上的坐标：给地址，让人复制到地图里
+const copyAddr = () => uni.setClipboardData({ data: `${state.space.name} ${state.space.address || state.space.district}`, fail: () => uni.showToast({ title: '没复制成', icon: 'none' }) })
 const b = computed(() => bookingById(id.value))
 const canSee = computed(() => isOwner.value || (me.value && b.value.memberId === me.value.id))
 const bt = computed(() => (b.value ? bookingTypeById(b.value.typeId) : undefined))
@@ -92,10 +98,13 @@ const who = computed(() => memberById(b.value.memberId)?.name || '客人')
 const memo = computed(() => { const m = memberById(b.value.memberId); if (!m) return ''; const p = Object.values(m.extra || {}).find(Boolean) || m.notes; return [p, m.visits ? `来过 ${m.visits} 次` : '第一次来'].filter(Boolean).join(' · ') })
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
-const headline = computed(() => ({
-  pending: b.value.time === FLEX ? '等主理人回个时间' : '等主理人确认', confirmed: isOwner.value ? '已确认' : '约好了，到时见', proposed: '主理人想换个时间',
-  arrived: '已到店', noshow: '这次没来', declined: '这次没约上', cancelled: '已取消',
-}[b.value.status]))
+// 主理人和客人看同一个预约，说法不一样
+const headline = computed(() => {
+  const flex = b.value.time === FLEX
+  return (isOwner.value
+    ? { pending: flex ? '等你回个时间' : '等你确认', confirmed: '已确认', proposed: '你提议了新的时间', arrived: '已到店', noshow: '这次没来', declined: '已婉拒', cancelled: '已取消' }
+    : { pending: flex ? '等主理人回个时间' : '等主理人确认', confirmed: '约好了，到时见', proposed: '主理人想换个时间', arrived: '已到店', noshow: '这次没来', declined: '这次没约上', cancelled: '已取消' })[b.value.status]
+})
 const sub = computed(() => (isOwner.value ? `${who.value} 的预约 · ${S[b.value.status].label}` : state.space.name.replace(/（.*）/, '')))
 const dates = computed(() => upcomingOpenDates(bt.value?.horizonDays || 14))
 const pSlots = computed(() => (bt.value && pd.value ? slotsFor(bt.value, pd.value) : []))

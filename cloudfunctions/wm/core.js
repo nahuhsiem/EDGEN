@@ -7,10 +7,28 @@
 
 var C_SPACE = 'wm_spaces' // _id = sid
 var C_EVENT = 'wm_events' // _id = sid + '.' + eid
+// 一家空间的全部预约放在一份记录里（名额要一起算，改的时候带版本号，和一场活动的名单一样）。
+// 这份记录也放在 wm_events 里（_id = sid + '..books'），上线时不用在正式环境里新建集合。
+// 活动的 _id 是 sid + '.' + eid，sid 和 eid 里都不会有点，所以带两个点的编号不会和任何一场活动撞上；
+// 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
+// 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
+var BOOK_KEY = '..books'
 var VERSION = 1
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
+var MAX_BOOKS = 800 // 一家空间最多留这么多个预约
+var KEEP_DAYS = 120 // 只留最近四个月的预约
+var MAX_MINE = 10 // 一位客人在一家空间同时最多约着这么多个（还没到的）
+var FLEX = '再商量' // 「都不合适」：客人写下方便的时间，主理人回一个
+var HOLD = ['pending', 'confirmed', 'arrived', 'proposed'] // 这些状态占着名额
+// 预约的状态怎么变（和小程序本地的规矩一致：见 src/store/index.js 的 FLOW）
+var FLOW = {
+  pending: ['confirmed', 'declined', 'cancelled', 'proposed'],
+  confirmed: ['arrived', 'noshow', 'cancelled', 'proposed'],
+  proposed: ['confirmed', 'cancelled', 'proposed'],
+  arrived: [], noshow: ['arrived'], declined: [], cancelled: [],
+}
 
 // ---------- 小工具 ----------
 function str(v, max) {
@@ -35,6 +53,35 @@ function fail(code, msg) { return { ok: false, code: code, msg: msg || '' } }
 function todayCN(now) { return new Date(now + 8 * 3600000).toISOString().slice(0, 10) }
 function code6() { return String(Math.floor(100000 + Math.random() * 900000)) }
 function rid(prefix, now) { return prefix + now.toString(36) + Math.random().toString(36).slice(2, 7) }
+function dateOk(v) {
+  if (typeof v !== 'string' || !/^\d{4}-\d\d-\d\d$/.test(v)) return false
+  var t = Date.parse(v + 'T00:00:00Z')
+  return !isNaN(t) && new Date(t).toISOString().slice(0, 10) === v // 2 月 30 日这种不存在的日子不收
+}
+function timeOk(v) { return typeof v === 'string' && /^([01]\d|2[0-3]):[0-5]\d$/.test(v) }
+function dateAdd(d, n) { return new Date(Date.parse(d + 'T00:00:00Z') + n * 86400000).toISOString().slice(0, 10) }
+function weekday(d) { return new Date(d + 'T00:00:00Z').getUTCDay() }
+
+// 预约设置：预约项目（时段、每个时段的容量、按人还是按组、每次最多几人、要不要主理人确认……）、预约须知、是不是预约制
+function cleanBook(b) {
+  b = b || {}
+  var ids = {}
+  var types = (Array.isArray(b.types) ? b.types : []).slice(0, 12).map(function (t) {
+    t = t || {}
+    var slots = (Array.isArray(t.slots) ? t.slots : []).filter(timeOk)
+    slots = slots.filter(function (x, i) { return slots.indexOf(x) === i }).sort().slice(0, 24)
+    return {
+      id: okId(t.id) ? t.id : '', name: str(t.name, 20), desc: str(t.desc, 60), duration: int(t.duration, 10, 720, 60), slots: slots,
+      capacity: int(t.capacity, 1, 999, 4), unit: t.unit === '组' ? '组' : '人', maxParty: int(t.maxParty, 1, 50, 2), approval: !!t.approval,
+      advanceHours: int(t.advanceHours, 0, 168, 2), horizonDays: int(t.horizonDays, 1, 60, 14), enabled: t.enabled !== false,
+    }
+  }).filter(function (t) {
+    if (!t.id || !t.name || ids[t.id]) return false
+    ids[t.id] = 1
+    return true
+  })
+  return { types: types, note: str(b.note, 200), appt: !!b.appt }
+}
 
 function cleanSpace(d) {
   var s = (d && d.space) || {}
@@ -43,6 +90,8 @@ function cleanSpace(d) {
   return {
     type: TYPES.indexOf(d && d.type) >= 0 ? d.type : 'cafe',
     openDays: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
+    // 预约设置：没带（旧版本的小程序不带）就是 undefined，保存时云上原来的不动
+    book: d && d.book !== undefined ? cleanBook(d.book) : undefined,
     space: {
       name: str(s.name, 20), district: str(s.district, 40), districtName: str(s.districtName, 12), area: str(s.area, 16), address: str(s.address, 40),
       hours: str(s.hours, 30), intro: str(s.intro, 80), cover: /^cloud:\/\//.test(s.cover || '') ? str(s.cover, 300) : '',
@@ -112,6 +161,46 @@ function myView(doc, openid) {
   return null
 }
 
+// ---------- 预约的规矩（和小程序本地的规矩一致：见 src/store/index.js 的 book / slotUsed） ----------
+function bookId(sid) { return sid + BOOK_KEY }
+function typeOf(sp, id) {
+  var ts = (sp && sp.book && sp.book.types) || []
+  for (var i = 0; i < ts.length; i++) if (ts[i].id === id) return ts[i]
+  return null
+}
+function holds(b) { return HOLD.indexOf(b.status) >= 0 }
+// 一个时段已经约掉多少：按人的项目数人头，按组的数组数
+function slotUse(list, bt, date, time) {
+  var n = 0
+  list.forEach(function (b) { if (b.typeId === bt.id && b.date === date && b.time === time && holds(b)) n += bt.unit === '组' ? 1 : b.party })
+  return n
+}
+// 给客人看的：近期每个时段已经约掉多少（只有个数，看不到是谁）
+function useOf(list, sp, today) {
+  var out = {}
+  list.forEach(function (b) {
+    if (!holds(b) || b.time === FLEX || b.date < today) return
+    var bt = typeOf(sp, b.typeId)
+    if (!bt) return
+    var k = b.typeId + '|' + b.date + '|' + b.time
+    out[k] = (out[k] || 0) + (bt.unit === '组' ? 1 : b.party)
+  })
+  return out
+}
+// 给客人看的：我自己的预约
+function myBooks(list, openid) {
+  return list.filter(function (b) { return !!b.oid && b.oid === openid }).map(function (b) {
+    return { kid: b.kid, name: b.name, typeId: b.typeId, date: b.date, time: b.time, party: b.party, note: b.note, status: b.status, ownerMsg: b.ownerMsg || '', proposal: b.proposal || null }
+  })
+}
+// 给主理人看的：全部预约，不带任何人的 openid
+function ownerBooks(list) {
+  return list.map(function (b) {
+    return { kid: b.kid, gid: b.gid, name: b.name, typeId: b.typeId, date: b.date, time: b.time, party: b.party, note: b.note, status: b.status,
+      ownerMsg: b.ownerMsg || '', proposal: b.proposal || null, by: b.by || '', live: !!b.oid, at: b.at }
+  })
+}
+
 // ---------- 数据库（只用最基本的几种操作，测试里的假数据库实现的也是这几种） ----------
 function Store(db) { this.db = db; this._ = db.command }
 Store.prototype.get = function (coll, id) {
@@ -171,6 +260,31 @@ function mutate(st, id, now, fn) {
   }
   return once()
 }
+// 一家空间的预约：读、改、带着版本号写回去，撞车了就重读重来。四个月以前的顺手清掉。
+// 还没有这一份的时候：真要写了才建（只是看看、或者没约上，不留一份空的）
+function mutateBooks(st, sp, now, fn) {
+  var tries = 0, id = bookId(sp._id)
+  function again() {
+    tries += 1
+    if (tries >= TRIES) return fail('busy')
+    return new Promise(function (go) { setTimeout(go, 5 + Math.floor(Math.random() * 40 * tries)) }).then(once)
+  }
+  function once() {
+    return st.get(C_EVENT, id).then(function (doc) {
+      var fresh = !doc
+      if (fresh) doc = { list: [] }
+      var cut = dateAdd(todayCN(now), -KEEP_DAYS)
+      doc.list = (doc.list || []).filter(function (b) { return b.date >= cut })
+      var out = fn(doc)
+      if (out && out.ok === false) return out
+      if (out && out.same) return out
+      // 这家空间的第一个预约。别人正好也在建这一份（同一个 _id 会被拒绝）：重读重来
+      if (fresh) return st.add(C_EVENT, { _id: id, bsid: sp._id, owner: sp.owner, list: doc.list, rev: 1, at: now }).then(function () { return out }, again)
+      return st.swap(C_EVENT, id, doc.rev, { list: doc.list, at: now }).then(function (won) { return won ? out : again() })
+    })
+  }
+  return once()
+}
 function ownedSpace(st, sid, openid) {
   return st.get(C_SPACE, sid).then(function (sp) {
     if (!sp) return fail('unknown')
@@ -212,15 +326,19 @@ var actions = {
     if (!c.space.name) return Promise.resolve(fail('bad', 'name'))
     return st.get(C_SPACE, d.sid).then(function (sp) {
       if (!sp) {
-        return st.add(C_SPACE, { _id: d.sid, owner: cx.openid, type: c.type, openDays: c.openDays, space: c.space, rev: 1, at: cx.now, gone: false })
-          .then(function () { return { ok: true, rev: 1 } })
+        var book = c.book || cleanBook(null)
+        return st.add(C_SPACE, { _id: d.sid, owner: cx.openid, type: c.type, openDays: c.openDays, space: c.space, book: book, rev: 1, at: cx.now, gone: false })
+          .then(function () { return { ok: true, rev: 1, book: book } })
       }
       if (sp.owner !== cx.openid) return fail('denied')
       if (sp.gone) return fail('gone')
       // 手机上新选的照片还没传上去：封面先不动，留着云上原来那张
       if (d.keepCover) c.space.cover = (sp.space && sp.space.cover) || ''
-      return st.swap(C_SPACE, d.sid, sp.rev, { type: c.type, openDays: c.openDays, space: c.space, at: cx.now }).then(function (won) {
-        return won ? { ok: true, rev: sp.rev + 1 } : fail('busy')
+      var patch = { type: c.type, openDays: c.openDays, space: c.space, at: cx.now }
+      if (c.book) patch.book = c.book
+      // 存下来的预约设置带回去（收拾过的样子），主理人的手机认得出「这是我刚发的那份」
+      return st.swap(C_SPACE, d.sid, sp.rev, patch).then(function (won) {
+        return won ? { ok: true, rev: sp.rev + 1, book: c.book || sp.book || null } : fail('busy')
       })
     })
   },
@@ -237,6 +355,8 @@ var actions = {
         return st.list(C_EVENT, { sid: d.sid }).then(function (docs) {
           docs.forEach(function (doc) { if (doc.ev && doc.ev.cover) covers.push(doc.ev.cover) })
           return st.removeWhere(C_EVENT, { sid: d.sid })
+        }).then(function () {
+          return st.removeWhere(C_EVENT, { _id: bookId(d.sid) }) // 预约一起删掉
         }).then(function () {
           return st.swap(C_SPACE, d.sid, sp.rev, { gone: true, at: cx.now, space: { name: sp.space.name } })
         }).then(function (won) {
@@ -305,13 +425,14 @@ var actions = {
     if (!okId(d.sid)) return Promise.resolve(fail('bad'))
     return ownedSpace(st, d.sid, cx.openid).then(function (o) {
       if (!o.ok) return o
-      return st.list(C_EVENT, { sid: d.sid }).then(function (docs) {
-        var events = [], gone = []
+      return Promise.all([st.list(C_EVENT, { sid: d.sid }), st.get(C_EVENT, bookId(d.sid))]).then(function (r) {
+        var docs = r[0], events = [], gone = []
         docs.forEach(function (doc) {
           if (doc.gone) gone.push(doc.eid)
           else events.push({ eid: doc.eid, ev: doc.ev, regs: ownerRegs(doc), seats: seatsOf(doc), rev: doc.rev })
         })
-        return { ok: true, type: o.sp.type, openDays: o.sp.openDays, space: o.sp.space, rev: o.sp.rev, events: events, gone: gone }
+        return { ok: true, type: o.sp.type, openDays: o.sp.openDays, space: o.sp.space, rev: o.sp.rev, events: events, gone: gone,
+          book: o.sp.book || null, books: r[1] ? ownerBooks(r[1].list || []) : [] }
       })
     })
   },
@@ -319,7 +440,7 @@ var actions = {
   // 这个微信号建过的空间（换了手机、重装以后找回来用）
   mine: function (st, d, cx) {
     return st.list(C_SPACE, { owner: cx.openid }).then(function (rows) {
-      return { ok: true, spaces: rows.filter(function (s) { return !s.gone }).map(function (s) { return { sid: s._id, type: s.type, openDays: s.openDays, space: s.space } }) }
+      return { ok: true, spaces: rows.filter(function (s) { return !s.gone }).map(function (s) { return { sid: s._id, type: s.type, openDays: s.openDays, space: s.space, book: s.book || null } }) }
     })
   },
 
@@ -329,7 +450,8 @@ var actions = {
     return st.get(C_SPACE, d.sid).then(function (sp) {
       if (!sp) return { ok: true, unknown: true }
       if (sp.gone) return { ok: true, spaceGone: true }
-      return st.list(C_EVENT, { sid: d.sid }).then(function (docs) {
+      return Promise.all([st.list(C_EVENT, { sid: d.sid }), st.get(C_EVENT, bookId(d.sid))]).then(function (r) {
+        var docs = r[0], bl = (r[1] && r[1].list) || []
         var from = todayCN(cx.now - 60 * 86400000), events = [], gone = []
         docs.forEach(function (doc) {
           if (doc.gone) { gone.push(doc.eid); return }
@@ -337,7 +459,8 @@ var actions = {
           if (doc.ev.date < from && !my) return
           events.push({ eid: doc.eid, ev: doc.ev, seats: seatsOf(doc), my: my })
         })
-        return { ok: true, mine: sp.owner === cx.openid, type: sp.type, openDays: sp.openDays, space: sp.space, events: events, gone: gone }
+        return { ok: true, mine: sp.owner === cx.openid, type: sp.type, openDays: sp.openDays, space: sp.space, events: events, gone: gone,
+          book: sp.book || null, use: useOf(bl, sp, todayCN(cx.now)), books: cx.openid ? myBooks(bl, cx.openid) : [] }
       })
     })
   },
@@ -441,6 +564,116 @@ var actions = {
     r.checkedIn = on
     return { ok: true }
   }) },
+
+  // ---------- 预约 ----------
+  // 客人：约一个时段（或者把之前手机里的预约补到云上）。kid 由客人的手机起，同一个预约重发不会记两次。
+  // 约不上的时候也把最新的名额带回去，手机上好跟着改
+  book: function (st, d, cx) {
+    if (!okId(d.sid) || !okId(d.kid) || !okId(d.typeId)) return Promise.resolve(fail('bad'))
+    var name = str(d.name, 20), gid = str(d.gid, 40), note = str(d.note, 100), by = str(d.by, 20)
+    var date = dateOk(d.date) ? d.date : '', time = d.time === FLEX ? FLEX : timeOk(d.time) ? d.time : ''
+    if (!name || !date || !time) return Promise.resolve(fail('bad'))
+    if (time === FLEX && !note) return Promise.resolve(fail('bad', 'note'))
+    return st.get(C_SPACE, d.sid).then(function (sp) {
+      if (!sp) return fail('unknown')
+      if (sp.gone) return fail('gone')
+      var bt = typeOf(sp, d.typeId), today = todayCN(cx.now)
+      var view = function (doc, out) { out.my = myBooks(doc.list, cx.openid); out.use = useOf(doc.list, sp, today); return out }
+      return mutateBooks(st, sp, cx.now, function (doc) {
+        var list = doc.list, old = null
+        list.forEach(function (b) { if (b.kid === d.kid) old = b })
+        // 已经约上了（上次的回答没收到，又发了一次）：照旧把现在的样子带回去
+        if (old) return old.oid === cx.openid ? view(doc, { ok: true, same: true }) : fail('bad', 'kid')
+        var no = function (code) { return view(doc, { ok: false, code: code, msg: '' }) }
+        if (!bt || !bt.enabled) return no('closed')
+        var party = int(d.party, 1, 999, 1)
+        if (party > bt.maxParty) return no('party')
+        if (date < today || date > dateAdd(today, bt.horizonDays)) return no('range')
+        if ((sp.openDays || []).indexOf(weekday(date)) < 0) return no('closed')
+        if (time !== FLEX) {
+          if (bt.slots.indexOf(time) < 0) return no('slot')
+          var at = Date.parse(date + 'T' + time + ':00+08:00')
+          if (at <= cx.now) return no('past')
+          // 手机上的钟和云上的钟可能差几分钟：差十分钟以内不拦
+          if (at - cx.now < bt.advanceHours * 3600000 - 600000) return no('soon')
+          if (list.some(function (b) { return b.oid === cx.openid && b.date === date && b.time === time && holds(b) })) return no('dup')
+          if (slotUse(list, bt, date, time) + (bt.unit === '组' ? 1 : party) > bt.capacity) return no('full')
+        }
+        var mine = list.filter(function (b) { return b.oid === cx.openid && holds(b) && b.status !== 'arrived' && b.date >= today })
+        if (mine.length >= MAX_MINE) return no('many')
+        // 这一份太长了：先让出已经过去的（最早的先走；主理人手机上还留着），还不够就不收
+        if (list.length >= MAX_BOOKS) {
+          var past = list.filter(function (b) { return b.date < today }).sort(function (a, b) { return a.date < b.date ? -1 : a.date > b.date ? 1 : 0 })
+          var drop = past.slice(0, list.length - MAX_BOOKS + 1)
+          list = doc.list = list.filter(function (b) { return drop.indexOf(b) < 0 })
+          if (list.length >= MAX_BOOKS) return no('max')
+        }
+        list.push({ kid: d.kid, oid: cx.openid, gid: gid, name: name, typeId: bt.id, date: date, time: time, party: party, note: note,
+          status: bt.approval || time === FLEX ? 'pending' : 'confirmed', ownerMsg: '', proposal: null, by: by, at: cx.now })
+        return view(doc, { ok: true })
+      })
+    })
+  },
+
+  // 客人：取消自己的一个预约，时段空出来
+  unbook: function (st, d, cx) { return guestBook(st, d, cx, function (b) {
+    if (!b || ['pending', 'confirmed', 'proposed'].indexOf(b.status) < 0) return { ok: true, same: true }
+    b.status = 'cancelled'
+    return { ok: true }
+  }) },
+
+  // 客人：接受主理人提议的新时间
+  bAccept: function (st, d, cx) { return guestBook(st, d, cx, function (b) {
+    if (!b || b.status !== 'proposed' || !b.proposal) return { ok: true, same: true }
+    b.date = b.proposal.date; b.time = b.proposal.time; b.proposal = null; b.status = 'confirmed'
+    return { ok: true }
+  }) },
+
+  // 主理人：确认、婉拒、到店、未到，或者提议换个时间（都可以带一句话给客人）
+  bSet: function (st, d, cx) {
+    if (!okId(d.sid) || !okId(d.kid)) return Promise.resolve(fail('bad'))
+    var s = d.s, msg = str(d.msg, 100)
+    if (['confirmed', 'declined', 'arrived', 'noshow', 'proposed'].indexOf(s) < 0) return Promise.resolve(fail('bad'))
+    if (s === 'proposed' && !(dateOk(d.date) && timeOk(d.time))) return Promise.resolve(fail('bad'))
+    return ownedSpace(st, d.sid, cx.openid).then(function (o) {
+      if (!o.ok) return o
+      var list = null
+      return mutateBooks(st, o.sp, cx.now, function (doc) {
+        list = doc.list
+        var b = null
+        list.forEach(function (x) { if (x.kid === d.kid) b = x })
+        if (!b) return { ok: true, same: true, missing: true }
+        // 客人那边正好先改了（比如已经取消了）：这次不改，把最新的带回去
+        if ((FLOW[b.status] || []).indexOf(s) < 0 || (s === 'confirmed' && b.time === FLEX)) return { ok: true, same: true }
+        if (s === 'proposed') b.proposal = { date: d.date, time: d.time }
+        b.status = s
+        if (msg) b.ownerMsg = msg
+        return { ok: true }
+      }).then(function (out) {
+        if (out && out.ok && list) out.books = ownerBooks(list)
+        return out
+      })
+    })
+  },
+}
+
+// 客人改自己的一个预约：改完把我的预约和最新的名额带回去。空间不在了、预约不在了，都算办完（没什么可改的）
+function guestBook(st, d, cx, fn) {
+  if (!okId(d.sid) || !okId(d.kid)) return Promise.resolve(fail('bad'))
+  return st.get(C_SPACE, d.sid).then(function (sp) {
+    if (!sp || sp.gone) return { ok: true, gone: true }
+    var today = todayCN(cx.now), view = null
+    return mutateBooks(st, sp, cx.now, function (doc) {
+      var b = null
+      doc.list.forEach(function (x) { if (x.kid === d.kid && x.oid && x.oid === cx.openid) b = x })
+      var out = fn(b)
+      view = { my: myBooks(doc.list, cx.openid), use: useOf(doc.list, sp, today) }
+      return out
+    }).then(function (out) {
+      if (out && out.ok && view) { out.my = view.my; out.use = view.use }
+      return out
+    })
+  })
 }
 
 // 主理人对名单的改动：先确认这场活动是 TA 的，改完把最新的名单带回去
@@ -475,4 +708,5 @@ function handle(event, cx) {
   })
 }
 
-module.exports = { handle: handle, VERSION: VERSION, C_SPACE: C_SPACE, C_EVENT: C_EVENT, MAX_REGS: MAX_REGS, Store: Store, _rules: { seatsUsed: seatsUsed, place: place, settle: settle, freeCode: freeCode } }
+module.exports = { handle: handle, VERSION: VERSION, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, MAX_REGS: MAX_REGS, Store: Store,
+  _rules: { seatsUsed: seatsUsed, place: place, settle: settle, freeCode: freeCode, cleanBook: cleanBook, slotUse: slotUse, useOf: useOf } }

@@ -1,7 +1,12 @@
 <template>
   <view class="wrap">
     <!-- 主理人：按日期看预约，处理待确认 -->
-    <block v-if="isOwner">
+    <view v-if="isOwner && isReal && !state.bookingTypes.length" class="card">
+      <view class="h2">还没有开放预约</view>
+      <view class="muted">加一个预约项目，比如「看展」「包场」「试衣」。客人在你的主页上点「预约到访」，选日子和时段；约好的都会出现在这里。</view>
+      <button class="btn" style="margin-top:28rpx" @click="go('/pages/booking/types')">设置预约</button>
+    </view>
+    <block v-else-if="isOwner">
       <view class="between" style="margin-bottom:16rpx">
         <text class="muted">待确认 {{ pendingAll.length }} 条</text>
         <text class="link" @click="go('/pages/booking/types')">预约设置 ›</text>
@@ -75,9 +80,10 @@
       <block v-if="me">
         <view class="sec"><text class="sec-t">我的预约</text></view>
         <view v-for="b in mine" :key="b.id" class="card" @click="go('/pages/booking/detail?id=' + b.id)">
-          <view class="between"><text style="font-weight:600">{{ typeName(b) }}</text><text :class="['tag', S[b.status].cls]">{{ S[b.status].label }}</text></view>
+          <view class="between"><text style="font-weight:600">{{ typeName(b) }}</text><text :class="['tag', b.refused ? '' : S[b.status].cls]">{{ b.refused ? '没约上' : S[b.status].label }}</text></view>
           <view class="muted">{{ b.time === FLEX ? '时间待主理人回复' : b.date + ' ' + b.time }} · {{ b.party }} 人<text v-if="b.note"> · {{ b.note }}</text></view>
-          <view v-if="b.status === 'proposed'" class="remember">主理人提议改到 {{ b.proposal.date.slice(5) }} {{ b.proposal.time }}，点开回复</view>
+          <view v-if="b.refused" class="remember">{{ refusedText(b.refused) }}</view>
+          <view v-else-if="b.status === 'proposed'" class="remember">主理人提议改到 {{ b.proposal.date.slice(5) }} {{ b.proposal.time }}，点开回复</view>
           <view v-else-if="b.ownerMsg" class="remember">主理人：{{ b.ownerMsg }}</view>
           <button v-if="b.status === 'pending' || b.status === 'confirmed'" class="btn small ghost" style="margin-top:14rpx" @click.stop="cancelMine(b)">取消预约</button>
         </view>
@@ -90,7 +96,7 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { initialOf } from '../store/initials'
-import { state, isOwner, me, memberById, bookingTypeById, isOpenOn, setBookingStatus, bookingsOf, ymd, BOOKING_STATUS as S, FLEX } from '../store'
+import { state, isOwner, isReal, me, memberById, bookingTypeById, isOpenOn, setBookingStatus, bookingsOf, ymd, refusedText, BOOKING_STATUS as S, FLEX } from '../store'
 
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const day = ref(ymd(new Date()))

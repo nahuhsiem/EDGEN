@@ -1,7 +1,7 @@
 // 真实环境自检。平时关着：只有云函数的环境变量 WM_SELFTEST=1 时 index.js 才放行（部署时加 SELFTEST=1）。
 // 做两件事，只碰 zzselftest 开头的记录，走完全部删掉：
 //   1) 数据库：core.js 依赖的那几种读写，在这个环境的数据库上是不是我以为的那样；
-//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 删除」走一遍。
+//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 预约 → 删除」走一遍。
 // 结果是一行行的 ✓ / ✗，给人看的。写法和 core.js 一样保守。
 'use strict'
 
@@ -179,22 +179,63 @@ function run(cx, core) {
       .then(function () { return call(g1, { action: 'look', sid: tag }) })
       .then(function (l) { return l.ok && l.space.cover === c1 && l.space.intro === '改了' ? true : { ok: false, note: brief(l.space) } })
   }) })
+  // 预约：一个项目、每个时段 1 位。日子用真的今天往后数（北京时间）
+  var bookKey = tag + core.BOOK_KEY, winner = '', kidW = ''
+  var bday = new Date(Date.now() + 8 * 3600000 + 3 * 86400000).toISOString().slice(0, 10)
+  var bday2 = new Date(Date.now() + 8 * 3600000 + 4 * 86400000).toISOString().slice(0, 10)
+  var btype = { id: 'zb1', name: '自检预约', slots: ['10:00', '15:00'], capacity: 1, unit: '人', maxParty: 1, approval: false, advanceHours: 0, horizonDays: 30 }
+  function bookAs(who, kid) { return call(who, { action: 'book', sid: tag, kid: kid, typeId: 'zb1', date: bday, time: '10:00', party: 1, name: who === g1 ? '甲' : '乙', gid: who === g1 ? 'gid-1' : 'gid-2' }) }
+  then(function () { return step('预约：主理人开放一个项目，朋友看得到，还没有预约那一份', function () {
+    return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', openDays: [0, 1, 2, 3, 4, 5, 6], space: { name: '自检空间', intro: '改了', cover: 'cloud://zz-selftest/covers/' + tag + '/space-a.jpg' }, book: { types: [btype], note: '', appt: false } })
+      .then(function () { return Promise.all([call(g1, { action: 'look', sid: tag }), raw(bookKey)]) })
+      .then(function (r) { var l = r[0]; return l.ok && l.book && l.book.types.length === 1 && l.book.types[0].slots.join() === '10:00,15:00' && JSON.stringify(l.use) === '{}' && !r[1] ? true : { ok: false, note: brief([l.book, l.use, r[1]]) } })
+  }) })
+  then(function () { return step('两位朋友同时约最后一个位置：一位约上、一位约满', function () {
+    return Promise.all([bookAs(g1, 'k1' + tag), bookAs(g2, 'k2' + tag)]).then(function (rs) {
+      var okN = (rs[0].ok ? 1 : 0) + (rs[1].ok ? 1 : 0), fullN = (rs[0].code === 'full' ? 1 : 0) + (rs[1].code === 'full' ? 1 : 0)
+      winner = rs[0].ok ? g1 : g2; kidW = rs[0].ok ? 'k1' + tag : 'k2' + tag
+      return raw(bookKey).then(function (doc) {
+        return okN === 1 && fullN === 1 && doc && doc.list.length === 1 && doc.bsid === tag && !doc.sid ? true : { ok: false, note: brief([rs, doc && doc.list.length]) }
+      })
+    })
+  }) })
+  then(function () { return step('主理人取预约：不带任何人的 openid，预约那一份不算活动', function () {
+    return call(owner, { action: 'sync', sid: tag }).then(function (r) {
+      return r.ok && r.books.length === 1 && r.books[0].live && JSON.stringify(r.books).indexOf('zz-') < 0 && r.events.length === 2 ? true : { ok: false, note: brief([r.books, r.events && r.events.length]) }
+    })
+  }) })
+  then(function () { return step('主理人提议改到第二天 15:00，朋友接受：名额跟着挪过去', function () {
+    return call(owner, { action: 'bSet', sid: tag, kid: kidW, s: 'proposed', date: bday2, time: '15:00', msg: '换个时间' }).then(function (r) {
+      if (!r.ok || r.books[0].status !== 'proposed') return { ok: false, note: brief(r) }
+      return call(winner, { action: 'bAccept', sid: tag, kid: kidW }).then(function (a) {
+        var u = a.use || {}
+        return a.ok && a.my[0].status === 'confirmed' && a.my[0].date === bday2 && u['zb1|' + bday2 + '|15:00'] === 1 && !u['zb1|' + bday + '|10:00'] ? true : { ok: false, note: brief(a) }
+      })
+    })
+  }) })
+  then(function () { return step('朋友取消预约：名额空出来', function () {
+    return call(winner, { action: 'unbook', sid: tag, kid: kidW }).then(function (r) {
+      return r.ok && r.my[0].status === 'cancelled' && JSON.stringify(r.use) === '{}' ? true : { ok: false, note: brief(r) }
+    })
+  }) })
   then(function () { return step('删掉活动：朋友那边知道它取消了', function () {
     return call(owner, { action: 'removeEvent', sid: tag, eid: eidG }).then(function () { return call(g2, { action: 'look', sid: tag }) }).then(function (l) {
       return l.ok && l.gone.indexOf(eidG) >= 0 && l.events.length === 1 ? true : { ok: false, note: brief(l) }
     })
   }) })
   then(function () { return step('删掉空间：朋友那边知道它不在了', function () {
-    return call(owner, { action: 'removeSpace', sid: tag }).then(function () { return call(g2, { action: 'look', sid: tag }) }).then(function (l) { return l.ok && l.spaceGone ? true : { ok: false, note: brief(l) } })
+    return call(owner, { action: 'removeSpace', sid: tag }).then(function () { return Promise.all([call(g2, { action: 'look', sid: tag }), raw(tag + core.BOOK_KEY)]) }).then(function (r) {
+      return r[0].ok && r[0].spaceGone && !r[1] ? true : { ok: false, note: brief([r[0], r[1] && '预约那一份还在']) }
+    })
   }) })
 
   // ---------- 收拾干净（不受时间限制，一定做） ----------
   then(function () {
     budget = Infinity
     return step('自检留下的记录全部删掉', function () {
-      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
-        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag)])
-      }).then(function (left) { return left[0].length === 0 && !left[1] ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') } })
+      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(E, { _id: tag + core.BOOK_KEY }) }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
+        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag), st.get(E, tag + core.BOOK_KEY)])
+      }).then(function (left) { return left[0].length === 0 && !left[1] && !left[2] ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') + (left[2] ? '和预约' : '') } })
     })
   })
   return p.then(function () {

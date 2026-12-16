@@ -28,10 +28,24 @@ export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid ==
 function spaceData(w, keep) {
   const s = w.space
   const d = { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
-    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed } }
+    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed }, book: bookData(w) }
   if (keep) d.keepCover = true
   return d
 }
+// 预约设置：预约项目、预约须知、是不是预约制（0.21 起跟着空间资料一起发）
+const BT_KEYS = ['id', 'name', 'desc', 'duration', 'slots', 'capacity', 'unit', 'maxParty', 'approval', 'advanceHours', 'horizonDays', 'enabled']
+function bookData(w) {
+  const types = (w.bookingTypes || []).map((t) => {
+    const o = {}
+    BT_KEYS.forEach((k) => { if (t[k] !== undefined) o[k] = k === 'slots' ? [...t[k]] : t[k] })
+    if (!String(o.name || '').trim()) o.name = '预约' // 名字正删空了：云上先用这个，不然这个项目在朋友那边会消失
+    return o
+  })
+  return { types, note: w.space.bookingNote || '', appt: !!w.space.appointmentOnly }
+}
+// 键的顺序不算的 JSON（云上的数据库读回来时键的顺序可能变）
+const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+  : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v))
 const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc']
 function eventData(e, keep) {
   return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '',
@@ -82,8 +96,92 @@ function spaceIn(w, r, own) {
   coverIn(w.space, s.cover)
   if (TEMPLATES[r.type] && w.type !== r.type) w.type = r.type
   if (Array.isArray(r.openDays) && r.openDays.length && JSON.stringify(w.openDays) !== JSON.stringify(r.openDays)) w.openDays = r.openDays
+  if (r.book) bookIn(w, r.book, own)
   const p = state.g.pieces.find((x) => x.sid === w.sid)
   if (p) { if (p.name !== w.space.name) p.name = w.space.name; if (p.type !== w.type) p.type = w.type }
+}
+
+// 云上的预约设置落到手机上（主理人在另一台手机上改了的；朋友那边能约的项目和时段）
+// 主理人：只有云上那份和这台手机上次发上去（或收下来）的不一样，才是别处改过的，才落下来。
+// 不然云上收拾过的那份会盖掉正在改的（比如名字删空了、正要重写）
+function bookIn(w, b, own) {
+  if (!Array.isArray(b.types)) return
+  if (own) { const sig = stable(b); if (w.bookSig === sig) return; w.bookSig = sig }
+  const types = b.types.map((t) => ({ ...t, slots: [...(t.slots || [])], membersOnly: false }))
+  if (JSON.stringify(types) !== JSON.stringify(w.bookingTypes || [])) w.bookingTypes = types
+  if ((w.space.bookingNote || '') !== (b.note || '')) w.space.bookingNote = b.note || ''
+  if (!!w.space.appointmentOnly !== !!b.appt) w.space.appointmentOnly = !!b.appt
+}
+const OPEN_B = ['pending', 'confirmed', 'proposed'] // 还没到、还能取消的
+const B_FIELDS = ['typeId', 'date', 'time', 'party', 'note', 'status', 'ownerMsg']
+function bookFields(b, row) {
+  B_FIELDS.forEach((k) => { if (row[k] !== undefined && b[k] !== row[k]) b[k] = row[k] })
+  const p = row.proposal || null
+  if (JSON.stringify(b.proposal || null) !== JSON.stringify(p)) b.proposal = p ? { date: p.date, time: p.time } : null
+}
+const bookRow = (row, memberId) => ({ id: row.kid, memberId, typeId: row.typeId, date: row.date, time: row.time, party: row.party, note: row.note || '', status: row.status,
+  ownerMsg: row.ownerMsg || '', proposal: row.proposal ? { date: row.proposal.date, time: row.proposal.time } : null, at: ymd(row.at ? new Date(row.at) : new Date()), cloud: 1 })
+
+// 主理人：云上的预约落到本机（客人是直接往云上约的）。正在改、还没发出去的那几个先不动
+function booksIn(w, rows) {
+  if (!Array.isArray(rows)) return
+  const busy = (kid) => queued((o) => o.t === 'bSet' && o.sid === w.sid && o.kid === kid)
+  rows.forEach((row) => {
+    const b = w.bookings.find((x) => x.id === row.kid)
+    if (b && busy(row.kid)) return
+    if (!b) {
+      // 新来的预约：先认人（同一台手机的那位；没有就找同名、还没有记号的），找不到就新记一位成员
+      let m = (row.gid && w.members.find((x) => x.gid === row.gid)) || w.members.find((x) => !x.gid && x.name === row.name) || null
+      if (!m) m = newMemberIn(w, { name: row.name || '客人', referredBy: refOf(w, row.by), joinedAt: row.at ? ymd(new Date(row.at)) : '' })
+      if (row.gid && !m.gid) m.gid = row.gid
+      w.bookings.push(bookRow(row, m.id))
+      if (row.status === 'arrived') m.visits = (m.visits || 0) + 1
+      return
+    }
+    const was = b.status
+    bookFields(b, row)
+    const m = w.members.find((x) => x.id === b.memberId)
+    if (m && was !== b.status && (was === 'arrived' || b.status === 'arrived')) m.visits = Math.max(0, (m.visits || 0) + (b.status === 'arrived' ? 1 : -1))
+    if (b.cloud !== 1) b.cloud = 1
+  })
+}
+
+// 客人：我在这家的预约，以云上的为准（主理人确认了、婉拒了、提议改时间）
+const GUEST_B = ['book', 'unbook', 'bAccept']
+function myBooksIn(w, rows) {
+  if (!Array.isArray(rows)) return
+  const busy = (kid) => queued((o) => GUEST_B.includes(o.t) && o.sid === w.sid && o.kid === kid)
+  rows.forEach((row) => {
+    const b = w.bookings.find((x) => x.id === row.kid)
+    if (b && busy(row.kid)) return
+    if (!b) {
+      // 这台手机上没有这个预约（换了手机、删过小程序）：按云上的把我和它认回来
+      let m = w.meId ? w.members.find((x) => x.id === w.meId) : null
+      if (!m) {
+        m = newMemberIn(w, { name: row.name || state.g.profile.name || '' })
+        m.gid = myGid()
+        w.meId = m.id
+        if (!state.g.profile.name && m.name) state.g.profile.name = m.name
+      }
+      if (w.role !== 'member') w.role = 'member'
+      w.bookings.push(bookRow(row, m.id))
+      const bt = (w.bookingTypes || []).find((t) => t.id === row.typeId)
+      addPiece({ sid: w.sid, type: w.type, name: w.space.name, how: `预约了${qt(bt ? bt.name : '到访')}` })
+      return
+    }
+    bookFields(b, row)
+    if (b.cloud !== 1) b.cloud = 1
+    if (b.refused) delete b.refused
+  })
+  // 本机约过、云上还没有的（之前没网，或者发了很多次都没成）：再排一次。云上没收下的（refused）不再发
+  w.bookings.forEach((b) => {
+    if (b.memberId !== w.meId || b.cloud === 1 || b.refused || !OPEN_B.includes(b.status) || busy(b.id)) return
+    b.tries = (b.tries || 0) + 1
+    if (b.tries <= 3) markOp({ t: 'book', sid: w.sid, kid: b.id })
+  })
+}
+function useIn(w, use) {
+  if (use && JSON.stringify(w.slotUse || {}) !== JSON.stringify(use)) w.slotUse = use
 }
 
 // 主理人：把云上的名单（rows）落到本机的这场活动上。只在这场活动没有待发的名单改动时调用。
@@ -199,6 +297,7 @@ function applySync(w, r) {
     if (e.cloud) e.cloud = 0
     markOp({ t: 'event', sid, eid: e.id })
   })
+  booksIn(w, r.books)
 }
 
 // 客人：我在一场活动里的那张票，以云上的为准
@@ -253,6 +352,9 @@ function applyLook(w, r) {
       if (mine >= 0) ev.registrations.splice(mine, 1)
       if (!ev.cancelled) ev.cancelled = true
     })
+    ;(w.bookings || []).forEach((b) => { if (b.date >= from && OPEN_B.includes(b.status)) b.status = 'cancelled' })
+    // 也不能再约了（项目留着，我约过的那几个还认得出是什么）
+    ;(w.bookingTypes || []).forEach((t) => { if (t.enabled) t.enabled = false })
     dropOps((o) => o.sid === w.sid)
     return
   }
@@ -285,6 +387,8 @@ function applyLook(w, r) {
   })
   // 本机有、云上没提到的活动：多半是很久以前的，留着不动
   w.events.forEach((e) => { if (!seen[e.id] && e.cloud) e.cloud = 0 })
+  useIn(w, r.use)
+  myBooksIn(w, r.books)
 }
 
 // ---------- 一条一条发 ----------
@@ -348,7 +452,11 @@ async function pushSpace(sid) {
   const w = worldOf(sid)
   if (!w || w.kind !== 'own' || w.cloudNo) return { v: DROP }
   const r = await call('saveSpace', spaceData(w, up === 'keep'))
-  if (r.ok) { const now = worldOf(sid); if (now && now.kind === 'own' && !now.cloud) now.cloud = 1; return { v: DONE } }
+  if (r.ok) {
+    const now = worldOf(sid)
+    if (now && now.kind === 'own') { if (!now.cloud) now.cloud = 1; if (r.book) now.bookSig = stable(r.book) }
+    return { v: DONE }
+  }
   if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
   return { v: verdict(r) }
 }
@@ -480,6 +588,52 @@ async function pushQuit(op) {
   if (!r.ok) return { v: verdict(r) }
   return { v: DONE, after: () => { const e = eventOf(worldOf(op.sid), op.eid); if (e) seatsIn(e, r.seats) } }
 }
+// 客人：把我的预约发上去
+async function pushBook(op) {
+  const sid = op.sid, kid = op.kid
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote') return { v: DROP }
+  const b = w.bookings.find((x) => x.id === kid)
+  const m = w.meId ? w.members.find((x) => x.id === w.meId) : null
+  if (!b || !m || !OPEN_B.includes(b.status)) return { v: DROP } // 发出去之前就取消了：什么都不用发
+  if (!m.gid) m.gid = myGid()
+  const r = await call('book', { sid, kid, typeId: b.typeId, date: b.date, time: b.time, party: b.party, note: b.note || '', name: m.name, gid: m.gid, by: w.inviter || '' })
+  if (r.ok) return { v: DONE, after: () => bookAnswer(sid, r) }
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  return { v, after: () => {
+    const w2 = worldOf(sid)
+    if (!w2 || w2.kind !== 'remote') return
+    useIn(w2, r.use)
+    const b2 = w2.bookings.find((x) => x.id === kid)
+    if (!b2) return
+    // 云上没收下（时段刚被约满、太近了……）：留在手机上，写明为什么，不再发
+    b2.refused = r.code || 'no'
+    if (OPEN_B.includes(b2.status)) b2.status = 'declined'
+  } }
+}
+function bookAnswer(sid, r) {
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote') return
+  if (w.cloud !== 1) w.cloud = 1
+  useIn(w, r.use)
+  myBooksIn(w, r.my)
+}
+// 客人：取消预约 / 接受主理人提议的新时间
+async function pushGuestBook(op, action) {
+  const r = await call(action, { sid: op.sid, kid: op.kid })
+  if (!r.ok) return { v: verdict(r) }
+  return { v: DONE, after: () => bookAnswer(op.sid, r) }
+}
+// 主理人：确认、婉拒、到店、未到、提议改时间
+async function pushBSet(op) {
+  const w = worldOf(op.sid)
+  if (!w || w.kind !== 'own' || w.cloudNo) return { v: DROP }
+  const r = await call('bSet', { sid: op.sid, kid: op.kid, s: op.s, msg: op.msg || '', date: op.date || '', time: op.time || '' })
+  if (r.ok) return { v: DONE, after: () => { const w2 = worldOf(op.sid); if (w2 && w2.kind === 'own') booksIn(w2, r.books) } }
+  if (r.code === 'denied') return { v: DROP, after: () => refuse(op.sid) }
+  return { v: verdict(r) }
+}
 async function pushPlain(action, data) {
   const r = await call(action, data)
   return { v: verdict(r) }
@@ -491,6 +645,10 @@ function sendOp(op) {
     case 'add': case 'remove': case 'check': return pushRoster(op)
     case 'join': return pushJoin(op)
     case 'quit': return pushQuit(op)
+    case 'book': return pushBook(op)
+    case 'unbook': return pushGuestBook(op, 'unbook')
+    case 'bAccept': return pushGuestBook(op, 'bAccept')
+    case 'bSet': return pushBSet(op)
     case 'delEvent': return pushPlain('removeEvent', { sid: op.sid, eid: op.eid })
     case 'delSpace': return pushPlain('removeSpace', { sid: op.sid })
     default: return Promise.resolve({ v: DROP })
@@ -640,7 +798,8 @@ function pullShelf() {
   const from = ymd(new Date(Date.now() - 86400000))
   const sids = Object.keys(state.g.shelf).filter((sid) => {
     const w = state.g.shelf[sid]
-    return !!w && w.kind === 'remote' && !!w.meId && w.cloud !== 0 && (w.events || []).some((e) => e.date >= from && e.registrations.some((x) => x.memberId === w.meId))
+    return !!w && w.kind === 'remote' && !!w.meId && w.cloud !== 0 && ((w.events || []).some((e) => e.date >= from && e.registrations.some((x) => x.memberId === w.meId)) ||
+      (w.bookings || []).some((b) => b.memberId === w.meId && b.date >= from && OPEN_B.includes(b.status)))
   })
   sids.slice(0, 4).reduce((p, sid) => p.then(() => pull(false, sid, 600000)), Promise.resolve())
 }
