@@ -21,6 +21,18 @@ var MAX_BOOKS = 800 // 一家空间最多留这么多个预约
 var KEEP_DAYS = 120 // 只留最近四个月的预约
 var MAX_MINE = 10 // 一位客人在一家空间同时最多约着这么多个（还没到的）
 var FLEX = '再商量' // 「都不合适」：客人写下方便的时间，主理人回一个
+// 小组（0.22 起）：一篇帖子一份记录，也放在 wm_events 里，_id = sid + '..' + pid（pid 以 p 开头，和 '..books' 撞不上）。
+// 它用 psid 记是哪家空间（没有 sid、bsid），按 sid 找活动、找预约时都碰不到它。
+// 只有这家的主理人和社群成员（在小程序里报过名、或者约过的人）看得到、发得了。点赞的人只存 openid，给手机的只有个数和「我点过没有」
+var POST_KEY = '..'
+var MAX_TEXT = 1000 // 一篇帖子最多这么多字
+var MAX_IMGS = 9
+var MAX_CMS = 200 // 一篇帖子最多这么多条评论
+var MAX_CM = 300 // 一条评论最多这么多字
+var SHOW_POSTS = 200 // 一次带回去最近的这么多篇
+var SHOW_CHARS = 300000 // 一次带回去的帖子合起来最多这么多字（回答别太大，手机上收得快）
+var MAX_POSTS = 900 // 一家空间最多留这么多篇（列帖子的查询最多翻到 1000 份）
+var MAX_TOPICS = 30
 var HOLD = ['pending', 'confirmed', 'arrived', 'proposed'] // 这些状态占着名额
 // 预约的状态怎么变（和小程序本地的规矩一致：见 src/store/index.js 的 FLOW）
 var FLOW = {
@@ -83,6 +95,21 @@ function cleanBook(b) {
   return { types: types, note: str(b.note, 200), appt: !!b.appt }
 }
 
+// 小组的话题：主理人开的（每周一问只留最新的一个）。活动结束后的「现场」照片墙不存在这里，各台手机按活动自己算
+function cleanTopics(list) {
+  var ids = {}, weekly = false
+  return (Array.isArray(list) ? list : []).slice(0, MAX_TOPICS).map(function (t) {
+    t = t || {}
+    var kind = t.kind === 'weekly' && !weekly ? 'weekly' : 'theme'
+    if (kind === 'weekly') weekly = true
+    return { id: okId(t.id) ? t.id : '', kind: kind, title: str(t.title, 30), desc: str(t.desc, 60), at: dateOk(t.at) ? t.at : '' }
+  }).filter(function (t) {
+    if (!t.id || !t.title || ids[t.id]) return false
+    ids[t.id] = 1
+    return true
+  })
+}
+
 function cleanSpace(d) {
   var s = (d && d.space) || {}
   var days = Array.isArray(d && d.openDays) ? d.openDays.map(Number).filter(function (x) { return x >= 0 && x <= 6 && Math.floor(x) === x }) : []
@@ -92,6 +119,8 @@ function cleanSpace(d) {
     openDays: days.length ? days : [0, 1, 2, 3, 4, 5, 6],
     // 预约设置：没带（旧版本的小程序不带）就是 undefined，保存时云上原来的不动
     book: d && d.book !== undefined ? cleanBook(d.book) : undefined,
+    // 小组的话题：同上，旧版本不带，云上原来的不动
+    topics: d && d.topics !== undefined ? cleanTopics(d.topics) : undefined,
     space: {
       name: str(s.name, 20), district: str(s.district, 40), districtName: str(s.districtName, 12), area: str(s.area, 16), address: str(s.address, 40),
       hours: str(s.hours, 30), intro: str(s.intro, 80), cover: /^cloud:\/\//.test(s.cover || '') ? str(s.cover, 300) : '',
@@ -314,6 +343,78 @@ function dropCovers(st, cx, sid, list, check) {
     return gone.length ? cx.files.remove(gone) : null
   }).then(function () {}, function () {})
 }
+// 小组帖子里的照片（groups/<sid>/<名字>.jpg）：删帖子、删空间时一起删。一张照片只属于一篇帖子，不用看别处
+function dropPics(cx, sid, list) {
+  if (!cx.files || !okId(sid)) return Promise.resolve()
+  var mine = new RegExp('^cloud://[^/]+/groups/' + sid + '/[A-Za-z0-9_-]+\\.jpg$'), out = []
+  ;(list || []).forEach(function (c) { if (typeof c === 'string' && mine.test(c) && out.indexOf(c) < 0) out.push(c) })
+  if (!out.length) return Promise.resolve()
+  return Promise.resolve().then(function () { return cx.files.remove(out) }).then(function () {}, function () {})
+}
+
+// ---------- 小组 ----------
+function okPid(v) { return okId(v) && v.charAt(0) === 'p' }
+function postId(sid, pid) { return sid + POST_KEY + pid }
+// 帖子里的照片：只收这家空间小组目录下的（groups/<sid>/<名字>.jpg），比例 r = 高 / 宽
+function cleanImgs(list, sid) {
+  var mine = new RegExp('^cloud://[^/]+/groups/' + sid + '/[A-Za-z0-9_-]+\\.jpg$')
+  return (Array.isArray(list) ? list : []).slice(0, MAX_IMGS).map(function (m) {
+    m = m || {}
+    return { f: typeof m.f === 'string' && m.f.length <= 300 && mine.test(m.f) ? m.f : '', r: num(m.r, 0.3, 3, 1.25) }
+  }).filter(function (m) { return !!m.f })
+}
+// 这个微信号在这家空间算什么：'owner' 主理人；'member' 社群成员（在小程序里报过这家的活动、或者约过）；'' 都不是
+function roleIn(st, sp, openid) {
+  if (!openid) return Promise.resolve('')
+  if (sp.owner === openid) return Promise.resolve('owner')
+  return Promise.all([st.list(C_EVENT, { sid: sp._id }), st.get(C_EVENT, bookId(sp._id))]).then(function (r) {
+    var hit = r[0].some(function (doc) { return !doc.gone && (doc.regs || []).some(function (x) { return !!x.oid && x.oid === openid }) })
+    if (!hit && r[1]) hit = (r[1].list || []).some(function (b) { return !!b.oid && b.oid === openid })
+    return hit ? 'member' : ''
+  })
+}
+// 发帖、评论、点赞之前：空间还在，我是主理人或者社群成员
+function memberSpace(st, sid, openid) {
+  return st.get(C_SPACE, sid).then(function (sp) {
+    if (!sp) return fail('unknown')
+    if (sp.gone) return fail('gone')
+    return roleIn(st, sp, openid).then(function (role) { return role ? { ok: true, sp: sp, host: role === 'owner' } : fail('notmember') })
+  })
+}
+// 给手机看的一篇帖子：不带任何人的 openid，只说哪篇、哪条是我自己的
+function postView(doc, openid) {
+  var likes = doc.likes || []
+  return {
+    pid: doc.pid, topic: doc.topic || '', text: doc.text || '', imgs: doc.imgs || [], name: doc.name || '', host: !!doc.host, mine: !!openid && doc.oid === openid,
+    nl: likes.length, liked: !!openid && likes.indexOf(openid) >= 0, feat: !!doc.feat, hid: !!doc.hid, at: doc.at,
+    cms: (doc.cms || []).map(function (c) { return { cid: c.cid, name: c.name || '', host: !!c.host, mine: !!openid && c.oid === openid, text: c.text, re: c.re || '', at: c.at } }),
+  }
+}
+// 读一篇帖子、改它（点赞、评论、精选、隐藏）、带着版本号写回去；撞车了就重读重来。回答里带上改完的样子
+function mutatePost(st, id, cx, fn) {
+  var tries = 0
+  function once() {
+    return st.get(C_EVENT, id).then(function (doc) {
+      if (!doc) return fail('nopost')
+      var out = fn(doc)
+      if (out && out.ok === false) return out
+      if (out && out.same) { out.post = postView(doc, cx.openid); return out }
+      return st.swap(C_EVENT, id, doc.rev, { likes: doc.likes || [], cms: doc.cms || [], feat: !!doc.feat, hid: !!doc.hid, up: cx.now }).then(function (won) {
+        if (won) { out.post = postView(doc, cx.openid); return out }
+        tries += 1
+        if (tries >= TRIES) return fail('busy')
+        return new Promise(function (go) { setTimeout(go, 5 + Math.floor(Math.random() * 40 * tries)) }).then(once)
+      })
+    })
+  }
+  return once()
+}
+// 发出去的字先过微信的内容安全检测（cx.check，见 index.js）。检测不了（权限没生效、超时、出错）就放行：
+// 只有微信明确说 risky 才拦下。scene：3 = 论坛（帖子），2 = 评论
+function checkText(cx, text, scene) {
+  if (!cx.check || !text) return Promise.resolve(true)
+  return Promise.resolve().then(function () { return cx.check(cx.openid, text, scene) }).then(function (v) { return v !== 'risky' }, function () { return true })
+}
 
 // ---------- 每一种请求 ----------
 var actions = {
@@ -326,9 +427,9 @@ var actions = {
     if (!c.space.name) return Promise.resolve(fail('bad', 'name'))
     return st.get(C_SPACE, d.sid).then(function (sp) {
       if (!sp) {
-        var book = c.book || cleanBook(null)
-        return st.add(C_SPACE, { _id: d.sid, owner: cx.openid, type: c.type, openDays: c.openDays, space: c.space, book: book, rev: 1, at: cx.now, gone: false })
-          .then(function () { return { ok: true, rev: 1, book: book } })
+        var book = c.book || cleanBook(null), topics = c.topics || []
+        return st.add(C_SPACE, { _id: d.sid, owner: cx.openid, type: c.type, openDays: c.openDays, space: c.space, book: book, topics: topics, rev: 1, at: cx.now, gone: false })
+          .then(function () { return { ok: true, rev: 1, book: book, topics: topics } })
       }
       if (sp.owner !== cx.openid) return fail('denied')
       if (sp.gone) return fail('gone')
@@ -336,9 +437,10 @@ var actions = {
       if (d.keepCover) c.space.cover = (sp.space && sp.space.cover) || ''
       var patch = { type: c.type, openDays: c.openDays, space: c.space, at: cx.now }
       if (c.book) patch.book = c.book
-      // 存下来的预约设置带回去（收拾过的样子），主理人的手机认得出「这是我刚发的那份」
+      if (c.topics) patch.topics = c.topics
+      // 存下来的预约设置和话题带回去（收拾过的样子），主理人的手机认得出「这是我刚发的那份」
       return st.swap(C_SPACE, d.sid, sp.rev, patch).then(function (won) {
-        return won ? { ok: true, rev: sp.rev + 1, book: c.book || sp.book || null } : fail('busy')
+        return won ? { ok: true, rev: sp.rev + 1, book: c.book || sp.book || null, topics: c.topics || sp.topics || [] } : fail('busy')
       })
     })
   },
@@ -346,7 +448,7 @@ var actions = {
   // 主理人：删掉自己的空间（留一个「已经不在了」的记号，朋友那边才知道）
   removeSpace: function (st, d, cx) {
     if (!okId(d.sid)) return Promise.resolve(fail('bad'))
-    var tries = 0, covers = []
+    var tries = 0, covers = [], pics = []
     function once() {
       return st.get(C_SPACE, d.sid).then(function (sp) {
         if (!sp || sp.gone) return { ok: true }
@@ -358,9 +460,15 @@ var actions = {
         }).then(function () {
           return st.removeWhere(C_EVENT, { _id: bookId(d.sid) }) // 预约一起删掉
         }).then(function () {
+          // 小组的帖子和照片也一起删掉
+          return st.list(C_EVENT, { psid: d.sid }).then(function (posts) {
+            posts.forEach(function (p) { (p.imgs || []).forEach(function (m) { if (m && m.f) pics.push(m.f) }) })
+            return posts.length ? st.removeWhere(C_EVENT, { psid: d.sid }) : null
+          })
+        }).then(function () {
           return st.swap(C_SPACE, d.sid, sp.rev, { gone: true, at: cx.now, space: { name: sp.space.name } })
         }).then(function (won) {
-          if (won) return dropCovers(st, cx, d.sid, covers, false).then(function () { return { ok: true } })
+          if (won) return dropCovers(st, cx, d.sid, covers, false).then(function () { return dropPics(cx, d.sid, pics) }).then(function () { return { ok: true } })
           // 正好在另一台手机上改了资料：重读一遍再删
           tries += 1
           return tries >= TRIES ? fail('busy') : once()
@@ -432,7 +540,7 @@ var actions = {
           else events.push({ eid: doc.eid, ev: doc.ev, regs: ownerRegs(doc), seats: seatsOf(doc), rev: doc.rev })
         })
         return { ok: true, type: o.sp.type, openDays: o.sp.openDays, space: o.sp.space, rev: o.sp.rev, events: events, gone: gone,
-          book: o.sp.book || null, books: r[1] ? ownerBooks(r[1].list || []) : [] }
+          book: o.sp.book || null, books: r[1] ? ownerBooks(r[1].list || []) : [], topics: o.sp.topics || [] }
       })
     })
   },
@@ -655,6 +763,147 @@ var actions = {
       })
     })
   },
+
+  // ---------- 小组 ----------
+  // 看这家的小组：主理人和社群成员拿到话题和最近的帖子；别人只知道自己还不是成员（看不到任何一篇）
+  group: function (st, d, cx) {
+    if (!okId(d.sid)) return Promise.resolve(fail('bad'))
+    return st.get(C_SPACE, d.sid).then(function (sp) {
+      if (!sp) return { ok: true, unknown: true }
+      if (sp.gone) return { ok: true, spaceGone: true }
+      return roleIn(st, sp, cx.openid).then(function (role) {
+        if (!role) return { ok: true, member: false }
+        var host = role === 'owner'
+        return st.list(C_EVENT, { psid: d.sid }).then(function (docs) {
+          // 主理人收起来的帖子：只有主理人和作者自己看得到
+          var posts = [], size = 0, more = false
+          docs.filter(function (doc) { return !doc.hid || host || doc.oid === cx.openid })
+            .sort(function (a, b) { return b.at - a.at }).slice(0, SHOW_POSTS).forEach(function (doc) {
+              if (more) return
+              var v = postView(doc, cx.openid), n = JSON.stringify(v).length
+              if (posts.length && size + n > SHOW_CHARS) { more = true; return }
+              size += n
+              posts.push(v)
+            })
+          return { ok: true, member: true, host: host, topics: sp.topics || [], posts: posts }
+        })
+      })
+    })
+  },
+
+  // 发一篇帖子。pid 由手机起，同一篇重发（上次的回答没收到）不会发成两篇
+  post: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid)) return Promise.resolve(fail('bad'))
+    var text = str(d.text, MAX_TEXT), imgs = cleanImgs(d.imgs, d.sid), topic = okId(d.topic) ? d.topic : '', name = str(d.name, 20), gid = str(d.gid, 40)
+    if (!text && !imgs.length) return Promise.resolve(fail('bad', 'empty'))
+    var id = postId(d.sid, d.pid)
+    var again = function (doc) { return doc && doc.oid === cx.openid ? { ok: true, same: true, post: postView(doc, cx.openid) } : fail('bad', 'pid') }
+    return memberSpace(st, d.sid, cx.openid).then(function (o) {
+      if (!o.ok) return o
+      if (!o.host && !name) return fail('bad', 'name')
+      return st.get(C_EVENT, id).then(function (old) {
+        if (old) return again(old)
+        return checkText(cx, text, 3).then(function (pass) {
+          if (!pass) return fail('risky')
+          return st.list(C_EVENT, { psid: d.sid }).then(function (all) {
+            if (all.length >= MAX_POSTS) return fail('max')
+            var doc = { _id: id, psid: d.sid, pid: d.pid, owner: o.sp.owner, oid: cx.openid, gid: gid, name: o.host ? '' : name, host: o.host,
+              topic: topic, text: text, imgs: imgs, likes: [], cms: [], feat: false, hid: false, rev: 1, at: cx.now }
+            // 同一篇正好同时发了两次：第二次加不进去，读出来照旧算发上了
+            return st.add(C_EVENT, doc).then(function () { return { ok: true, post: postView(doc, cx.openid) } }, function () { return st.get(C_EVENT, id).then(again) })
+          })
+        })
+      })
+    })
+  },
+
+  // 删一篇帖子：作者自己，或者这家的主理人。照片一起删
+  unpost: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid)) return Promise.resolve(fail('bad'))
+    var id = postId(d.sid, d.pid)
+    return Promise.all([st.get(C_SPACE, d.sid), st.get(C_EVENT, id)]).then(function (r) {
+      var sp = r[0], doc = r[1]
+      if (!doc || doc.psid !== d.sid) return { ok: true, same: true }
+      if (doc.oid !== cx.openid && !(sp && sp.owner === cx.openid)) return fail('denied')
+      return st.removeWhere(C_EVENT, { _id: id }).then(function () {
+        return dropPics(cx, d.sid, (doc.imgs || []).map(function (m) { return m && m.f }))
+      }).then(function () { return { ok: true } })
+    })
+  },
+
+  // 点赞 / 取消点赞（on = false）。重发不会多算
+  like: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid)) return Promise.resolve(fail('bad'))
+    return memberSpace(st, d.sid, cx.openid).then(function (o) {
+      if (!o.ok) return o
+      return mutatePost(st, postId(d.sid, d.pid), cx, function (doc) {
+        var likes = doc.likes = doc.likes || [], i = likes.indexOf(cx.openid), on = d.on !== false
+        if (on === (i >= 0)) return { ok: true, same: true }
+        if (on) likes.push(cx.openid)
+        else likes.splice(i, 1)
+        return { ok: true }
+      })
+    })
+  },
+
+  // 评论（re = 回复谁，写名字）。cid 由手机起，重发不会记两条
+  comment: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid) || !okId(d.cid)) return Promise.resolve(fail('bad'))
+    var text = str(d.text, MAX_CM), name = str(d.name, 20), gid = str(d.gid, 40), re = str(d.re, 20)
+    if (!text) return Promise.resolve(fail('bad', 'empty'))
+    var id = postId(d.sid, d.pid)
+    var has = function (doc) { return (doc.cms || []).some(function (c) { return c.cid === d.cid }) }
+    return memberSpace(st, d.sid, cx.openid).then(function (o) {
+      if (!o.ok) return o
+      if (!o.host && !name) return fail('bad', 'name')
+      return st.get(C_EVENT, id).then(function (doc) {
+        if (!doc) return fail('nopost')
+        if (has(doc)) return { ok: true, same: true, post: postView(doc, cx.openid) }
+        return checkText(cx, text, 2).then(function (pass) {
+          if (!pass) return fail('risky')
+          return mutatePost(st, id, cx, function (cur) {
+            if (has(cur)) return { ok: true, same: true }
+            var cms = cur.cms = cur.cms || []
+            if (cms.length >= MAX_CMS) return fail('many')
+            cms.push({ cid: d.cid, oid: cx.openid, gid: gid, name: o.host ? '' : name, host: o.host, text: text, re: re, at: cx.now })
+            return { ok: true }
+          })
+        })
+      })
+    })
+  },
+
+  // 删一条评论：写评论的人自己，或者这家的主理人
+  uncomment: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid) || !okId(d.cid)) return Promise.resolve(fail('bad'))
+    return st.get(C_SPACE, d.sid).then(function (sp) {
+      if (!sp || sp.gone) return { ok: true, gone: true }
+      var host = sp.owner === cx.openid
+      return mutatePost(st, postId(d.sid, d.pid), cx, function (doc) {
+        var cms = doc.cms = doc.cms || [], i = -1
+        cms.forEach(function (c, k) { if (c.cid === d.cid) i = k })
+        if (i < 0) return { ok: true, same: true }
+        if (!host && cms[i].oid !== cx.openid) return fail('denied')
+        cms.splice(i, 1)
+        return { ok: true }
+      }).then(function (r) { return r.code === 'nopost' ? { ok: true, gone: true } : r })
+    })
+  },
+
+  // 主理人：精选到小组最上面 / 收起来（feat、hid 没带的不动）
+  pmod: function (st, d, cx) {
+    if (!okId(d.sid) || !okPid(d.pid)) return Promise.resolve(fail('bad'))
+    return ownedSpace(st, d.sid, cx.openid).then(function (o) {
+      if (!o.ok) return o
+      return mutatePost(st, postId(d.sid, d.pid), cx, function (doc) {
+        var feat = d.feat === undefined ? !!doc.feat : !!d.feat, hid = d.hid === undefined ? !!doc.hid : !!d.hid
+        if (feat === !!doc.feat && hid === !!doc.hid) return { ok: true, same: true }
+        doc.feat = feat
+        doc.hid = hid
+        return { ok: true }
+      })
+    })
+  },
 }
 
 // 客人改自己的一个预约：改完把我的预约和最新的名额带回去。空间不在了、预约不在了，都算办完（没什么可改的）
@@ -692,14 +941,15 @@ function ownerOp(st, d, cx, fn) {
 }
 
 var OPEN = { hello: 1, look: 1 }
-// 入口：event = { action, ...参数 }，cx = { db, openid, now, files }（files.remove(编号列表) 删云存储里的文件，可以没有）
+// 入口：event = { action, ...参数 }，cx = { db, openid, now, files, check }（files.remove(编号列表) 删云存储里的文件；
+// check(openid, 字, 场景) 是内容安全检测，回答 'risky' 就拦下。两样都可以没有）
 function handle(event, cx) {
   var fn = event && actions[event.action]
   if (!fn) return Promise.resolve(fail('bad', 'action'))
   // 除了打招呼和看一眼，别的都要知道是谁（微信会带上调用者的 openid；没有就是从控制台之类的地方来的）
   if (!cx.openid && !OPEN[event.action]) return Promise.resolve(fail('denied', 'who'))
   var st = new Store(cx.db)
-  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now(), files: cx.files || null }) }
+  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now(), files: cx.files || null, check: cx.check || null }) }
   // 头一次用的时候集合还不存在：建好再试一次
   return Promise.resolve().then(run).catch(function (e) {
     return st.ensure().then(run)
@@ -708,5 +958,5 @@ function handle(event, cx) {
   })
 }
 
-module.exports = { handle: handle, VERSION: VERSION, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, MAX_REGS: MAX_REGS, Store: Store,
+module.exports = { handle: handle, VERSION: VERSION, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, POST_KEY: POST_KEY, MAX_REGS: MAX_REGS, Store: Store,
   _rules: { seatsUsed: seatsUsed, place: place, settle: settle, freeCode: freeCode, cleanBook: cleanBook, slotUse: slotUse, useOf: useOf } }

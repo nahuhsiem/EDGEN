@@ -8,7 +8,8 @@
 import { reactive } from 'vue'
 import { state, markOp, dropOps, onMark, myGid, newRid, newMemberIn, addPiece, adoptOwn, removeSpace, ymd, qt } from './index'
 import { TEMPLATES } from './templates'
-import { cloudOn, call, upload, online, isLocalFile, isCloudFile } from './cloud'
+import { cloudOn, call, upload, online, isLocalFile, isCloudFile, dropLocal } from './cloud'
+import { setGroup, putPost, dropCached, dropCachedCm, viewOf } from './gcache'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -28,10 +29,13 @@ export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid ==
 function spaceData(w, keep) {
   const s = w.space
   const d = { sid: w.sid, type: w.type, openDays: w.openDays, space: { name: s.name, district: s.district || '', districtName: s.districtName || '', area: s.area || '', address: s.address || '',
-    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed }, book: bookData(w) }
+    hours: s.hours || '', intro: s.intro || '', cover: keep ? '' : coverOut(s.cover), x: s.x, y: s.y, placed: !!s.placed }, book: bookData(w), topics: topicsData(w) }
   if (keep) d.keepCover = true
   return d
 }
+// 小组的话题（0.22 起跟着空间资料一起发）：主理人开的话题和本周一问。活动的「现场」照片墙不发，各台手机按活动自己算
+const topicsData = (w) => (w.topics || []).filter((t) => t && t.kind !== 'event' && t.id && String(t.title || '').trim())
+  .map((t) => ({ id: t.id, kind: t.kind === 'weekly' ? 'weekly' : 'theme', title: String(t.title).trim(), desc: t.desc || '', at: t.at || '' }))
 // 预约设置：预约项目、预约须知、是不是预约制（0.21 起跟着空间资料一起发）
 const BT_KEYS = ['id', 'name', 'desc', 'duration', 'slots', 'capacity', 'unit', 'maxParty', 'approval', 'advanceHours', 'horizonDays', 'enabled']
 function bookData(w) {
@@ -97,6 +101,7 @@ function spaceIn(w, r, own) {
   if (TEMPLATES[r.type] && w.type !== r.type) w.type = r.type
   if (Array.isArray(r.openDays) && r.openDays.length && JSON.stringify(w.openDays) !== JSON.stringify(r.openDays)) w.openDays = r.openDays
   if (r.book) bookIn(w, r.book, own)
+  if (own && r.topics) topicsIn(w, r.topics)
   const p = state.g.pieces.find((x) => x.sid === w.sid)
   if (p) { if (p.name !== w.space.name) p.name = w.space.name; if (p.type !== w.type) p.type = w.type }
 }
@@ -111,6 +116,15 @@ function bookIn(w, b, own) {
   if (JSON.stringify(types) !== JSON.stringify(w.bookingTypes || [])) w.bookingTypes = types
   if ((w.space.bookingNote || '') !== (b.note || '')) w.space.bookingNote = b.note || ''
   if (!!w.space.appointmentOnly !== !!b.appt) w.space.appointmentOnly = !!b.appt
+}
+// 主理人：云上的话题落到手机上（在另一台手机上开的）。和预约设置一样，只有云上那份变了才落下来
+function topicsIn(w, list) {
+  if (!Array.isArray(list)) return
+  const sig = stable(list)
+  if (w.topicSig === sig) return
+  w.topicSig = sig
+  const next = list.map((t) => ({ id: t.id, kind: t.kind === 'weekly' ? 'weekly' : 'theme', title: t.title || '', desc: t.desc || '', at: t.at || '' }))
+  if (JSON.stringify(next) !== JSON.stringify(w.topics || [])) w.topics = next
 }
 const OPEN_B = ['pending', 'confirmed', 'proposed'] // 还没到、还能取消的
 const B_FIELDS = ['typeId', 'date', 'time', 'party', 'note', 'status', 'ownerMsg']
@@ -454,7 +468,7 @@ async function pushSpace(sid) {
   const r = await call('saveSpace', spaceData(w, up === 'keep'))
   if (r.ok) {
     const now = worldOf(sid)
-    if (now && now.kind === 'own') { if (!now.cloud) now.cloud = 1; if (r.book) now.bookSig = stable(r.book) }
+    if (now && now.kind === 'own') { if (!now.cloud) now.cloud = 1; if (r.book) now.bookSig = stable(r.book); if (r.topics) now.topicSig = stable(r.topics) }
     return { v: DONE }
   }
   if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
@@ -634,6 +648,104 @@ async function pushBSet(op) {
   if (r.code === 'denied') return { v: DROP, after: () => refuse(op.sid) }
   return { v: verdict(r) }
 }
+// ---------- 小组 ----------
+// 发帖、评论的内容就在排队的那一条里（帖子不放进 state，见 gcache.js）；发出去以后，云上带回来的样子记进 gcache。
+// 云上没收下的（内容没通过检测、不是成员了……）挪到这家空间的 gbad 里，留给作者看「没发出去」和原因，由作者自己删
+const memberOf = (w) => (w && w.meId ? w.members.find((x) => x.id === w.meId) || null : null)
+function badIn(sid, item) {
+  const w = worldOf(sid)
+  if (!w) return
+  const key = (x) => x.t + ':' + (x.t === 'post' ? x.pid : x.cid)
+  w.gbad = (w.gbad || []).filter((x) => key(x) !== key(item)).concat([item]).slice(-20)
+}
+const badPost = (op, code) => badIn(op.sid, { t: 'post', pid: op.pid, topic: op.topic || '', text: op.text || '', imgs: (op.imgs || []).map((m) => ({ src: m.src, ratio: m.ratio })), name: op.name || '', at: op.at || Date.now(), code })
+const badCm = (op, code) => badIn(op.sid, { t: 'comment', pid: op.pid, cid: op.cid, text: op.text || '', re: op.re || '', name: op.name || '', at: op.at || Date.now(), code })
+// 云端一直出错、试了很多次也没发成的帖子和评论：别让它悄悄不见
+function lostOp(op) { if (op.t === 'post') badPost(op, 'error'); else if (op.t === 'comment') badCm(op, 'error') }
+
+// 帖子里手机上的照片，先一张一张传到云存储（groups/<sid>/…），排队的那一条里换成云上的编号，手机上的文件随手删掉。
+// 回答 'ok'；没网 { v: WAIT }；有网却没传成 { v: AGAIN }（同一张最多试三次）；三次都没成 'bad'
+const picTries = {}
+async function picsUp(op) {
+  const imgs = op.imgs || []
+  for (let i = 0; i < imgs.length; i++) {
+    const m = imgs[i], c = m.src
+    if (!isLocalFile(c)) continue
+    if ((picTries[c] || 0) >= UP_TRIES) return 'bad'
+    const r = await upload(c, `groups/${op.sid}/${op.pid}-${i}${Date.now().toString(36)}${Math.random().toString(36).slice(2, 6)}.jpg`)
+    if (r.ok) { m.src = r.fileID; dropLocal(c); continue }
+    // 照片文件在手机上已经没有了：这一张不发了，别的照发
+    if (r.code === 'nofile') { m.src = ''; continue }
+    if (!(await online())) return { v: WAIT }
+    picTries[c] = (picTries[c] || 0) + 1
+    return picTries[c] >= UP_TRIES ? 'bad' : { v: AGAIN }
+  }
+  if (imgs.some((m) => !m.src)) op.imgs = imgs.filter((m) => m.src)
+  return 'ok'
+}
+async function pushPost(op) {
+  const sid = op.sid
+  let w = worldOf(sid)
+  if (!w || w.cloudNo) return { v: DROP }
+  if (w.kind === 'own' && !w.cloud) {
+    // 空间自己还没传上去：先传空间
+    const s = await pushSpace(sid)
+    if (s.v !== DONE) return s
+    w = worldOf(sid)
+    if (!w) return { v: DROP }
+  }
+  const who = w.kind === 'remote' ? memberOf(w) : null
+  if (w.kind === 'remote' && !who) return { v: DROP, after: () => badPost(op, 'notmember') }
+  const up = await picsUp(op)
+  if (up === 'bad') return { v: DROP, after: () => badPost(op, 'pics') }
+  if (up !== 'ok') return up
+  const imgs = (op.imgs || []).filter((m) => isCloudFile(m.src)).map((m) => ({ f: m.src, r: m.ratio || 1.25 }))
+  if (!op.text && !imgs.length) return { v: DROP, after: () => badPost(op, 'pics') }
+  if (who && !who.gid) who.gid = myGid()
+  const r = await call('post', { sid, pid: op.pid, topic: op.topic || '', text: op.text || '', imgs, name: who ? who.name : '', gid: who ? who.gid : '' })
+  if (r.ok) return { v: DONE, after: () => putPost(sid, r.post) }
+  if (r.code === 'unknown' && w.kind === 'own') { const w2 = worldOf(sid); if (w2 && w2.cloud) { w2.cloud = 0; return { v: AGAIN } } } // 云上没有这家空间：下次先传空间
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  return { v, after: () => badPost(op, r.code || 'bad') }
+}
+async function pushComment(op) {
+  const sid = op.sid, w = worldOf(sid)
+  if (!w || w.cloudNo) return { v: DROP }
+  const who = w.kind === 'remote' ? memberOf(w) : null
+  if (w.kind === 'remote' && !who) return { v: DROP, after: () => badCm(op, 'notmember') }
+  if (who && !who.gid) who.gid = myGid()
+  const r = await call('comment', { sid, pid: op.pid, cid: op.cid, text: op.text || '', re: op.re || '', name: who ? who.name : '', gid: who ? who.gid : '' })
+  if (r.ok) return { v: DONE, after: () => putPost(sid, r.post) }
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  // 帖子已经删掉了：评论也就不用留了
+  return { v, after: () => { if (r.code === 'nopost') dropCached(sid, op.pid); else badCm(op, r.code || 'bad') } }
+}
+// 点赞、取消点赞、删帖、删评论、精选和隐藏（主理人）
+async function pushGroupOp(op) {
+  const sid = op.sid, w = worldOf(sid)
+  if (!w || w.cloudNo) return { v: DROP }
+  let r
+  if (op.t === 'like') r = await call('like', { sid, pid: op.pid, on: op.on !== false })
+  else if (op.t === 'unpost') r = await call('unpost', { sid, pid: op.pid })
+  else if (op.t === 'uncomment') r = await call('uncomment', { sid, pid: op.pid, cid: op.cid })
+  else {
+    if (w.kind !== 'own') return { v: DROP }
+    r = await call('pmod', { sid, pid: op.pid, feat: !!op.feat, hid: !!op.hid })
+  }
+  if (r.ok) {
+    return { v: DONE, after: () => {
+      if (op.t === 'unpost') dropCached(sid, op.pid)
+      else if (r.post) putPost(sid, r.post)
+      else if (op.t === 'uncomment') dropCachedCm(sid, op.pid, op.cid)
+    } }
+  }
+  if (r.code === 'nopost') return { v: DROP, after: () => dropCached(sid, op.pid) }
+  if (r.code === 'denied' && op.t === 'pmod') return { v: DROP, after: () => refuse(sid) }
+  return { v: verdict(r) }
+}
+
 async function pushPlain(action, data) {
   const r = await call(action, data)
   return { v: verdict(r) }
@@ -651,6 +763,9 @@ function sendOp(op) {
     case 'bSet': return pushBSet(op)
     case 'delEvent': return pushPlain('removeEvent', { sid: op.sid, eid: op.eid })
     case 'delSpace': return pushPlain('removeSpace', { sid: op.sid })
+    case 'post': return pushPost(op)
+    case 'comment': return pushComment(op)
+    case 'like': case 'unpost': case 'uncomment': case 'pmod': return pushGroupOp(op)
     default: return Promise.resolve({ v: DROP })
   }
 }
@@ -675,7 +790,10 @@ async function drain() {
       net.bad = res.v === WAIT
       if (i >= 0) {
         delete out[i].fly
-        if (res.v === AGAIN) { out[i].n = (out[i].n || 0) + 1; if (out[i].n >= GIVE_UP) { out.splice(i, 1); continue } }
+        if (res.v === AGAIN) {
+          out[i].n = (out[i].n || 0) + 1
+          if (out[i].n >= GIVE_UP) { const lost = out.splice(i, 1)[0]; try { lostOp(lost) } catch (e) {} continue }
+        }
       }
       fails++
       later()
@@ -790,6 +908,44 @@ export function pull(force, sid, gap) {
   last[sid] = now
   pulling[sid] = pullWorld(sid).then((v) => { delete pulling[sid]; return v }, () => { delete pulling[sid]; return false })
   return pulling[sid]
+}
+
+// ---------- 小组：取回来 ----------
+// 主理人和社群成员拿到话题和最近的帖子；不是成员的只知道自己还不是（一篇也看不到）
+function groupIn(sid, r) {
+  const w = worldOf(sid)
+  if (!w) return
+  if (r.unknown) return setGroup(sid, { unknown: 1, gone: 0, member: null, posts: [], topics: [] })
+  if (r.spaceGone) return setGroup(sid, { gone: 1, unknown: 0, member: null, posts: [], topics: [] })
+  if (!r.member) return setGroup(sid, { member: false, unknown: 0, gone: 0, posts: [], topics: [] })
+  // 主理人：话题以云上的为准（在另一台手机上开的也带过来），手上正改着、还没发出去的除外
+  if (w.kind === 'own' && !queued((o) => o.t === 'space' && o.sid === sid)) topicsIn(w, r.topics)
+  setGroup(sid, { member: true, unknown: 0, gone: 0, topics: w.kind === 'own' ? [] : r.topics || [], posts: (r.posts || []).map(viewOf) })
+}
+const lastG = {}, pullingG = {}
+// 取一家空间的小组。不传 sid = 正开着的这家。force = 不管刚才取没取过
+export function pullGroup(force, sid) {
+  if (!cloudOn()) return Promise.resolve(false)
+  if (!sid) {
+    if (state.preview || !isRealKind(state.kind)) return Promise.resolve(false)
+    sid = state.sid
+  }
+  const w = worldOf(sid)
+  // 朋友转来的空间：我在这家还什么都没报、没约过，不用问（问了也是「还不是成员」）；主理人还没连上云的也不问
+  if (!w || w.cloudNo || (w.kind === 'remote' && (!w.meId || w.cloud === 0))) return Promise.resolve(false)
+  if (pullingG[sid]) return pullingG[sid]
+  const now = Date.now()
+  if (!force && lastG[sid] && now - lastG[sid] < GAP) return Promise.resolve(false)
+  lastG[sid] = now
+  pullingG[sid] = (async () => {
+    await flush()
+    const r = await call('group', { sid })
+    if (!r.ok) { net.bad = r.code === 'net'; return false }
+    net.bad = false
+    groupIn(sid, r)
+    return true
+  })().then((v) => { delete pullingG[sid]; return v }, () => { delete pullingG[sid]; return false })
+  return pullingG[sid]
 }
 
 // 收起来的空间里，我有票的那几家：隔一阵看一眼（候补转正、活动取消，票上要跟着变）

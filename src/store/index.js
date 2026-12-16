@@ -8,6 +8,7 @@ import { SAMPLE_COLLABS, INCOMING, PLACES, ME_POS, RADIUS_KM, km, spacePos, LEND
 import { CITIES } from './city'
 import { unpackCard, cardPath } from './share'
 import { cloudOn, shareImage } from './cloud'
+import { G, forgetGroup } from './gcache'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -384,8 +385,9 @@ export function createTopic({ title, desc, kind = 'theme' }) {
   state.topics.unshift(t)
   return t
 }
-// 活动结束后自动开一个「现场」照片墙
+// 活动结束后自动开一个「现场」照片墙（示例空间。真实空间里的照片墙不存，见 group.js）
 export function ensureEventWalls() {
+  if (state.kind) return
   const today = ymd(new Date())
   for (const e of state.events) {
     if (e.date < today && !state.topics.some((t) => t.eventId === e.id)) {
@@ -1094,6 +1096,7 @@ export function removeSpace(sid, opt = {}) {
   }
   delete state.g.shelf[sid]
   state.g.pieces = state.g.pieces.filter((p) => p.sid !== sid)
+  forgetGroup(sid)
   if (cur) {
     // 换到剩下的空间：自己的店优先，其次才是朋友转来的
     const keys = Object.keys(state.g.shelf)
@@ -1231,9 +1234,12 @@ export function previewAsGuest(ev) {
   if (state.kind !== 'own') return null
   // 预约设置不在卡片里（太长），朋友是从云上看到的：预览时直接带过去，名额按主理人手机上的预约算
   const bk = { types: plain(state.bookingTypes || []), note: state.space.bookingNote || '', appt: !!state.space.appointmentOnly, use: useLocal(state.bookings || [], state.bookingTypes || []) }
+  // 小组也一样：话题和云上最近的帖子（主理人收起来的不带），朋友报了名以后在预览里看得到。只放这次预览里，不碰云
+  const grp = { topics: plain((state.topics || []).filter((t) => t.kind !== 'event')),
+    posts: plain(((G[state.sid] || {}).posts || []).filter((p) => !p.hidden).slice(0, 30)).map((p) => ({ ...p, mine: false, liked: false, comments: p.comments.slice(-20).map((c) => ({ ...c, mine: false })) })) }
   const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
   if (r && r.ok && state.preview) {
-    Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use })
+    Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use, topics: grp.topics, posts: grp.posts })
     Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt })
   }
   return r

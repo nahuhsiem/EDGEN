@@ -37,6 +37,44 @@ export function pickCover() {
   })
 }
 
+// 给帖子选几张照片（最多 max 张）。回答 [{ src, ratio }]，ratio = 高 / 宽。
+// 网页演示：压成小图存在本机；小程序：压到 1080 像素宽，存成本地文件（连着云的时候，发帖时再传到云存储，传完就删）
+export function pickPhotos(max) {
+  max = Math.max(1, Math.min(9, max || 9))
+  return new Promise((resolve) => {
+    uni.chooseImage({
+      count: max, sizeType: ['compressed'],
+      success: async (r) => {
+        const out = []
+        for (const path of (r.tempFilePaths || []).slice(0, max)) { const im = await onePhoto(path); if (im) out.push(im) }
+        resolve(out)
+      },
+      fail: (e) => { if (!/cancel/i.test((e && e.errMsg) || '')) uni.showToast({ title: '暂时选不了照片', icon: 'none' }); resolve([]) },
+    })
+  })
+}
+function onePhoto(path) {
+  return new Promise((resolve) => {
+    // #ifdef H5
+    const img = new Image()
+    img.onload = () => {
+      const w = Math.min(720, img.width), h = Math.round((img.height / img.width) * w)
+      const c = document.createElement('canvas'); c.width = w; c.height = h
+      c.getContext('2d').drawImage(img, 0, 0, w, h)
+      resolve({ src: c.toDataURL('image/jpeg', 0.72), ratio: h / w })
+    }
+    img.onerror = () => resolve(null)
+    img.src = path
+    // #endif
+    // #ifndef H5
+    const keep = (p, ratio) => uni.saveFile({ tempFilePath: p, success: (s) => resolve({ src: s.savedFilePath, ratio }),
+      fail: () => { uni.showToast({ title: '照片没存下来，再试一次', icon: 'none' }); resolve(null) } })
+    const shrink = (ratio) => uni.compressImage({ src: path, quality: 80, compressedWidth: 1080, success: (c) => keep(c.tempFilePath || path, ratio), fail: () => keep(path, ratio) })
+    uni.getImageInfo({ src: path, success: (i) => shrink(i && i.width && i.height ? Math.min(3, Math.max(0.3, i.height / i.width)) : 1.25), fail: () => shrink(1.25) })
+    // #endif
+  })
+}
+
 // 显示不出来的照片（云上已经删了、没网、权限不对）：这次打开小程序期间改用后面的那一张（最后是生成的插画）。
 // 回到前台时清空，再试一次
 export const broken = reactive({})
@@ -50,9 +88,16 @@ export function sweepFiles() {
   // #ifdef MP-WEIXIN
   const used = {}
   const take = (c) => { if (isLocalFile(c)) used[c] = 1 }
-  const world = (w) => { if (!w) return; take(w.space && w.space.cover); (w.events || []).forEach((e) => take(e.cover)) }
+  const pics = (list) => (list || []).forEach((m) => take(m && m.src))
+  const world = (w) => {
+    if (!w) return
+    take(w.space && w.space.cover); (w.events || []).forEach((e) => take(e.cover))
+    // 小组里还在用的照片：手机上的帖子（示例、预览、网页演示），没发出去的帖子
+    ;(w.posts || []).forEach((p) => pics(p.images)); (w.gbad || []).forEach((b) => pics(b.imgs))
+  }
   world(state)
   Object.values(state.g.shelf || {}).forEach(world)
+  ;(state.g.out || []).forEach((o) => { if (o.t === 'post') pics(o.imgs) })
   // 记着「这张已经传过」的：照片文件不在了，记录也不用留
   const ups = state.g.ups || {}
   Object.keys(ups).forEach((p) => { if (!used[p]) delete ups[p] })

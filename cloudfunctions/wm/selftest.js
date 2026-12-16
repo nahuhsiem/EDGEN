@@ -1,7 +1,7 @@
 // 真实环境自检。平时关着：只有云函数的环境变量 WM_SELFTEST=1 时 index.js 才放行（部署时加 SELFTEST=1）。
 // 做两件事，只碰 zzselftest 开头的记录，走完全部删掉：
 //   1) 数据库：core.js 依赖的那几种读写，在这个环境的数据库上是不是我以为的那样；
-//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 预约 → 删除」走一遍。
+//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 预约 → 小组 → 删除」走一遍。
 // 结果是一行行的 ✓ / ✗，给人看的。写法和 core.js 一样保守。
 'use strict'
 
@@ -218,14 +218,55 @@ function run(cx, core) {
       return r.ok && r.my[0].status === 'cancelled' && JSON.stringify(r.use) === '{}' ? true : { ok: false, note: brief(r) }
     })
   }) })
+  // ---------- 小组：帖子、评论、点赞，只给主理人和报过名、约过的人看 ----------
+  var g3 = 'zz-g3-' + tag, pic = 'cloud://zz-selftest/groups/' + tag + '/p1-a.jpg'
+  then(function () { return step('小组：没报过名、没约过的人看不到帖子，也发不了', function () {
+    return Promise.all([call(g3, { action: 'group', sid: tag }), call(g3, { action: 'post', sid: tag, pid: 'pz', text: '路过', name: '丙' })]).then(function (r) {
+      return r[0].ok && r[0].member === false && !r[0].posts && r[1].code === 'notmember' ? true : { ok: false, note: brief(r) }
+    })
+  }) })
+  then(function () { return step('小组：主理人开一个本周一问、发一篇带照片的帖子', function () {
+    return call(owner, { action: 'saveSpace', sid: tag, type: 'cafe', openDays: [0, 1, 2, 3, 4, 5, 6], space: { name: '自检空间', intro: '改了', cover: 'cloud://zz-selftest/covers/' + tag + '/space-a.jpg' },
+      topics: [{ id: 'zt1', kind: 'weekly', title: '这周读了什么', desc: '', at: '2099-01-01' }] })
+      .then(function (s1) {
+        if (!s1.ok || !s1.topics || s1.topics.length !== 1) return { ok: false, note: brief(s1) }
+        return call(owner, { action: 'post', sid: tag, pid: 'p1', topic: 'zt1', text: '第一篇 🌙', imgs: [{ f: pic, r: 1.25 }, { f: 'cloud://别处/x.jpg', r: 1 }] })
+      }).then(function (r) { return r.ok === false ? r : r.ok && r.post.host && r.post.imgs.length === 1 && r.post.imgs[0].f === pic ? true : { ok: false, note: brief(r) } })
+  }) })
+  then(function () { return step('小组：报过名的朋友看得到，评论、点赞；同一条评论重发不记两次', function () {
+    return call(g2, { action: 'group', sid: tag }).then(function (gr) {
+      if (!(gr.ok && gr.member && gr.topics.length === 1 && gr.posts.length === 1 && gr.posts[0].text === '第一篇 🌙')) return { ok: false, note: brief(gr) }
+      return call(g2, { action: 'comment', sid: tag, pid: 'p1', cid: 'c1', text: '好看', name: '乙', gid: 'gid-2' })
+    }).then(function (c) {
+      if (!c || c.ok === false || c.post.cms.length !== 1) return { ok: false, note: brief(c) }
+      return call(g2, { action: 'comment', sid: tag, pid: 'p1', cid: 'c1', text: '好看', name: '乙', gid: 'gid-2' })
+    }).then(function (c2) {
+      if (!c2 || c2.ok === false || c2.post.cms.length !== 1) return { ok: false, note: brief(c2) }
+      return Promise.all([call(g2, { action: 'like', sid: tag, pid: 'p1', on: true }), call(owner, { action: 'like', sid: tag, pid: 'p1', on: true })])
+    }).then(function (ls) {
+      if (!ls || ls.ok === false) return ls
+      return raw(tag + core.POST_KEY + 'p1').then(function (doc) {
+        return ls[0].ok && ls[1].ok && doc && doc.likes.length === 2 && doc.psid === tag && !doc.sid && !doc.bsid ? true : { ok: false, note: brief([ls, doc && doc.likes]) }
+      })
+    })
+  }) })
+  then(function () { return step('小组：帖子那一份不算活动；别人删不了主理人的帖子，作者删自己的', function () {
+    return Promise.all([call(owner, { action: 'sync', sid: tag }), call(g2, { action: 'unpost', sid: tag, pid: 'p1' })]).then(function (r) {
+      if (!(r[0].ok && r[0].events.length === 2 && r[0].topics.length === 1 && r[1].code === 'denied')) return { ok: false, note: brief([r[0].events && r[0].events.length, r[1]]) }
+      return call(g2, { action: 'post', sid: tag, pid: 'p2', text: '我也发一篇', name: '乙', gid: 'gid-2' })
+    }).then(function (p2) {
+      if (!p2 || !p2.ok) return { ok: false, note: brief(p2) }
+      return call(g2, { action: 'unpost', sid: tag, pid: 'p2' }).then(function (u) { return Promise.all([u, raw(tag + core.POST_KEY + 'p2')]) })
+    }).then(function (r) { return r.ok === false ? r : r[0].ok && !r[1] ? true : { ok: false, note: brief(r) } })
+  }) })
   then(function () { return step('删掉活动：朋友那边知道它取消了', function () {
     return call(owner, { action: 'removeEvent', sid: tag, eid: eidG }).then(function () { return call(g2, { action: 'look', sid: tag }) }).then(function (l) {
       return l.ok && l.gone.indexOf(eidG) >= 0 && l.events.length === 1 ? true : { ok: false, note: brief(l) }
     })
   }) })
   then(function () { return step('删掉空间：朋友那边知道它不在了', function () {
-    return call(owner, { action: 'removeSpace', sid: tag }).then(function () { return Promise.all([call(g2, { action: 'look', sid: tag }), raw(tag + core.BOOK_KEY)]) }).then(function (r) {
-      return r[0].ok && r[0].spaceGone && !r[1] ? true : { ok: false, note: brief([r[0], r[1] && '预约那一份还在']) }
+    return call(owner, { action: 'removeSpace', sid: tag }).then(function () { return Promise.all([call(g2, { action: 'look', sid: tag }), raw(tag + core.BOOK_KEY), st.list(E, { psid: tag })]) }).then(function (r) {
+      return r[0].ok && r[0].spaceGone && !r[1] && !r[2].length ? true : { ok: false, note: brief([r[0], r[1] && '预约那一份还在', r[2].length && '帖子还在']) }
     })
   }) })
 
@@ -233,9 +274,9 @@ function run(cx, core) {
   then(function () {
     budget = Infinity
     return step('自检留下的记录全部删掉', function () {
-      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(E, { _id: tag + core.BOOK_KEY }) }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
-        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag), st.get(E, tag + core.BOOK_KEY)])
-      }).then(function (left) { return left[0].length === 0 && !left[1] && !left[2] ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') + (left[2] ? '和预约' : '') } })
+      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(E, { _id: tag + core.BOOK_KEY }) }).then(function () { return st.removeWhere(E, { psid: tag }) }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
+        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag), st.get(E, tag + core.BOOK_KEY), st.list(E, { psid: tag })])
+      }).then(function (left) { return left[0].length === 0 && !left[1] && !left[2] && !left[3].length ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') + (left[2] ? '和预约' : '') + (left[3].length ? '和帖子' : '') } })
     })
   })
   return p.then(function () {

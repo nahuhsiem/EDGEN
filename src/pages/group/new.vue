@@ -1,59 +1,50 @@
 <template>
   <view class="wrap">
-    <view class="label">选几张图（最多 9 张）</view>
+    <view class="label">选几张照片（最多 9 张）</view>
     <view class="imgs">
       <view v-for="(im, i) in images" :key="i" class="im"><image :src="imgSrc(im)" mode="aspectFill" class="im-i" /><text class="im-x" @click="images.splice(i, 1)">×</text></view>
       <view v-if="images.length < 9" class="im add" @click="pick">＋</view>
     </view>
     <textarea class="textarea" v-model="text" :placeholder="topic && topic.kind === 'weekly' ? topic.title : '说说你看到的、喝到的、读到的…'" maxlength="1000" />
-    <view class="label">发到哪个话题</view>
-    <view><text v-for="t in state.topics" :key="t.id" :class="['tag', topicId === t.id && 'on']" @click="topicId = t.id">{{ t.title }}</text></view>
+    <block v-if="topics.length">
+      <view class="label">发到哪个话题{{ demo ? '' : '（不选也可以）' }}</view>
+      <view><text v-for="t in topics" :key="t.id" :class="['tag', topicId === t.id && 'on']" @click="choose(t.id)">{{ t.title }}</text></view>
+    </block>
     <view class="gap" />
-    <button class="btn" :disabled="!text.trim() && !images.length" @click="submit">发布</button>
-    <view class="muted" style="margin-top:20rpx">只有这里的社群成员能看到。正式版发布前会经过微信内容安全检测。</view>
+    <button class="btn" :disabled="busy || (!text.trim() && !images.length)" @click="submit">发布</button>
+    <view class="muted" style="margin-top:20rpx">{{ demo ? '只有这里的社群成员能看到。正式版发布前会经过微信内容安全检测。' : '只有来过这里的人看得到。' }}</view>
   </view>
 </template>
 
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, createPost, topicById } from '../../store'
-import { imgSrc } from '../../store/img'
-const text = ref(''), topicId = ref(''), images = ref([])
-onLoad((q) => { topicId.value = q.topic || state.topics.find((t) => t.kind !== 'weekly')?.id || state.topics[0]?.id })
-const topic = computed(() => topicById(topicId.value))
+import { gMode, gTopics, gCreate } from '../../store/group'
+import { imgSrc, pickPhotos } from '../../store/img'
+const text = ref(''), topicId = ref(''), images = ref([]), busy = ref(false)
+const demo = gMode() === 'demo'
+const topics = computed(() => gTopics())
+onLoad((q) => {
+  // 示例空间照旧默认发到第一个话题；真实空间默认不选话题（帖子在「全部」里）
+  const ids = topics.value.map((t) => t.id)
+  topicId.value = q.topic && ids.includes(q.topic) ? q.topic : demo ? topics.value.find((t) => t.kind !== 'weekly')?.id || ids[0] || '' : ''
+})
+const topic = computed(() => topics.value.find((t) => t.id === topicId.value) || null)
+const choose = (id) => { topicId.value = topicId.value === id && !demo ? '' : id }
 
-// 网页演示：把图片压缩成小图存在本机；小程序正式版会上传到云存储
-function shrink(path) {
-  return new Promise((resolve) => {
-    // #ifdef H5
-    const img = new Image()
-    img.onload = () => {
-      const w = Math.min(720, img.width), h = Math.round((img.height / img.width) * w)
-      const c = document.createElement('canvas'); c.width = w; c.height = h
-      c.getContext('2d').drawImage(img, 0, 0, w, h)
-      resolve({ src: c.toDataURL('image/jpeg', 0.72), ratio: h / w })
-    }
-    img.onerror = () => resolve(null)
-    img.src = path
-    // #endif
-    // #ifndef H5
-    uni.getImageInfo({ src: path, success: (r) => resolve({ src: path, ratio: r.height / r.width }), fail: () => resolve({ src: path, ratio: 1.25 }) })
-    // #endif
-  })
-}
-function pick() {
-  uni.chooseImage({
-    count: 9 - images.value.length, sizeType: ['compressed'],
-    success: async (r) => { for (const f of r.tempFilePaths) { const im = await shrink(f); if (im) images.value.push(im) } },
-  })
+async function pick() {
+  const got = await pickPhotos(9 - images.value.length)
+  got.forEach((im) => { if (images.value.length < 9) images.value.push(im) })
 }
 function submit() {
-  const imgs = images.value.length ? images.value : [{ seed: 'u' + Date.now(), ratio: 1.1 }]
-  const p = createPost({ topicId: topicId.value, text: text.value.trim(), images: imgs })
-  if (!p) return uni.showToast({ title: '请先加入社群', icon: 'none' })
+  if (busy.value) return
+  // 示例空间：没选照片就配一张生成的插画（和示例帖子一样）
+  const imgs = images.value.length ? images.value : demo ? [{ seed: 'u' + Date.now(), ratio: 1.1 }] : []
+  const r = gCreate({ topicId: topicId.value, text: text.value.trim(), images: imgs })
+  if (!r.ok) return uni.showToast({ title: r.msg, icon: 'none' })
+  busy.value = true
   uni.showToast({ title: '已发布' })
-  setTimeout(() => uni.redirectTo({ url: '/pages/group/post?id=' + p.id }), 500)
+  setTimeout(() => uni.redirectTo({ url: '/pages/group/post?id=' + r.id }), 500)
 }
 </script>
 

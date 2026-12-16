@@ -76,6 +76,14 @@ export function upload(filePath, cloudPath, ms = 60000) {
   })
 }
 
+// 手机上存下来的一张照片已经传到云上、用不着了：删掉，给后面的照片腾地方（微信给每个小程序存文件的地方只有 10 MB）
+export function dropLocal(filePath) {
+  if (!isLocalFile(filePath)) return
+  // #ifdef MP-WEIXIN
+  try { uni.removeSavedFile({ filePath, fail: () => {} }) } catch (e) {}
+  // #endif
+}
+
 // 手机现在连着网吗（拿不准就当连着）
 export function online() {
   return new Promise((resolve) => {
