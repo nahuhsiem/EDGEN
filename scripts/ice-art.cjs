@@ -41,6 +41,9 @@ const K = {
   heart: { light: '#f4e3ea', base: '#a2587a', deep: '#6e2d4b' },
   gift: { light: '#eaf1e6', base: '#8daa8a', deep: '#55745a' },
   own: { light: '#f3ece6', base: '#c8aa95', deep: '#8a6a55' },
+  // 0.26 多人房间的两类大家一起的卡：匿名写（雾青）、我也是（暖金）
+  write: { light: '#e8f1f0', base: '#7fa9a8', deep: '#4d7778' },
+  metoo: { light: '#fbf1dc', base: '#d8b26a', deep: '#a67c2e' },
   n: { light: '#fcefeb', base: '#e7a59e', deep: '#b9676a' },
   h: { light: '#fcebe0', base: '#e49a76', deep: '#b35e3c' },
   f: { light: '#f3e2e9', base: '#a35a78', deep: '#6b2d48' },
@@ -50,8 +53,13 @@ const K = {
   fs.mkdirSync(out, { recursive: true })
   const b = await chromium.launch()
   const p = await b.newPage({ deviceScaleFactor: 1 })
-  let seed = 11
+  // 第二个参数可以只画其中几样（逗号隔开，比如 write,metoo）：卡面上换成画家的画的那几张不要被盖掉
+  const only = process.argv[3] ? process.argv[3].split(',') : null
+  const keys = Object.keys(K)
   for (const [k, c] of Object.entries(K)) {
+    // 每一样的种子固定（按在 K 里的位置），只画几样时画面也一样
+    let seed = 11 + keys.indexOf(k)
+    if (only && !only.includes(k)) continue
     const round = k.length === 1
     const W = 640, H = round ? 520 : 360
     // 近距离裁切：花心偏到一边，花瓣出画

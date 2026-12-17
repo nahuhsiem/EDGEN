@@ -9,7 +9,7 @@
 
     <!-- 0.24.1：聚会时开一局破冰卡，不用空间 -->
     <view class="en me-sec">gathering · 聚会</view>
-    <view class="mrow" @click="go('/pages/ice/index?new=1')">
+    <view class="mrow" @click="go('/pages/ice/index?one=1')">
       <text class="ini">I</text>
       <view class="mrow-body"><view class="mrow-t">开一局破冰卡</view><view class="mrow-s">转发到群里，点开就能抽</view></view>
       <text class="caps mrow-en">Icebreaker</text>
@@ -153,9 +153,9 @@ import { net, pull, pullKeeps } from '../../store/sync'
 import { allKeeps, newestKeep, inSample } from '../../store/keeplist'
 // 页脚：版本，和数据现在存在哪里
 const foot = computed(() => {
-  if (!net.on) return '得月 WITH MOON · 原型 v0.25.0 · 数据只保存在本机'
+  if (!net.on) return 'WRMTHS · 原型 v0.26.0 · 数据只保存在本机'
   const n = state.g.out.length
-  return n ? `得月 WITH MOON · v0.25.0 · 有 ${n} 处改动还没同步，联网后自动补上` : '得月 WITH MOON · v0.25.0 · 已连上云端'
+  return n ? `WRMTHS · v0.26.0 · 有 ${n} 处改动还没同步，联网后自动补上` : 'WRMTHS · v0.26.0 · 已连上云端'
 })
 const pickSpaceCover = async () => { const c = await pickCover(); if (c) state.space.cover = c }
 const open = reactive({ space: false, intro: false, offer: false })

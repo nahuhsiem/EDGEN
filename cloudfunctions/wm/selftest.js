@@ -1,7 +1,8 @@
 // 真实环境自检。平时关着：只有云函数的环境变量 WM_SELFTEST=1 时 index.js 才放行（部署时加 SELFTEST=1）。
 // 做两件事，只碰 zzselftest 开头的记录，走完全部删掉：
 //   1) 数据库：core.js 依赖的那几种读写，在这个环境的数据库上是不是我以为的那样；
-//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 预约 → 小组 → 删除」走一遍。
+//   2) 流程：用几个假身份把「建空间 → 发活动 → 报名 → 候补 → 签到 → 取消 → 预约 → 小组 → 删除」走一遍；
+//      0.26 起还有多人破冰房间（同时进来、「我还在」、匿名写、过期清理），房间也只碰自检自己开的。
 // 结果是一行行的 ✓ / ✗，给人看的。写法和 core.js 一样保守。
 'use strict'
 
@@ -391,6 +392,79 @@ function run(cx, core) {
       return r[0].ok && r[0].spaceGone && !r[1] && !r[2].length ? true : { ok: false, note: brief([r[0], r[1] && '预约那一份还在', r[2].length && '帖子还在']) }
     })
   }) })
+
+  // ---------- 多人破冰房间（0.26）：同时进来不丢人、每人的「我还在」分开记、匿名写、过期的房间清掉 ----------
+  var RM = core.room, rooms = [], ra = 'zz-ra-' + tag, rb = 'zz-rb1-' + tag, rid = '', rcode = '', ma = '', mb = ''
+  function rawRoom(id) { return db.collection(RM.C_ROOM).where({ _id: id }).limit(1).get().then(function (r) { return (r.data && r.data[0]) || null }) }
+  function need(c, x) { if (!c) throw new Error(brief(x)) }
+  function rgo(oid, op, x) { var d = { action: 'roomGo', id: rid, op: op }; Object.keys(x || {}).forEach(function (k) { d[k] = x[k] }); return call(oid, d) }
+  then(function () { return step('房间：开一个，6 位房间号', function () {
+    return call(ra, { action: 'roomNew', t: '自检房间', n: '自检甲' }).then(function (r) {
+      need(r.ok, r)
+      rid = r.id; rcode = r.code; ma = r.me; rooms.push({ id: r.id, pk: r.pk })
+      return /^[0-9]{6}$/.test(r.code) && r.host === 1 && r.mem.length === 1 ? true : { ok: false, note: brief(r) }
+    })
+  }) })
+  then(function () { return step('房间：五个人同时用房间号进来，一个都不丢', function () {
+    need(rid, '没有房间')
+    return Promise.all([1, 2, 3, 4, 5].map(function (i) { return call('zz-rb' + i + '-' + tag, { action: 'roomJoin', code: rcode, n: '自检' + i }) })).then(function (rs) {
+      rs.forEach(function (x) { need(x.ok, x) })
+      mb = rs[0].me
+      return call(ra, { action: 'roomGet', id: rid, rev: 0 })
+    }).then(function (v) { return v.ok && v.mem.length === 6 && v.mem.every(function (x) { return x.on === 1 }) ? true : { ok: false, note: brief(v.mem) } })
+  }) })
+  then(function () { return step('房间：每个人的「我还在」分开记（只改自己那一格，不会互相盖掉）', function () {
+    need(rid, '没有房间')
+    return rawRoom(rid).then(function (doc) {
+      var keys = doc && doc.seen ? Object.keys(doc.seen) : []
+      return keys.length === 6 && doc.mem.length === 6 ? true : { ok: false, note: brief(doc && doc.seen) }
+    })
+  }) })
+  then(function () { return step('房间：匿名写，翻开时不署名，揭晓以后知道是谁写的、谁猜中了', function () {
+    need(rid, '没有房间')
+    return rgo(ra, 'start').then(function (s) {
+      need(s.ok, s)
+      return rgo(ra, 'draw', { n: 0, card: { id: 'nw01', k: 'write', q: '自检：写一句' } })
+    }).then(function (d) {
+      need(d.ok && d.card && d.card.mode === 'write', d)
+      return Promise.all([rgo(ra, 'answer', { n: 1, t: '自检答案甲' }), rgo(rb, 'answer', { n: 1, t: '自检答案乙' })])
+    }).then(function (as) {
+      need(as[0].ok && as[1].ok, as)
+      return rgo(ra, 'flip', { n: 1 })
+    }).then(function (f) {
+      need(f.ok && f.w && f.w.st === 'guess', f.w)
+      need(!f.w.list.some(function (x) { return x.by }), f.w.list)
+      var a = f.w.list.filter(function (x) { return x.mine })[0]
+      need(a, f.w.list)
+      return rgo(rb, 'guess', { n: 1, i: a.i, m: ma }).then(function (g) { need(g.ok, g); return rgo(ra, 'flip', { n: 1 }) })
+    }).then(function (sh) {
+      var a = sh.w && sh.w.list.filter(function (x) { return x.t === '自检答案甲' })[0]
+      return sh.ok && sh.w.st === 'show' && a && a.by === ma && a.ok.indexOf(mb) >= 0 ? true : { ok: false, note: brief(sh.w) }
+    })
+  }) })
+  then(function () { return step('房间：开新房间时，两天以前的房间清掉（born < 现在 - 2 天）', function () {
+    var oldId = 'rzzold' + t0.toString(36), oldPk = 'pzzold' + t0.toString(36)
+    rooms.push({ id: oldId, pk: oldPk })
+    return db.collection(RM.C_ROOM).add({ data: { _id: oldId, code: 'zzold', pk: oldPk, rev: 1, at: 1, born: 1, mem: [], ph: 'end' } }).then(function () {
+      return db.collection(RM.C_PULSE).add({ data: { _id: oldPk, rev: 1 } })
+    }).then(function () {
+      return call('zz-rc-' + tag, { action: 'roomNew', n: '自检丙' })
+    }).then(function (r) {
+      need(r.ok, r)
+      rooms.push({ id: r.id, pk: r.pk })
+      return Promise.all([rawRoom(oldId), db.collection(RM.C_PULSE).where({ _id: oldPk }).get()])
+    }).then(function (x) { return !x[0] && !((x[1] && x[1].data) || []).length ? true : { ok: false, note: '旧房间还在' } })
+  }) })
+  then(function () {
+    budget = Infinity
+    return step('自检开的房间全部删掉', function () {
+      return rooms.reduce(function (q, x) {
+        return q.then(function () { return st.removeWhere(RM.C_ROOM, { _id: x.id }) }).then(function () { return x.pk ? st.removeWhere(RM.C_PULSE, { _id: x.pk }) : null })
+      }, Promise.resolve()).then(function () { return Promise.all(rooms.map(function (x) { return rawRoom(x.id) })) }).then(function (left) {
+        return left.every(function (d) { return !d }) ? true : { ok: false, note: '还剩 ' + left.filter(Boolean).length + ' 个房间' }
+      })
+    })
+  })
 
   // ---------- 收拾干净（不受时间限制，一定做） ----------
   then(function () {

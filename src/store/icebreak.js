@@ -29,6 +29,9 @@ export const KINDS = {
   heart: { name: '心里话', c: '#8e4466', bg: '#f6e8ee', art: '/static/ice/k-heart.jpg', by: 'Agnes Pelton', hint: '慢慢说。大家只听，不评价。' },
   gift: { name: '送给{ta}', c: '#5f8262', bg: '#eef4eb', art: '/static/ice/k-gift.jpg', hint: '看着{ta}说。' },
   own: { name: '主理人写的', c: '#8a6a55', bg: '#f6f0ea', art: '/static/ice/k-own.jpg', hint: '' },
+  // 0.26 多人房间：大家一起的两类（画是自己画的花，scripts/ice-art.cjs）
+  write: { name: '匿名写', c: '#5d8b8c', bg: '#e9f2f1', art: '/static/ice/k-write.jpg', hint: '写一句交上去，不显示名字。大家都写好了，一起猜是谁写的。' },
+  metoo: { name: '我也是', c: '#a8823a', bg: '#f8f0de', art: '/static/ice/k-metoo.jpg', hint: '是的话，点「我也是」。' },
 }
 // {b}：被点到的另一个人（写了名字就是名字，没写就是「右手边的她」）
 const Q = {
@@ -102,6 +105,97 @@ const Q = {
 // 每张卡有固定的编号（改了字也不变），手机上记「抽过哪几张」用编号
 export const CARDS = {}
 Object.keys(Q).forEach((k) => { CARDS[k] = Q[k].map(([kind, q], i) => ({ id: k + String(i + 1).padStart(2, '0'), q, k: kind })) })
+
+// ---------- 多人房间（0.26 起）：每人用自己的手机，多两类大家一起玩的卡 ----------
+// 匿名写：每人在自己手机上写一句交上去；大家都写好了一起翻开，猜是谁写的，再揭晓（派对游戏里「人人一台手机作答」的玩法）。
+//   被猜、被认出来，就是「被看见」；猜错了大家一起笑。只写好猜又安全的事。
+// 我也是：卡上一句话，是的人点「我也是」，大家当场看到彼此的共同点（相似和共同点让人亲近）。越往后越走心。
+// 编号：轮的字母 + w（匿名写）或 m（我也是）+ 两位数，比如 nw01、fm03
+const W = {
+  n: [
+    '你包里此刻最意外的一样东西是什么？',
+    '你手机相册里最近的一张照片，拍的是什么？',
+    '小时候的你，最想长大以后做什么？',
+    '你最近一次自己下厨，做的是什么？',
+    '如果明天突然放假一整天，你第一件事做什么？',
+    '你最常点的一杯饮品是什么？',
+    '你有一个什么样的奇怪小习惯？',
+    '你最近单曲循环的一首歌是什么？',
+  ],
+  h: [
+    '你最近一次被陌生人温暖到，是因为什么？',
+    '今年你学会的一件小事是什么？',
+    '一天里，什么事情会让你突然很开心？',
+    '你理想中一个人的周日早晨，是什么样子？',
+    '别人常常误会你的一点是什么？',
+    '你最想重新过一遍的是哪一天？',
+  ],
+  f: [
+    '你最近一次对自己说「辛苦了」，是因为什么？',
+    '有一句话，你很想对过去的自己说，是什么？',
+    '你最近在慢慢学着放下的，是什么？',
+    '什么时候，你觉得自己最像自己？',
+  ],
+}
+const M = {
+  n: [
+    '我会把喜欢的歌单曲循环到听腻。',
+    '我今天出门前，至少换过一次衣服。',
+    '我有一个坚持了很多年的小习惯。',
+    '我手机里存着很多舍不得删的截图。',
+    '我会给家里的植物或者玩偶起名字。',
+    '我一个人去看过电影。',
+    '吃火锅时，我一定要点一样别人不太懂的东西。',
+    '走在路上，我会忍不住看别人家的猫和狗。',
+  ],
+  h: [
+    '我一个人旅行过。',
+    '我最近开始学一样新东西。',
+    '我有一位认识十年以上的朋友。',
+    '我为自己做过一个别人不太理解的决定。',
+    '我很容易被小事感动到哭。',
+    '在朋友里，我常常是听别人说话的那个。',
+  ],
+  f: [
+    '我有时候会觉得，自己还不够好。',
+    '我曾经很想听到有人对我说：「你已经做得很好了」。',
+    '最近有一件事，我还没跟任何人说。',
+    '今晚，我比来之前放松了一点。',
+  ],
+}
+export const GROUP_CARDS = {}
+Object.keys(W).forEach((k) => {
+  GROUP_CARDS[k] = [
+    ...W[k].map((q, i) => ({ id: k + 'w' + String(i + 1).padStart(2, '0'), q, k: 'write' })),
+    ...M[k].map((q, i) => ({ id: k + 'm' + String(i + 1).padStart(2, '0'), q, k: 'metoo' })),
+  ]
+})
+// 房间里一轮的全部卡（轮到谁说的那几类 + 大家一起的两类）
+export const roomDeck = (rk) => [...(CARDS[rk] || []), ...(GROUP_CARDS[rk] || [])]
+export const isGroup = (c) => !!c && (c.k === 'write' || c.k === 'metoo')
+// 房间里抽下一张（抽卡的那台手机来定，云上记下来，大家看到的是同一张）：
+// 每三张里一张是大家一起的（第一张就是，开场先让每个人都动起来），匿名写和我也是轮流来；
+// 抽过的不再抽；这一类抽完了就抽另一类；都抽完了返回 null。
+// o.say = 「不想答，换一张」：还是她来说，给她换一张轮到谁说的卡（这一类没有了才给大家一起的）
+export function pickRoomCard(rk, used, rnd = Math.random, o = {}) {
+  const seen = new Set(Array.isArray(used) ? used : [])
+  const left = (list) => list.filter((c) => !seen.has(c.id))
+  const say = left(CARDS[rk] || [])
+  const wr = left((GROUP_CARDS[rk] || []).filter((c) => c.k === 'write'))
+  const mt = left((GROUP_CARDS[rk] || []).filter((c) => c.k === 'metoo'))
+  const n = seen.size
+  const groups = [...seen].filter((id) => /^[nhf][wm]/.test(id)).length
+  let pool
+  if (o && o.say && say.length) pool = say
+  else if (n % 3 === 0) {
+    pool = groups % 2 === 0 ? (wr.length ? wr : mt) : (mt.length ? mt : wr)
+    if (!pool.length) pool = say
+  } else pool = say.length ? say : wr.length ? wr : mt
+  if (!pool.length) return null
+  return pool[Math.min(pool.length - 1, Math.floor(rnd() * pool.length))]
+}
+// 房间里的卡上字：大家都有手机，「拿手机的人」改成「轮到的人」
+export const roomText = (s, o = {}) => cardText(String(s == null ? '' : s).replace(/拿手机的人/g, '轮到的人'), o)
 
 // 卡上的字：{b} 换成被点到的人，{ta} 换成「她」或「TA」
 export function cardText(s, o = {}) {

@@ -1,5 +1,5 @@
 {
-  "name": "得月 WITH MOON",
+  "name": "WRMTHS",
   "appid": "",
   "description": "独立空间的私域社群工具（宁波试点）",
   "versionName": "0.1.0",
@@ -11,7 +11,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "得月 WITH MOON · 宁波原型",
+    "title": "WRMTHS · 破冰游戏",
     "router": { "mode": "hash", "base": "./" },
     "publicPath": "./"
   },

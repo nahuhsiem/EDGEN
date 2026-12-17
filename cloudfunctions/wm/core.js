@@ -13,7 +13,7 @@ var C_EVENT = 'wm_events' // _id = sid + '.' + eid
 // 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
 // 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
 var BOOK_KEY = '..books'
-var VERSION = 3
+var VERSION = 4 // 4 = 0.26 多人破冰房间（room.js）
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
@@ -377,7 +377,7 @@ Store.prototype.patch = function (coll, id, patch) {
 Store.prototype.ensure = function () {
   var db = this.db
   var one = function (name) { return db.createCollection(name).then(function () {}, function () {}) }
-  return one(C_SPACE).then(function () { return one(C_EVENT) })
+  return one(C_SPACE).then(function () { return one(C_EVENT) }).then(function () { return one(room.C_ROOM) }).then(function () { return one(room.C_PULSE) })
 }
 
 // 读一场活动、改它、带着版本号写回去；撞车了就重读重来
@@ -1310,6 +1310,10 @@ var actions = {
   },
 }
 
+// 多人破冰房间（0.26 起）：规矩都在 room.js 里，这里只是把它的几种请求接进来
+var room = require('./room')({ str: str, fail: fail, checkText: checkText })
+Object.keys(room.actions).forEach(function (k) { actions[k] = room.actions[k] })
+
 // 客人改自己的一个预约：改完把我的预约和最新的名额带回去。空间不在了、预约不在了，都算办完（没什么可改的）
 function guestBook(st, d, cx, fn) {
   if (!okId(d.sid) || !okId(d.kid)) return Promise.resolve(fail('bad'))
@@ -1362,5 +1366,5 @@ function handle(event, cx) {
   })
 }
 
-module.exports = { handle: handle, VERSION: VERSION, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, POST_KEY: POST_KEY, MAX_REGS: MAX_REGS, Store: Store,
+module.exports = { handle: handle, VERSION: VERSION, room: room, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, POST_KEY: POST_KEY, MAX_REGS: MAX_REGS, Store: Store,
   _rules: { seatsUsed: seatsUsed, place: place, settle: settle, freeCode: freeCode, cleanBook: cleanBook, slotUse: slotUse, useOf: useOf } }

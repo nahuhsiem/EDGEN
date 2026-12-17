@@ -15,6 +15,14 @@ const files = {
     const u = await cloud.uploadFile({ cloudPath, fileContent: r.fileContent })
     return u.fileID
   },
+  // 破冰房间的小程序码（0.26 起）：扫了直接进这个房间（scene = c=房间号）。权限写在 config.json；
+  // 还没发布的版本要 checkPath: false，envVersion 跟着开房那台手机用的版本走（体验版 = trial）
+  wxacode: async ({ scene, page, env, cloudPath }) => {
+    const r = await cloud.openapi.wxacode.getUnlimited({ scene, page, checkPath: false, envVersion: env, width: 430 })
+    if (!r || !r.buffer) return ''
+    const u = await cloud.uploadFile({ cloudPath, fileContent: r.buffer })
+    return u.fileID
+  },
 }
 
 // 小组里发的字（帖子、评论）先过微信的内容安全检测：云调用 security.msgSecCheck，权限写在 config.json。

@@ -1,10 +1,27 @@
 <template>
   <view class="ice-page">
+  <!-- 首页（0.26 起，小程序只做破冰游戏）：开一个房间、输房间号进朋友的房间；只有一台手机就传着玩 -->
+  <view v-if="home" class="wrap ice-home">
+    <view class="en ice-k">wrmths<text class="zh"> · 破冰游戏</text></view>
+    <view class="h1 ice-ht">第一次见面，</view>
+    <view class="h1 ice-ht2">也能真的连上</view>
+    <view class="muted ice-pv">给朋友的朋友们玩的破冰游戏。每人用自己的手机进同一个房间：看得到谁在、轮到谁，同一张卡一起翻开。最后各写一句话给她；互相都想加的，才交换微信。</view>
+    <button class="btn ice-go" @click="toRoom">开一个房间</button>
+    <view class="label ice-cl">朋友开好了房间？输入房间号</view>
+    <view class="ice-edit">
+      <input class="input ice-code" type="number" :value="codeIn" maxlength="6" placeholder="6 位数字" @input="codeInput" />
+      <button class="btn ice-ok" :disabled="codeIn.length !== 6" @click="joinCode">进</button>
+    </view>
+    <view v-if="lastR" class="ice-acts"><text class="link" @click="backRoom">回到刚才的房间{{ lastR.t ? ' · ' + lastR.t : '' }}</text></view>
+    <view class="ice-or">只有一台手机？</view>
+    <view class="ice-acts"><text class="link" @click="onePhone">一台手机传着玩</text></view>
+    <view class="muted ice-ver">WRMTHS · v0.26.0</view>
+  </view>
   <!-- 开一局（0.24.1 起）：不用空间、不用活动。0.25 起可以写下今晚在场的人，一台手机传着抽 -->
-  <view v-if="start" class="wrap">
+  <view v-else-if="start" class="wrap">
     <view class="en ice-k">icebreaker<text class="zh"> · 破冰卡</text></view>
     <view class="h2 ice-t">开一局破冰卡</view>
-    <view class="muted ice-pv">{{ SHARE_ON ? '不用建空间，也不用报名。开好以后转发到群里，大家点开就能抽，每人用自己的手机。' : '不用建空间，也不用报名。写下今晚在场的人，一台手机传着抽，卡上会点名。' }}</view>
+    <view class="muted ice-pv">{{ SHARE_ON ? '开好以后转发到群里，大家点开就能抽，每人用自己的手机。' : '写下今晚在场的人，一台手机传着抽，卡上会点名。' }}</view>
     <view class="label">这一局叫什么（可以不写）</view>
     <input class="input" v-model="name" :maxlength="GAME_LEN" placeholder="比如：周四晚饭" />
     <view class="label">今晚谁在（可以不写，名字之间空一格）</view>
@@ -67,7 +84,7 @@
     <!-- 点开卡片进来的人：也可以再转给别人（微信认证以后） -->
     <view v-if="it.game && !it.host && SHARE_ON" class="ice-acts"><button class="link-btn" open-type="share" @click="sendTap">转发给朋友</button></view>
     <!-- 直接从卡片打开、前面没有页面：给一条路去得月 -->
-    <view v-if="it.game && solo" class="ice-acts"><text class="link" @click="toApp">去得月看看</text></view>
+    <view v-if="it.game && solo" class="ice-acts"><text class="link" @click="toApp">回到首页</text></view>
     <ShareSheet v-if="sheet" :info="sheet" @close="sheet = null" />
   </view>
   <view v-else class="wrap"><view class="banner">找不到这场活动。</view></view>
@@ -76,20 +93,25 @@
 
 <script setup>
 // 破冰卡（0.24 起，0.25 重写）：三轮、五类卡、一类一种颜色；单独开的一局可以写下在场的人，卡上点名（见 store/icebreak.js）
-// ?new=1 开局，?g=编号&t=名字 是一局（不用空间、不用报名、不联网）；?id= 是活动里的破冰卡
+// 没有参数、或者 ?new=1：首页（0.26 起：开一个房间 / 输房间号 / 一台手机传着玩）；?one=1 开一局传着玩的；
+// ?g=编号&t=名字 是一局（不用空间、不用报名、不联网）；?id= 是活动里的破冰卡
 import { ref, computed } from 'vue'
 import { onLoad, onShow, onShareAppMessage } from '@dcloudio/uni-app'
 import ShareSheet from '../../components/ShareSheet.vue'
 import { state, iceEvent, ymd } from '../../store'
 import { iceOf, iceRounds, roundOf, setRound, curCard, leftIn, drawCard, restartRound, forgetIce, GAME_LEN, gameOf, gamePath, startGame, markSent, wasSent, lastGame, cardText, kindOf, SHARE_ON, namesOf, setNames, turnOf, pairOf, dealTurn, sheOf } from '../../store/icebreak'
+import { lastRoom } from '../../store/room'
 
 const id = ref(''), demo = ref(false), flip = ref(0)
 const start = ref(false), g = ref(''), t = ref(''), asGuest = ref(false), name = ref(''), sheet = ref(null), solo = ref(false)
 const namesIn = ref(''), she = ref(true), editing = ref(false)
+const home = ref(false), codeIn = ref(''), lastR = ref(null)
 onLoad((q) => {
   q = q || {}
   id.value = q.id || ''
-  start.value = q.new === '1'
+  home.value = !q.id && !q.g && q.one !== '1'
+  start.value = q.one === '1'
+  if (home.value) uni.setNavigationBarTitle({ title: 'WRMTHS' })
   g.value = q.g || ''
   t.value = q.t || ''
   // 网页演示里「模拟：朋友点开这张卡片」：同一个浏览器，当作点开的人来看
@@ -99,10 +121,10 @@ onLoad((q) => {
   if (preview.value) forgetIce(key.value) // 预览从头来，不影响活动当天
   // 只有单独开的一局能转发（而且要等微信认证）；活动里的破冰卡、开局页不转发
   // #ifdef MP-WEIXIN
-  if (start.value || !g.value || !SHARE_ON) uni.hideShareMenu({})
+  if (home.value || start.value || !g.value || !SHARE_ON) uni.hideShareMenu({})
   // #endif
 })
-onShow(() => { solo.value = getCurrentPages().length <= 1 })
+onShow(() => { solo.value = getCurrentPages().length <= 1; if (home.value) lastR.value = lastRoom() })
 const it = computed(() => {
   if (g.value) {
     const x = gameOf(g.value, t.value)
@@ -194,10 +216,16 @@ function sendTap() {
   sheet.value = { title: shareTitle(x), path: gamePath(x.g, x.name), image: '', sim: 'friend' }
   // #endif
 }
-const toApp = () => uni.reLaunch({ url: '/pages/map/index' })
+const toApp = () => uni.reLaunch({ url: '/pages/ice/index' })
+// ----- 首页 -----
+const toRoom = () => uni.navigateTo({ url: '/pages/room/index?new=1' })
+const codeInput = (e) => { codeIn.value = String((e && e.detail && e.detail.value) || '').replace(/\D/g, '').slice(0, 6) }
+const joinCode = () => { if (codeIn.value.length === 6) uni.navigateTo({ url: '/pages/room/index?c=' + codeIn.value }) }
+const backRoom = () => { if (lastR.value) uni.navigateTo({ url: '/pages/room/index?r=' + lastR.value.id }) }
+const onePhone = () => uni.navigateTo({ url: '/pages/ice/index?one=1' })
 onShareAppMessage(() => {
   const x = it.value
-  if (!x || !x.game) return { title: '得月 WITH MOON', path: '/pages/map/index' }
+  if (!x || !x.game) return { title: 'WRMTHS · 破冰游戏', path: '/pages/ice/index' }
   return { title: shareTitle(x), path: gamePath(x.g, x.name) }
 })
 </script>
@@ -246,6 +274,13 @@ onShareAppMessage(() => {
 .ice-edit { display: flex; gap: 16rpx; align-items: center; margin-top: 16rpx; }
 .ice-edit .input { flex: 1; }
 .ice-page .ice-ok { width: 140rpx; margin: 0; border-radius: 999rpx; background: #c4707a; border-color: #c4707a; color: #fff; }
+/* 首页 */
+.ice-ht { margin-top: 28rpx; font-size: 52rpx; color: #4a3b3d; }
+.ice-ht2 { font-size: 52rpx; color: #a85a64; margin-bottom: 8rpx; }
+.ice-cl { margin-top: 56rpx; }
+.ice-code { letter-spacing: 8rpx; }
+.ice-or { text-align: center; margin: 72rpx 0 0; font-size: 24rpx; color: #a8999a; letter-spacing: 4rpx; }
+.ice-ver { text-align: center; margin-top: 72rpx; font-size: 20rpx; letter-spacing: 2rpx; }
 .ice-in { animation: ice-in 0.6s ease-out both; }
 @keyframes ice-in { from { opacity: 0; transform: translateY(12rpx); } to { opacity: 1; transform: none; } }
 @media (prefers-reduced-motion: reduce) { .ice-in { animation: none; } }

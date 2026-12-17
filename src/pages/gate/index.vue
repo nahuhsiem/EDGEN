@@ -69,7 +69,7 @@ function scan(t) {
 }
 function asOwner() { enterDemoOwner(); uni.switchTab({ url: '/pages/home/index' }) }
 const add = () => uni.navigateTo({ url: '/pages/space/edit?new=1' })
-const toGame = () => uni.navigateTo({ url: '/pages/ice/index?new=1' })
+const toGame = () => uni.navigateTo({ url: '/pages/ice/index?one=1' })
 function back(s) { switchSpace(s.sid); uni.switchTab({ url: '/pages/home/index' }) }
 </script>
 

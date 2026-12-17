@@ -25,6 +25,14 @@ export function cloudOn() {
 // 这样「先问的先答」：不会出现一份早先取的名单，晚到一步，把刚刚写成功的一行又盖掉。
 let chain = Promise.resolve()
 export function call(action, data, ms = 12000) {
+  // #ifdef H5
+  // 网页里没有云。截多人房间的图时，测试在页面上放一个 __wmCall，把房间的请求交给一朵假云（只认 room 开头的）
+  if (typeof window !== 'undefined' && window.__wmCall && /^room/.test(action)) {
+    const p = chain.then(() => Promise.resolve(window.__wmCall(action, JSON.parse(JSON.stringify(data || {})))).catch(() => ({ ok: false, code: 'net', msg: '' })))
+    chain = p
+    return p
+  }
+  // #endif
   if (!cloudOn()) return Promise.resolve({ ok: false, code: 'off', msg: '' })
   const run = () => new Promise((resolve) => {
     let done = false
@@ -55,6 +63,9 @@ export const isCloudFile = (c) => typeof c === 'string' && /^cloud:\/\//.test(c)
 // 把手机上的一张照片传到云存储。永远不抛错：
 // 成功 → { ok: true, fileID: 'cloud://…' }；照片文件在手机上已经没有了 → code 'nofile'；别的一律 code 'net'（调用的地方再看是不是真的没网）
 export function upload(filePath, cloudPath, ms = 60000) {
+  // #ifdef H5
+  if (typeof window !== 'undefined' && window.__wmUpload && /^(faces|qrs)\//.test(cloudPath)) return Promise.resolve(window.__wmUpload(filePath, cloudPath)).catch(() => ({ ok: false, code: 'net' }))
+  // #endif
   if (!cloudOn()) return Promise.resolve({ ok: false, code: 'off', msg: '' })
   return new Promise((resolve) => {
     let done = false

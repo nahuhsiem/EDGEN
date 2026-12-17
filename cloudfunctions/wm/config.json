@@ -1,5 +1,8 @@
 {
   "permissions": {
-    "openapi": ["security.msgSecCheck"]
+    "openapi": [
+      "security.msgSecCheck",
+      "wxacode.getUnlimited"
+    ]
   }
 }

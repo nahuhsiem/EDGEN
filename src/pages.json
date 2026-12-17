@@ -1,6 +1,24 @@
 {
   "pages": [
     {
+      "path": "pages/ice/index",
+      "style": {
+        "navigationBarTitleText": "破冰卡",
+        "navigationBarBackgroundColor": "#fbf6f1",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf6f1"
+      }
+    },
+    {
+      "path": "pages/room/index",
+      "style": {
+        "navigationBarTitleText": "破冰房间",
+        "navigationBarBackgroundColor": "#fbf6f1",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf6f1"
+      }
+    },
+    {
       "path": "pages/map/index",
       "style": {
         "navigationBarTitleText": "宁波",
@@ -237,15 +255,6 @@
       }
     },
     {
-      "path": "pages/ice/index",
-      "style": {
-        "navigationBarTitleText": "破冰卡",
-        "navigationBarBackgroundColor": "#fbf6f1",
-        "navigationBarTextStyle": "black",
-        "backgroundColor": "#fbf6f1"
-      }
-    },
-    {
       "path": "pages/keep/make",
       "style": {
         "navigationBarTitleText": "月光标本"
@@ -319,7 +328,7 @@
   },
   "globalStyle": {
     "navigationBarTextStyle": "black",
-    "navigationBarTitleText": "得月 WITH MOON",
+    "navigationBarTitleText": "WRMTHS",
     "navigationBarBackgroundColor": "#ffffff",
     "backgroundColor": "#ffffff",
     "h5": {
