@@ -17,10 +17,18 @@
         <view class="hi-q">{{ ev.ask ? '你问的「' + ev.ask + '」' : 'TA 报名时写的' }}</view>
         <view class="hi-a">{{ hi }}</view>
       </view>
+      <!-- 留念票、付款（0.24 起）：签到的时候顺手记 -->
+      <view v-if="cur && (ev.kp || regTotal(ev, cur) > 0 || cur.kp || cur.paid)" class="ck-kp">
+        <text class="ck-kp-k">{{ cur.kp ? '留念票' : '普通票' }}<text v-if="regTotal(ev, cur) > 0"> · 合计 {{ yuan(regTotal(ev, cur)) }}</text></text>
+        <view class="ck-kp-m">
+          <text v-if="regTotal(ev, cur) > 0 || cur.paid" :class="['kpm-t', cur.paid && 'on']" @click="mark('paid')">{{ cur.paid ? '已付' : '未付' }}</text>
+          <text v-if="cur.kp" :class="['kpm-t', cur.gave && 'on']" @click="mark('gave')">{{ cur.gave ? '已给' : '未给' }}</text>
+        </view>
+      </view>
     </view>
     <view class="sec"><text class="sec-t">未签到</text></view>
     <view v-for="r in pending" :key="r.memberId" class="card between">
-      <text>{{ memberById(r.memberId)?.name }}<text v-if="r.plusOne" class="muted"> +1</text></text>
+      <text>{{ memberById(r.memberId)?.name }}<text v-if="r.plusOne" class="muted"> +1</text><text v-if="r.kp" class="muted"> · 留念票</text></text>
       <button class="btn small" @click="quick(r)">手动签到</button>
     </view>
     <view v-if="!pending.length" class="muted">全部到齐</view>
@@ -30,9 +38,18 @@
 <script setup>
 import { ref, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { eventById, memberById, seatsUsed, checkInByCode, checkInReg, isReal, isOwn, answerOf } from '../../store'
+import { eventById, memberById, seatsUsed, checkInByCode, checkInReg, isReal, isOwn, answerOf, regTotal, yuan, markReg } from '../../store'
 import { pull, net } from '../../store/sync'
 const id = ref(''), code = ref(''), msg = ref(''), ok = ref(false), hi = ref('')
+// 刚签到（或者已经签过）的这一位：留念票、付款
+const curReg = ref(null)
+const cur = computed(() => (curReg.value && ev.value ? ev.value.registrations.find((r) => r === curReg.value || (!!r.rid && r.rid === curReg.value.rid)) || null : null))
+function mark(f) {
+  const r = cur.value
+  if (!r) return
+  const x = markReg(ev.value, r, f, !r[f])
+  if (!x.ok && x.msg) uni.showToast({ title: x.msg, icon: 'none' })
+}
 onLoad((q) => (id.value = q.id))
 // 签到前先看一眼云上的名单：刚刚才报名的人也要签得上
 onShow(() => { pull() })
@@ -41,7 +58,7 @@ const confirmed = computed(() => ev.value.registrations.filter((r) => r.status =
 const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length)
 const pending = computed(() => confirmed.value.filter((r) => !r.checkedIn))
 // 签上了（或者已经签过）：名字在提示里，报名时的回答放在下面
-function shown(x) { msg.value = x.msg; ok.value = x.ok; code.value = ''; hi.value = x.reg ? answerOf(ev.value, x.reg) : '' }
+function shown(x) { msg.value = x.msg; ok.value = x.ok; code.value = ''; hi.value = x.reg ? answerOf(ev.value, x.reg) : ''; curReg.value = x.reg || null }
 async function doCheck() {
   const c = code.value
   let r = checkInByCode(ev.value, c)
@@ -78,4 +95,9 @@ function scan() {
 .hi { margin-top: 24rpx; padding: 24rpx 0 4rpx; border-top: 1px solid var(--line); }
 .hi-q { font-size: 22rpx; color: var(--stone); line-height: 1.6; }
 .hi-a { font-family: var(--f-title); font-size: 34rpx; line-height: 1.6; margin-top: 8rpx; color: var(--ink); white-space: pre-wrap; }
+.ck-kp { display: flex; justify-content: space-between; align-items: center; margin-top: 24rpx; padding-top: 20rpx; border-top: 1px solid var(--line); }
+.ck-kp-k { font-size: 26rpx; color: var(--ink); }
+.ck-kp-m { display: flex; gap: 28rpx; }
+.kpm-t { font-size: 24rpx; color: var(--stone); border-bottom: 1px solid var(--line); line-height: 1.6; }
+.kpm-t.on { color: var(--ink); border-bottom-color: var(--ink); }
 </style>

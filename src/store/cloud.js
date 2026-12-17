@@ -76,6 +76,26 @@ export function upload(filePath, cloudPath, ms = 60000) {
   })
 }
 
+// 把云上的一张照片下载到手机上（画「存为图片」时用）。永远不抛错：{ ok: true, path } 或 { ok: false }
+export function download(fileID, ms = 30000) {
+  if (!cloudOn() || !isCloudFile(fileID)) return Promise.resolve({ ok: false })
+  return new Promise((resolve) => {
+    let done = false
+    let timer = null
+    const end = (r) => { if (done) return; done = true; clearTimeout(timer); resolve(r) }
+    timer = setTimeout(() => end({ ok: false }), ms)
+    // #ifdef MP-WEIXIN
+    try {
+      wx.cloud.downloadFile({
+        fileID, config: { env: CLOUD_ENV },
+        success: (r) => end(r && r.tempFilePath ? { ok: true, path: r.tempFilePath } : { ok: false }),
+        fail: () => end({ ok: false }),
+      })
+    } catch (e) { end({ ok: false }) }
+    // #endif
+  })
+}
+
 // 手机上存下来的一张照片已经传到云上、用不着了：删掉，给后面的照片腾地方（微信给每个小程序存文件的地方只有 10 MB）
 export function dropLocal(filePath) {
   if (!isLocalFile(filePath)) return

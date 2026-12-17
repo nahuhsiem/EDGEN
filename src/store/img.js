@@ -2,6 +2,7 @@ import { reactive } from 'vue'
 import { state } from './index'
 import { art } from './art'
 import { isLocalFile } from './cloud'
+import { draftFiles } from './keep'
 // 图片：上传的用 src；示例数据用种子生成
 export const imgSrc = (img) => (img && img.src) || art(img?.seed || 'x', state.type, img?.ratio || 1.25)
 
@@ -98,6 +99,8 @@ export function sweepFiles() {
   world(state)
   Object.values(state.g.shelf || {}).forEach(world)
   ;(state.g.out || []).forEach((o) => { if (o.t === 'post') pics(o.imgs) })
+  // 还没送出去的月光标本草稿里的照片
+  draftFiles().forEach(take)
   // 记着「这张已经传过」的：照片文件不在了，记录也不用留
   const ups = state.g.ups || {}
   Object.keys(ups).forEach((p) => { if (!used[p]) delete ups[p] })

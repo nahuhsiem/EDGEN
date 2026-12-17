@@ -15,6 +15,11 @@
       </view>
     </view>
 
+    <view v-if="kept" class="sec-g">
+      <view class="g-k">你收到的</view>
+      <view class="pick" @click="toKeeps"><text>我的标本</text><text class="pick-l">主理人送的 ›</text></view>
+    </view>
+
     <view class="sec-g">
       <view class="g-k">主理人</view>
       <view class="g-p">你有一家店？把它放上得月：发活动，转发给朋友和熟客。</view>
@@ -40,7 +45,12 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { scanIn, realSpaces, switchSpace, enterDemoOwner } from '../../store'
 import { showFlash } from '../../store/flash'
 import { TEMPLATES, TYPE_KEYS, SAMPLE_TAG } from '../../store/templates'
-onShow(() => showFlash())
+import { K } from '../../store/keep'
+import { pullKeeps } from '../../store/sync'
+// 换了手机、这台手机上还没有空间：在各家空间收到的月光标本，按这个微信号找回来
+onShow(() => { showFlash(); pullKeeps() })
+const kept = computed(() => Object.keys(K.m).length > 0)
+const toKeeps = () => uni.navigateTo({ url: '/pages/keep/list' })
 const open = ref(false)
 // 从「你的第一块」页返回时带 open=1：示例列表直接展开，换一家再看
 onLoad((q) => { if (q && q.open) open.value = true })

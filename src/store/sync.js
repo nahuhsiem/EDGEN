@@ -13,6 +13,7 @@ import { setGroup, putPost, dropCached, dropCachedCm, viewOf } from './gcache'
 import { miniOf } from './mini'
 import { mineOf, mineFromCloud, mineStatus, rowsIn } from './answers'
 import { iceData } from './icebreak'
+import { fetchMyKeeps, setHide, hideSent, pendingHides } from './keep'
 
 // 给页面看的状态：on = 这台手机连着云；bad = 最近一次没发出去（多半是没网）
 export const net = reactive({ on: false, bad: false, at: 0 })
@@ -22,7 +23,7 @@ const isRealKind = (k) => k === 'own' || k === 'remote'
 const worldOf = (sid) => (state.sid === sid && isRealKind(state.kind) && !state.preview ? state : state.g.shelf[sid] || null)
 const eventOf = (w, eid) => (w && w.events ? w.events.find((e) => e.id === eid) : null) || null
 const queued = (test) => state.g.out.some(test)
-const ROSTER = ['add', 'remove', 'check']
+const ROSTER = ['add', 'remove', 'check', 'mark']
 const rosterBusy = (sid, eid) => queued((o) => o.sid === sid && o.eid === eid && ROSTER.includes(o.t))
 // 页面用：我这场的报名是不是还排着队没发出去
 export const joinQueued = (sid, eid) => queued((o) => o.t === 'join' && o.sid === sid && o.eid === eid)
@@ -53,11 +54,14 @@ function bookData(w) {
 // 键的顺序不算的 JSON（云上的数据库读回来时键的顺序可能变）
 const stable = (v) => (Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
   : v && typeof v === 'object' ? '{' + Object.keys(v).sort().map((k) => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}' : JSON.stringify(v === undefined ? null : v))
-// suit = 这场适合谁，ask = 想问来的人一个问题，ice = 破冰卡的设置（0.24 起；旧的云函数不认得、也不会带回来，手机上的照旧留着）
-const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc', 'suit', 'ask', 'ice']
+// suit = 这场适合谁，ask = 想问来的人一个问题，ice = 破冰卡的设置，kp = 留念票的设置
+// （0.24 起；旧的云函数不认得、也不会带回来，手机上的照旧留着）
+const EV_FIELDS = ['title', 'date', 'time', 'place', 'capacity', 'price', 'membersOnly', 'allowPlusOne', 'desc', 'suit', 'ask', 'ice', 'kp']
+// 留念票：{ price, what, n }，不提供就是 null
+const kpData = (e) => (e && e.kp && Number(e.kp.n) > 0 ? { price: Number(e.kp.price) || 0, what: String(e.kp.what || ''), n: Number(e.kp.n) } : null)
 function eventData(e, keep) {
   return { title: e.title, date: e.date, time: e.time, place: e.place, capacity: e.capacity, price: e.price, membersOnly: !!e.membersOnly, allowPlusOne: !!e.allowPlusOne, desc: e.desc || '',
-    suit: e.suit || '', ask: e.ask || '', ice: iceData(e), cover: keep ? '' : coverOut(e.cover) }
+    suit: e.suit || '', ask: e.ask || '', ice: iceData(e), kp: kpData(e), cover: keep ? '' : coverOut(e.cover) }
 }
 const coverOut = (c) => (isCloudFile(c) ? c : '')
 // 这位是谁带来的。本机记的是邀请码或「by:名字」，云上只记名字
@@ -76,7 +80,14 @@ function rowData(w, reg) {
   const m = w.members.find((x) => x.id === reg.memberId)
   if (!m) return null
   if (!reg.rid) reg.rid = newRid()
-  return { rid: reg.rid, gid: m.gid || '', name: m.name, plusOne: !!reg.plusOne, status: reg.status, code: reg.code, checkedIn: !!reg.checkedIn, by: byOf(w, m) }
+  return { rid: reg.rid, gid: m.gid || '', name: m.name, plusOne: !!reg.plusOne, status: reg.status, code: reg.code, checkedIn: !!reg.checkedIn, by: byOf(w, m),
+    kp: reg.kp || reg.kw || reg.kx ? 1 : 0, paid: reg.paid ? 1 : 0, gave: reg.gave ? 1 : 0 }
+}
+// 名单上一行的留念票、付款、给了没有，以云上的为准（旧的云函数不带这几项：不动）
+const KP_KEYS = ['kp', 'kw', 'kx', 'paid', 'gave']
+function kpRowIn(reg, row) {
+  if (!reg || !row || row.kp === undefined) return
+  KP_KEYS.forEach((k) => { if (row[k]) { if (reg[k] !== 1) reg[k] = 1 } else if (reg[k] !== undefined) delete reg[k] })
 }
 
 // ---------- 把云上的东西落到本机 ----------
@@ -84,6 +95,9 @@ function seatsIn(ev, s) {
   if (!s) return
   if (!ev.seats) ev.seats = { used: s.used, wait: s.wait, cap: s.cap }
   else ['used', 'wait', 'cap'].forEach((k) => { if (ev.seats[k] !== s[k]) ev.seats[k] = s[k] })
+  // 留念票还有没有（0.24 起；只说有没有）
+  if (s.kpLeft !== undefined) { if (ev.seats.kpLeft !== s.kpLeft) ev.seats.kpLeft = s.kpLeft }
+  else if (ev.seats.kpLeft !== undefined) delete ev.seats.kpLeft
 }
 // 云上的封面落到手机上：以云上的为准（主理人在另一台手机上换了、去掉了，这里跟着变）。
 // 例外：主理人这台手机上刚选、还没传上去的照片（手机上的文件），别让云上原来那张把它盖掉
@@ -98,6 +112,7 @@ function eventIn(ev, d) {
     if (d[k] === undefined) return
     // 破冰卡的设置是一个小对象：内容一样就不换（不然每次取回来都算改过）
     if (k === 'ice') { const v = iceData(d); if (stable(v) !== stable(ev.ice === undefined ? null : iceData(ev))) ev.ice = v; return }
+    if (k === 'kp') { const v = kpData(d); if (stable(v) !== stable(kpData(ev))) ev.kp = v; return }
     if (ev[k] !== d[k]) ev[k] = d[k]
   })
   coverIn(ev, d.cover)
@@ -259,6 +274,7 @@ function applyRoster(w, ev, rows, settled) {
       }
       if (reg.no) delete reg.no
       if (reg.tries) delete reg.tries
+      kpRowIn(reg, row)
       if (m) { if (row.gid && !m.gid) m.gid = row.gid; follow(m, row) }
       return reg
     }
@@ -270,6 +286,7 @@ function applyRoster(w, ev, rows, settled) {
     if (row.gid && !m.gid) m.gid = row.gid
     follow(m, row)
     reg = { memberId: m.id, plusOne: !!row.plusOne, status, code, checkedIn: !!row.checkedIn, rid: row.rid, up: 1 }
+    kpRowIn(reg, row)
     if (row.live) reg.live = 1
     if (reg.checkedIn) m.visits = (m.visits || 0) + 1
     return reg
@@ -355,6 +372,8 @@ function mineIn(w, ev, my) {
     if (mine.rid !== my.rid) mine.rid = my.rid
     if (mine.cloud !== 1) mine.cloud = 1
     if (mine.no) delete mine.no
+    // 留念票、主理人记下的付款：云上的为准。我刚换了票、还没发出去的除外
+    if (!queued((o) => o.t === 'kpset' && o.sid === w.sid && o.eid === ev.id)) kpRowIn(mine, my)
     if (ev.dropped) delete ev.dropped
     // 我的回答：云上记着的为准（换了手机也找得回来）。我刚改了、还没发出去的除外
     if (my.ans !== undefined && !queued((o) => o.t === 'ans' && o.sid === w.sid && o.eid === ev.id)) mineFromCloud(w.sid, ev.id, my.ans)
@@ -520,6 +539,9 @@ async function pushEvent(sid, eid) {
       // 破冰卡里自己写的卡有没通过内容检测的：云上拿掉了，这里也跟着拿掉，记下几张（活动页上告诉主理人）
       if (r.iceOff && r.ice && !queued((o) => o.t === 'event' && o.sid === sid && o.eid === eid && !o.fly)) { e2.ice = iceData({ ice: r.ice }); e2.iceOff = r.iceOff }
       else if (!r.iceOff && e2.iceOff) delete e2.iceOff
+      // 留念票没按我说的改（已经有人拿着，不能关掉、不能更少）：跟着云上存下来的那一份，活动页上说一声
+      if (r.kpNote && r.kp !== undefined && !queued((o) => o.t === 'event' && o.sid === sid && o.eid === eid && !o.fly)) { e2.kp = kpData({ kp: r.kp }); e2.kpNote = r.kpNote }
+      else if (!r.kpNote && e2.kpNote) delete e2.kpNote
     } }
   }
   if (r.code === 'unknown') { const w2 = worldOf(sid); if (w2 && w2.cloud) w2.cloud = 0; return { v: AGAIN } } // 云上没有这家空间：下次先把空间传上去
@@ -546,8 +568,9 @@ async function pushRoster(op) {
     const reg = ev ? ev.registrations.find((x) => x.rid === rid) : null
     const row = reg ? rowData(w, reg) : null
     if (!row) return { v: DROP }
-    r = await call('ownerAdd', { sid, eid, rid, name: row.name, gid: row.gid, plusOne: row.plusOne, code: row.code, by: row.by })
+    r = await call('ownerAdd', { sid, eid, rid, name: row.name, gid: row.gid, plusOne: row.plusOne, code: row.code, by: row.by, kp: row.kp, paid: row.paid })
   } else if (op.t === 'remove') r = await call('ownerRemove', { sid, eid, rid })
+  else if (op.t === 'mark') r = await call('ownerMark', { sid, eid, rid, f: op.f, on: !!op.on })
   else r = await call('checkIn', { sid, eid, rid, on: op.on !== false })
   if (r.ok) {
     return { v: DONE, after: () => {
@@ -563,6 +586,15 @@ async function pushRoster(op) {
   }
   if (r.code === 'denied') return { v: DROP, after: () => refuse(sid) }
   const v = verdict(r)
+  if (v === DROP && op.t === 'mark' && Array.isArray(r.regs)) {
+    // 没记上（留念票已经没有了之类）：名单按云上的改回来，活动页上说一声
+    return { v, after: () => {
+      const w2 = worldOf(sid), e2 = eventOf(w2, eid)
+      if (!w2 || w2.kind !== 'own' || !e2) return
+      e2.kpNo = r.code || 'no'
+      rosterIn(w2, e2, r.regs)
+    } }
+  }
   if (v === DROP && op.t === 'add') {
     // 云上不收这一行（比如名单已经满了）：本机留着，但不再反复试
     return { v, after: () => { const e2 = eventOf(worldOf(sid), eid), x = e2 ? e2.registrations.find((y) => y.rid === rid) : null; if (x) x.no = 1 } }
@@ -580,7 +612,7 @@ async function pushJoin(op) {
   const reg = ev && m ? ev.registrations.find((x) => x.memberId === m.id) : null
   if (!reg) return { v: DROP } // 已经取消了
   if (!m.gid) m.gid = myGid()
-  const r = await call('signUp', { sid, eid, name: m.name, gid: m.gid, plusOne: !!reg.plusOne, code: reg.code, by: w.inviter || '' })
+  const r = await call('signUp', { sid, eid, name: m.name, gid: m.gid, plusOne: !!reg.plusOne, code: reg.code, by: w.inviter || '', kp: !!(reg.kp || reg.kw || reg.kx) })
   const mineNow = () => {
     const w2 = worldOf(sid), e2 = eventOf(w2, eid)
     const i = e2 && w2.kind === 'remote' && w2.meId ? e2.registrations.findIndex((x) => x.memberId === w2.meId) : -1
@@ -600,6 +632,9 @@ async function pushJoin(op) {
       if (reg2 && r.my && !queued((o) => o.sid === sid && o.eid === eid && (o.t === 'join' || o.t === 'quit'))) {
         Object.assign(reg2, { plusOne: !!r.my.plusOne, status: r.my.status, code: String(r.my.code || reg2.code), checkedIn: !!r.my.checkedIn, rid: r.my.rid, cloud: 1 })
         if (reg2.no) delete reg2.no
+        // 留念票：云上给了没有（同时报名的人多，可能刚好没有了）。云函数还是旧的（不带这一项）：就是普通票
+        if (r.my.kp !== undefined) { if (!queued((o) => o.t === 'kpset' && o.sid === sid && o.eid === eid)) kpRowIn(reg2, r.my) }
+        else KP_KEYS.forEach((k) => { if (reg2[k] !== undefined) delete reg2[k] })
       }
     } }
   }
@@ -804,11 +839,60 @@ async function pushPlain(action, data) {
   const r = await call(action, data)
   return { v: verdict(r) }
 }
+
+// ---------- 留念票：客人换票（0.24 起） ----------
+// 换成了：按云上那一行落到票上。没换成（没有了、活动开始了、主理人记过付款……）：票改回云上的样子，写明为什么
+async function pushKpSet(op) {
+  const sid = op.sid, eid = op.eid
+  const w = worldOf(sid)
+  if (!w || w.kind !== 'remote') return { v: DROP }
+  const r = await call('kpSet', { sid, eid, on: !!op.on })
+  const mine = () => {
+    const w2 = worldOf(sid), e2 = eventOf(w2, eid)
+    const reg2 = e2 && w2.kind === 'remote' && w2.meId ? e2.registrations.find((x) => x.memberId === w2.meId) : null
+    return { e2, reg2 }
+  }
+  // 后面还排着我又换的一次：这次的回答就不往票上写了
+  const later = () => queued((o) => o.t === 'kpset' && o.sid === sid && o.eid === eid && !o.fly)
+  if (r.ok) return { v: DONE, after: () => { const { e2, reg2 } = mine(); if (e2) seatsIn(e2, r.seats); if (reg2 && !later()) { kpRowIn(reg2, r.my); if (reg2.kpNo) delete reg2.kpNo } } }
+  const v = verdict(r)
+  if (v !== DROP) return { v }
+  return { v, after: () => {
+    const { e2, reg2 } = mine()
+    if (!e2) return
+    if (r.seats) seatsIn(e2, r.seats)
+    if (!reg2 || later()) return
+    if (r.my) kpRowIn(reg2, r.my)
+    else if (r.code === 'bad') KP_KEYS.forEach((k) => { if (reg2[k] !== undefined) delete reg2[k] }) // 云函数还是旧的：不认得换票，就是普通票
+    reg2.kpNo = r.code || 'no'
+  } }
+}
+
+// ---------- 我的标本：藏起来、放回来（0.24 起） ----------
+// 云上那一份已经不在了（主理人撤销了签到）：也算说完了。云端还没更新（不认识这个动作）：手机上记着，下次取标本时再排
+async function pushKeepHide(op) {
+  const r = await call('keepHide', { sid: op.sid, eid: op.eid, hide: !!op.on })
+  const v = verdict(r)
+  if (v === DONE || r.code === 'none') hideSent(op.sid, op.eid, !!op.on)
+  return { v }
+}
+export function hideMyKeep(sid, eid, on) {
+  setHide(sid, eid, on)
+  dropOps((o) => o.t === 'khide' && o.sid === sid && o.eid === eid)
+  markOp({ t: 'khide', sid, eid, on: !!on })
+}
+// 取「我的标本」；取到了（云端认得标本）再把手机上记着、还没排上队的藏起来/放回来补排上
+export async function pullKeeps(force) {
+  const got = await fetchMyKeeps(force)
+  if (got) pendingHides().forEach((h) => { if (!queued((o) => o.t === 'khide' && o.sid === h.sid && o.eid === h.eid)) markOp({ t: 'khide', sid: h.sid, eid: h.eid, on: h.on }) })
+  return got
+}
 function sendOp(op) {
   switch (op.t) {
     case 'space': return pushSpace(op.sid)
     case 'event': return pushEvent(op.sid, op.eid)
-    case 'add': case 'remove': case 'check': return pushRoster(op)
+    case 'add': case 'remove': case 'check': case 'mark': return pushRoster(op)
+    case 'kpset': return pushKpSet(op)
     case 'join': return pushJoin(op)
     case 'quit': return pushQuit(op)
     case 'ans': return pushAnswer(op)
@@ -821,6 +905,7 @@ function sendOp(op) {
     case 'post': return pushPost(op)
     case 'comment': return pushComment(op)
     case 'like': case 'unpost': case 'uncomment': case 'pmod': return pushGroupOp(op)
+    case 'khide': return pushKeepHide(op)
     default: return Promise.resolve({ v: DROP })
   }
 }

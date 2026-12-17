@@ -11,6 +11,7 @@ import { cloudOn, shareImage } from './cloud'
 import { G, forgetGroup } from './gcache'
 import { miniOf } from './mini'
 import { mineOf, setMine, rowAnswer } from './answers'
+import { art } from './art'
 
 const KEY = 'edgen-v8'
 let seq = Date.now()
@@ -66,6 +67,15 @@ const NAMES = ['林晓雯', '陈一舟', '周可', '王思远', '徐静', '应�
 
 // 哪些空间默认是「预约制」：不预约不能进门
 const APPT = { gallery: true, boutique: true, bookstore: false, cafe: false, restaurant: true, bar: false }
+// 示例空间第一场的留念票：价钱、含什么
+const KEEPSAKE = {
+  gallery: { price: 68, what: '一张这次展览的小版画，和一份展览手册' },
+  cafe: { price: 69, what: '杯测后带走一包 100 克的新豆，和一张手写的风味卡' },
+  restaurant: { price: 458, what: '主厨手写的这晚的菜单，和一小罐自家腌的冬菜' },
+  bookstore: { price: 48, what: '这本书一册，夹着当天的手写书签' },
+  boutique: { price: 88, what: '一只手缝的小布袋，装着新系列的面料小样' },
+  bar: { price: 228, what: '一只刻了当天日期的品鉴杯，带走' },
+}
 const NOTE = {
   gallery: '本空间为预约制。请按预约时间到达，迟到 15 分钟以上时段会顺延给下一位。展厅内可拍照，请勿使用闪光灯。',
   cafe: '座位保留 15 分钟。临时有事请在小程序里取消，把位置留给别人。',
@@ -129,10 +139,14 @@ function seed(type) {
     allowPlusOne: true,
     registrations: [],
   }))
-  events.push({ id: 'e0', title: '十一月社群小聚', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '上个月的小聚，谢谢每一位来的人。', ...daysFromNow(-9, '19:00'), allowPlusOne: true,
+  events.push({ id: 'e0', title: '社群小聚', place: '店内', capacity: 20, membersOnly: true, price: 0, desc: '上次的小聚，谢谢每一位来的人。', ...daysFromNow(-9, '19:00'), allowPlusOne: true,
     registrations: ['m1', 'm2', 'm3', 'm5', 'm7', 'm10'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
-  events.push({ id: 'e00', title: '十月附近散步', place: '店门口集合', capacity: 12, membersOnly: false, price: 0, desc: '主理人带大家走了一圈附近。', ...daysFromNow(-30, '16:00'), allowPlusOne: false,
-    registrations: ['m1', 'm3', 'm4', 'm7', 'm9'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
+  events.push({ id: 'e00', title: '附近散步', place: '店门口集合', capacity: 12, membersOnly: false, price: 0, desc: '主理人带大家走了一圈附近。', ...daysFromNow(-30, '16:00'), allowPlusOne: false,
+    registrations: ['m1', 'm3', 'm4', 'm7', 'm9', 'm10'].map((m) => ({ memberId: m, plusOne: false, status: 'confirmed', code: code6(), checkedIn: true })) })
+  // 那次散步，主理人已经送过月光标本（0.24 起）：社群成员的「我的标本」里一打开就有一份
+  { const e = events[events.length - 1], t = Date.parse(`${e.date}T20:00:00+08:00`)
+    e.keep = { photo: art(`${type}-walk`, type, 1), line: '那天走得很慢，谢谢你们陪我看附近。', notes: { m10: '你一路在拍落叶。下次散步，等你带照片来。' },
+      to: e.registrations.map((r) => r.memberId), hid: [], at: t, upd: t } }
   // 第一个活动预置一些报名，第二个活动接近满员
   ;['m1', 'm2', 'm3', 'm4', 'm6'].forEach((m, i) =>
     events[0].registrations.push({ memberId: m, plusOne: i % 2 === 0, status: 'confirmed', code: code6(), checkedIn: false })
@@ -140,6 +154,10 @@ function seed(type) {
   // 第一场演示「这场适合谁」和报名时的问题（0.24 起），前三位写了回答（只有主理人看得到）
   Object.assign(events[0], { suit: '一个人来也不尴尬', ask: '最近什么事让你开心？' })
   ;['上周第一次自己烤了面包，居然成功了。', '换了新工作，离这里很近。', '想认识几个周末能一起出门的人。'].forEach((t, i) => { events[0].registrations[i].ans = t })
+  // 第一场也演示留念票（0.24 起）：两位选了，一位已经付过
+  events[0].kp = { ...KEEPSAKE[type], n: 6 }
+  Object.assign(events[0].registrations[0], { kp: 1, paid: 1 })
+  events[0].registrations[3].kp = 1
   const cap2 = events[1].capacity
   members.slice(0, Math.min(cap2, 9)).forEach((m) =>
     events[1].registrations.push({ memberId: m.id, plusOne: false, status: 'confirmed', code: code6(), checkedIn: false })
@@ -273,13 +291,106 @@ export const seatsUsed = (ev) =>
 export const waitlist = (ev) => ev.registrations.filter((r) => r.status === 'waitlist')
 export const myReg = (ev, memberId) => ev.registrations.find((r) => r.memberId === memberId)
 
-export function register(ev, memberId, plusOne) {
+// kp = 选了留念票（0.24 起；这场提供的话）
+export function register(ev, memberId, plusOne, kp) {
   if (myReg(ev, memberId)) return { ok: false, msg: '已经报过名了' }
   const need = 1 + (plusOne ? 1 : 0)
   const full = seatsUsed(ev) + need > ev.capacity || waitlist(ev).length > 0
   const reg = { memberId, plusOne: !!plusOne, status: full ? 'waitlist' : 'confirmed', code: code6(), checkedIn: false }
+  const gone = kp && ev.kp ? kpWant(ev, reg) : false
   ev.registrations.push(reg)
-  return { ok: true, reg, msg: full ? '名额已满，已加入候补' : '报名成功' }
+  return { ok: true, reg, kpGone: gone, msg: full ? '名额已满，已加入候补' : gone ? '报上了，留念票刚好没有了' : '报名成功' }
+}
+
+// ---------- 留念票（0.24 起） ----------
+// ev.kp = { price, what, n }：普通票之外的另一种票，主理人定价钱、含什么（60 字）、一共几张。没有 = 不提供。
+// 名单上一行：kp = 拿着一张；kw = 在候补、想要（补上的时候还有才算）；kx = 想要、但轮到 TA 时没有了（这次是普通票）；
+// paid = 主理人记下付过了；gave = 主理人记下留念的东西给了。一次报名最多一张，带来的朋友按普通票。
+// 规矩和云上一样（cloudfunctions/wm/core.js 的 kpWant / kpPlace / kpSet / ownerMark）；连着云的真实空间以云上为准
+export const kpHeld = (ev) => (ev.registrations || []).filter((r) => r.kp).length
+// 留念票还有没有（只说有没有，不说还剩几张）。朋友的手机只知道自己那一行：按云上说的；主理人、示例空间按名单数
+export function kpLeft(ev) {
+  if (!ev || !ev.kp) return false
+  if (state.preview) {
+    const own = state.g.shelf[state.sid]
+    const e = own && (own.events || []).find((x) => x.id === ev.id)
+    return e ? kpHeld(e) < ev.kp.n : true
+  }
+  if (state.kind === 'remote') return !(ev.seats && ev.seats.kpLeft === 0)
+  return kpHeld(ev) < ev.kp.n
+}
+// 新的一行想要留念票：确认了的还有就给（没有了就记下没轮上，回答 true）；候补的只记下想要
+function kpWant(ev, r) {
+  if (r.status === 'waitlist') { r.kw = 1; return false }
+  if (kpLeft(ev)) { r.kp = 1; return false }
+  r.kx = 1
+  return true
+}
+// 候补补上的这一刻：想要的，还有就给
+function kpPlace(ev, r) {
+  if (!r.kw) return
+  delete r.kw
+  if (!ev.kp) return
+  if (kpHeld(ev) < ev.kp.n) { r.kp = 1; delete r.kx } else r.kx = 1
+}
+// 价钱怎么写
+export const yuan = (n) => (Number(n) > 0 ? '¥' + Number(n) : '免费')
+// 一次报名一共多少：自己那张（留念票或者普通票），加上带来的朋友（按普通票）
+export const totalOf = (ev, kp, plusOne) => (kp && ev.kp ? Number(ev.kp.price) || 0 : Number(ev.price) || 0) + (plusOne ? Number(ev.price) || 0 : 0)
+export const regTotal = (ev, reg) => totalOf(ev, !!(reg && reg.kp), !!(reg && reg.plusOne))
+// 名单上一行是哪种票（给主理人看）
+export const kpKind = (r) => (r.kp ? '留念票' : r.kw ? '候补 · 想要留念票' : '普通票')
+const KP_NO = { kpgone: '留念票没有了', paid: '主理人已经记下付过钱了。要换票，先跟 TA 说一声', started: '活动已经开始，不能再换了', nokp: '主理人把留念票关掉了', noreg: '报名还没到主理人那里，过一会儿再换' }
+export const kpRefused = (code) => KP_NO[code] || '没换成，过一会儿再试'
+// 客人：换成留念票（候补中的只是记下「补上时想要」），或者换回普通票。活动开始以后、主理人记过付款的不能自己换
+export function setMyKp(ev, on) {
+  const reg = ev && me.value ? myReg(ev, me.value.id) : null
+  if (!reg) return { ok: false, msg: '先报名' }
+  if (reg.kpNo) delete reg.kpNo
+  if (hasStarted(ev)) return { ok: false, msg: KP_NO.started }
+  if (on) {
+    if (!ev.kp) return { ok: false, msg: KP_NO.nokp }
+    if (reg.kp || (reg.status === 'waitlist' && reg.kw)) return { ok: true, msg: '' }
+    if (reg.paid || reg.gave) return { ok: false, msg: KP_NO.paid }
+    if (reg.status === 'waitlist') { reg.kw = 1; delete reg.kx }
+    else if (!kpLeft(ev)) return { ok: false, msg: KP_NO.kpgone }
+    else { reg.kp = 1; delete reg.kw; delete reg.kx }
+  } else {
+    if (!reg.kp && !reg.kw && !reg.kx) return { ok: true, msg: '' }
+    if (reg.kp && (reg.paid || reg.gave)) return { ok: false, msg: KP_NO.paid }
+    delete reg.kp; delete reg.kw; delete reg.kx
+  }
+  // 连着云：告诉云端（报名本身还排着没发的话，报名那一条发的时候会带上，不用另发）
+  if (answersOnCloud() && state.kind === 'remote' && !state.g.out.some((o) => o.t === 'join' && o.sid === state.sid && o.eid === ev.id)) {
+    dropOps((o) => o.t === 'kpset' && o.sid === state.sid && o.eid === ev.id)
+    markOp({ t: 'kpset', sid: state.sid, eid: ev.id, on: !!on })
+  }
+  return { ok: true, msg: !on ? '换回普通票了' : reg.status === 'waitlist' ? '记下了：补上的时候还有，就是留念票' : '换成留念票了' }
+}
+// 主理人：在名单上记一笔。f = 'paid' 付过了、'gave' 留念的东西给了、'kp' 这一位拿留念票还是普通票
+export function markReg(ev, reg, f, on) {
+  if (!ev || !reg) return { ok: false, msg: '' }
+  on = !!on
+  if (f === 'paid') { if (on) reg.paid = 1; else delete reg.paid }
+  else if (f === 'gave') {
+    if (on && !reg.kp) return { ok: false, msg: '这位是普通票' }
+    if (on) reg.gave = 1; else delete reg.gave
+  } else if (f === 'kp') {
+    if (on) {
+      if (!ev.kp) return { ok: false, msg: '这场没有留念票' }
+      if (reg.kp || (reg.status === 'waitlist' && reg.kw)) return { ok: true, msg: '' }
+      if (reg.status === 'waitlist') { reg.kw = 1; delete reg.kx }
+      else if (kpHeld(ev) >= ev.kp.n) return { ok: false, msg: '留念票没有了。可以在「编辑」里多给几张' }
+      else { reg.kp = 1; delete reg.kw; delete reg.kx }
+    } else { delete reg.kp; delete reg.kw; delete reg.kx; delete reg.gave }
+  } else return { ok: false, msg: '' }
+  if (ev.kpNo) delete ev.kpNo
+  if (ownReal()) {
+    if (!reg.rid) reg.rid = newRid()
+    dropOps((o) => o.t === 'mark' && o.sid === state.sid && o.eid === ev.id && o.rid === reg.rid && o.f === f)
+    markOp({ t: 'mark', sid: state.sid, eid: ev.id, rid: reg.rid, f, on })
+  }
+  return { ok: true, msg: '' }
 }
 
 // ---------- 报名时的那个问题（0.24 起） ----------
@@ -328,17 +439,18 @@ export function cancel(ev, memberId) {
     // 主理人拿掉一行：云上那一行也拿掉（这一行还没来得及发上去的改动就不用发了）
     if (rid) { dropOps((o) => o.sid === state.sid && o.eid === ev.id && o.rid === rid); markOp({ t: 'remove', sid: state.sid, eid: ev.id, rid }) }
   } else if (state.kind === 'remote' && memberId === state.meId) {
-    // 客人自己取消：告诉云端，位置让给候补的人
-    dropOps((o) => o.t === 'join' && o.sid === state.sid && o.eid === ev.id)
+    // 客人自己取消：告诉云端，位置让给候补的人（还没发出去的换票也不用发了）
+    dropOps((o) => (o.t === 'join' || o.t === 'kpset') && o.sid === state.sid && o.eid === ev.id)
     markOp({ t: 'quit', sid: state.sid, eid: ev.id })
   }
 }
 
 // 有人取消后，按候补顺序补位（放得下才补，不跳队）
+// 候补里想要留念票的，补上的时候还有才给
 export function promoteWaitlist(ev) {
   for (const r of ev.registrations) {
     if (r.status !== 'waitlist') continue
-    if (seatsUsed(ev) + 1 + (r.plusOne ? 1 : 0) <= ev.capacity) r.status = 'confirmed'
+    if (seatsUsed(ev) + 1 + (r.plusOne ? 1 : 0) <= ev.capacity) { r.status = 'confirmed'; kpPlace(ev, r) }
     else break
   }
 }
@@ -368,6 +480,8 @@ export function addEvent(data) {
 }
 export function updateEvent(ev, data) {
   Object.assign(ev, data)
+  // 留念票关掉了：候补里「想要」、「没轮上」的记号都不用了
+  if (!ev.kp) ev.registrations.forEach((r) => { delete r.kw; delete r.kx })
   promoteWaitlist(ev) // 名额调大了，候补的人顺序补上
   if (ownReal()) markOp({ t: 'event', sid: state.sid, eid: ev.id })
   return ev
@@ -402,11 +516,11 @@ export function memberRenamed(id) {
   if (!ownReal()) return
   state.events.forEach((e) => { const r = myReg(e, id); if (r && r.rid && !r.live) markOp({ t: 'add', sid: state.sid, eid: e.id, rid: r.rid }) })
 }
-export function addRegByName(ev, name, plusOne) {
+export function addRegByName(ev, name, plusOne, kp) {
   name = String(name || '').trim()
   if (!name) return { ok: false, msg: '写一下名字' }
   const m = state.members.find((x) => x.name === name) || addMember({ name })
-  const r = register(ev, m.id, plusOne)
+  const r = register(ev, m.id, plusOne, kp)
   if (r.ok && ownReal()) { const reg = myReg(ev, m.id); reg.rid = newRid(); markOp({ t: 'add', sid: state.sid, eid: ev.id, rid: reg.rid }) }
   return r
 }
@@ -1302,13 +1416,14 @@ export function previewAsGuest(ev) {
   const mini = miniOf(state.space.mini)
   // 报名时的问题也不在卡片里（朋友从云上拿到）：预览时照着主理人手机上的带过去
   // 破冰卡的设置（主理人自己写的卡）也一样
-  const asks = {}, ices = {}
-  state.events.forEach((e) => { if (e.ask) asks[e.id] = e.ask; if (e.ice) ices[e.id] = JSON.parse(JSON.stringify(e.ice)) })
+  // 留念票的设置也一样
+  const asks = {}, ices = {}, kps = {}
+  state.events.forEach((e) => { if (e.ask) asks[e.id] = e.ask; if (e.ice) ices[e.id] = JSON.parse(JSON.stringify(e.ice)); if (e.kp) kps[e.id] = { ...e.kp } })
   const r = openShared(cardPath(cardOf(ev || null)).split('?d=')[1], { asGuest: true })
   if (r && r.ok && state.preview) {
     Object.assign(state, { bookingTypes: bk.types, slotUse: bk.use, topics: grp.topics, posts: grp.posts })
     Object.assign(state.space, { bookingNote: bk.note, appointmentOnly: bk.appt, mini })
-    state.events.forEach((e) => { if (asks[e.id]) e.ask = asks[e.id]; if (ices[e.id]) e.ice = ices[e.id] })
+    state.events.forEach((e) => { if (asks[e.id]) e.ask = asks[e.id]; if (ices[e.id]) e.ice = ices[e.id]; if (kps[e.id]) e.kp = kps[e.id] })
   }
   return r
 }
@@ -1362,7 +1477,7 @@ export function ticketHolder(x) {
   return me.value?.name || state.g.profile.name || '你'
 }
 // 真实空间里的客人：留个名字就报名（同时成为这家的社群成员）
-export function signUp(ev, name, plusOne, answer) {
+export function signUp(ev, name, plusOne, answer, kp) {
   name = String(name || '').trim()
   let renamed = false
   if (!me.value) {
@@ -1372,14 +1487,18 @@ export function signUp(ev, name, plusOne, answer) {
   // 预览里的「朋友」是假扮的：同一个名字算同一个人，主理人自己反复试也不会记出一串重名
   if (!me.value.gid) me.value.gid = state.preview ? 'pv-' + me.value.name : myGid()
   if (!state.preview) state.g.profile.name = me.value.name
-  const r = register(ev, me.value.id, plusOne)
+  const r = register(ev, me.value.id, plusOne, kp)
   if (r.ok && !state.preview) addPiece({ sid: state.sid, type: state.type, name: state.space.name, how: `报名了${qt(ev.title)}` })
   // 报名时顺手回答了主理人的问题：先报名，回答排在报名后面发（云上要先有我这一行）
   const ans = String(answer || '').trim()
   if (r.ok && state.kind === 'remote' && !state.preview && cloudOn()) {
     // 这台手机只知道自己的报名；云上告诉过它这场已经报了多少，就按那个数先估一下是不是候补（准数等云端回话）
     const mine = myReg(ev, me.value.id), s = ev.seats
-    if (s && (s.used + 1 + (mine.plusOne ? 1 : 0) > s.cap || s.wait > 0)) { mine.status = 'waitlist'; r.msg = '名额已满，已加入候补' }
+    if (s && (s.used + 1 + (mine.plusOne ? 1 : 0) > s.cap || s.wait > 0)) {
+      mine.status = 'waitlist'; r.msg = '名额已满，已加入候补'
+      // 排候补的话，留念票只是记下想要
+      if (mine.kp || mine.kx) { delete mine.kp; delete mine.kx; mine.kw = 1 }
+    }
     markOp({ t: 'join', sid: state.sid, eid: ev.id })
     // 改了名字：我在这家报过的别的场次，名单上的名字也跟着改
     if (renamed) state.events.forEach((e) => { if (e.id !== ev.id && myReg(e, me.value.id)) markOp({ t: 'join', sid: state.sid, eid: e.id }) })

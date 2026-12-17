@@ -243,6 +243,24 @@
       }
     },
     {
+      "path": "pages/keep/make",
+      "style": {
+        "navigationBarTitleText": "月光标本"
+      }
+    },
+    {
+      "path": "pages/keep/view",
+      "style": {
+        "navigationBarTitleText": "月光标本"
+      }
+    },
+    {
+      "path": "pages/keep/list",
+      "style": {
+        "navigationBarTitleText": "我的标本"
+      }
+    },
+    {
       "path": "pages/lit/index",
       "style": {
         "navigationStyle": "custom"

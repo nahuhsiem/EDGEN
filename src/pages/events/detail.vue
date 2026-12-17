@@ -6,14 +6,14 @@
       <view class="between"><text class="h1">{{ ev.title }}</text></view>
       <view v-if="ev.suit" class="suit"><text class="suit-k">适合</text>{{ ev.suit }}</view>
       <view class="gap" />
-      <view><text v-if="ev.membersOnly" class="tag">仅社群成员</text><text v-if="ev.allowPlusOne" class="tag">可带 1 位朋友</text><text class="tag">{{ ev.price ? '¥' + ev.price : '免费' }}</text><text v-if="past" class="tag">已结束</text></view>
+      <view><text v-if="ev.membersOnly" class="tag">仅社群成员</text><text v-if="ev.allowPlusOne" class="tag">可带 1 位朋友</text><text class="tag">{{ ev.price ? '¥' + ev.price : '免费' }}</text><text v-if="ev.kp" class="tag">留念票 {{ yuan(ev.kp.price) }}</text><text v-if="past" class="tag">已结束</text></view>
       <view class="muted">{{ ev.date }} {{ wk }} {{ ev.time }} · {{ ev.place }}</view>
       <view class="muted">{{ state.space.name }}<text v-if="state.space.district"> · {{ state.space.district }}</text></view>
       <view v-if="isReal && state.space.address" class="muted">{{ state.space.address }}<text class="copy" @click="copyAddr">复制地址</text></view>
       <view class="gap" />
       <view v-if="ev.desc" class="body">{{ ev.desc }}</view>
       <view v-if="ev.desc" class="gap" />
-      <view v-if="isRemote" class="muted">限 {{ ev.capacity }} 位<text v-if="seatNote"> · {{ seatNote }}</text><text v-if="ev.price"> · 费用现场或微信里交给主理人</text></view>
+      <view v-if="isRemote" class="muted">限 {{ ev.capacity }} 位<text v-if="seatNote"> · {{ seatNote }}</text></view>
       <view v-else class="muted">已确认 {{ seatsUsed(ev) }}/{{ ev.capacity }} 位<text v-if="waitlist(ev).length">，候补 {{ waitlist(ev).length }} 位</text></view>
     </view>
 
@@ -26,6 +26,7 @@
           <text class="link" @click="go('/pages/events/edit?id=' + ev.id)">编辑</text>
           <text class="link" @click="preview">朋友看到的样子</text>
           <text v-if="iceOn" class="link" @click="toIce">破冰卡</text>
+          <text v-if="keepOk" class="link" @click="toMake">{{ keptHost ? '月光标本' : '做月光标本' }}</text>
         </view>
         <view v-if="iceOn && ev.iceOff" class="muted ice-off-n">破冰卡里自己写的卡，有 {{ ev.iceOff }} 张没通过微信的内容检查，没有放进去。可以在「编辑」里改一改。</view>
       </block>
@@ -33,7 +34,11 @@
         <button class="btn" style="flex:1" @click="go('/pages/events/checkin?id=' + ev.id)">现场签到</button>
         <button class="btn ghost" style="flex:1" @click="copyLink">复制活动链接</button>
       </view>
+      <view v-if="!isOwn && keepOk" class="acts keep-acts"><text class="link" @click="toMake">{{ keptHost ? '月光标本' : '做月光标本' }}</text><text class="muted">{{ keptHost ? '已经送给签到过的人' : '挑一张照片、写一句话，送给签到过的人' }}</text></view>
       <view class="sec"><text class="sec-t">报名名单</text><text class="muted">签到 {{ checked }}/{{ confirmed.length }}</text></view>
+      <!-- 留念票、付款（0.24 起）：谁选了、付没付、给没给，主理人自己点着记 -->
+      <view v-if="money" class="muted kp-sum">{{ money }}</view>
+      <view v-if="kpWarn" class="muted kp-warn">{{ kpWarn }}</view>
       <view v-for="r in ev.registrations" :key="r.memberId" class="card between" @click="go('/pages/members/detail?id=' + r.memberId)">
         <view class="row" style="flex:1;min-width:0">
           <view class="avatar">{{ name(r.memberId).slice(0, 1) }}</view>
@@ -41,6 +46,12 @@
             <view>{{ name(r.memberId) }}<text v-if="r.plusOne" class="muted"> +1</text></view>
             <view class="muted">票号 {{ r.code }}</view>
             <view v-if="answerOf(ev, r)" class="ans-l">{{ answerOf(ev, r) }}</view>
+            <view v-if="ev.kp || regTotal(ev, r) > 0 || r.kp || r.paid" class="kpm">
+              <text v-if="ev.kp" :class="['kpm-t', (r.kp || r.kw) && 'on']" @click.stop="mark(r, 'kp')">{{ kpKind(r) }}</text>
+              <text v-if="regTotal(ev, r) > 0 || r.paid" :class="['kpm-t', r.paid && 'on']" @click.stop="mark(r, 'paid')">{{ r.paid ? '已付' : '未付' }}</text>
+              <text v-if="r.kp" :class="['kpm-t', r.gave && 'on']" @click.stop="mark(r, 'gave')">{{ r.gave ? '已给' : '未给' }}</text>
+            </view>
+            <view v-if="r.kx && !r.kp && !r.kw" class="muted">想要留念票，轮到 TA 时没有了</view>
           </view>
         </view>
         <text :class="['tag', r.status === 'waitlist' ? 'warn' : r.checkedIn ? 'ok' : '']">{{ r.status === 'waitlist' ? '候补' : r.checkedIn ? '已签到' : '未签到' }}</text>
@@ -53,6 +64,7 @@
         <view class="row">
           <input class="input add-in" v-model="addName" placeholder="名字" maxlength="20" @confirm="addOne" />
           <text :class="['tag', addPlus && 'on']" style="margin:0 24rpx" @click="addPlus = !addPlus">+1</text>
+          <text v-if="ev.kp" :class="['tag', addKp && 'on']" style="margin:0 24rpx 0 0" @click="addKp = !addKp">留念票</text>
           <button class="btn small" @click="addOne">记上</button>
         </view>
       </view>
@@ -76,6 +88,8 @@
           <view class="muted">{{ me ? me.name : '' }}<text v-if="reg.plusOne"> · 带 1 位朋友</text><text v-if="reg.status === 'confirmed'"> · 到场把票号给主理人看</text></view>
           <view v-if="!past && reg.status === 'confirmed'" class="tk-qr-l"><text class="link" @click="go('/pages/ticket/index?id=own-' + ev.id)">出示二维码</text></view>
         </view>
+        <KpLine :ev="ev" :reg="reg" />
+        <view v-if="keepMine" class="keep-in" @click="toMyKeep"><text class="keep-in-t">主理人送来一份月光标本</text><text class="link">打开看看</text></view>
         <!-- 已经签到了：下面这些「有没有告诉主理人」的话就不用说了 -->
         <view v-if="reg.checkedIn" />
         <!-- 连着云：报名已经在主理人的名单上了，不用再发卡片 -->
@@ -110,6 +124,7 @@
         <view v-if="ev.allowPlusOne" class="card between">
           <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
         </view>
+        <KpPick v-model="wantKp" :ev="ev" :plus-one="plusOne && !!ev.allowPlusOne" :full="willWait" />
         <view v-if="ev.ask && !started" class="card">
           <view class="label" style="margin-top:0">主理人想问</view>
           <view class="ask-q">{{ ev.ask }}</view>
@@ -138,6 +153,8 @@
           <view class="gap" />
           <button class="btn ghost" @click="doCancel">取消报名</button>
         </view>
+        <KpLine :ev="ev" :reg="reg" />
+        <view v-if="keepMine" class="keep-in" @click="toMyKeep"><text class="keep-in-t">主理人送来一份月光标本</text><text class="link">打开看看</text></view>
         <AskBox :ev="ev" :reg="reg" />
         <view v-if="iceToday && reg.status === 'confirmed'" class="acts"><text class="link" @click="toIce">破冰卡</text></view>
       </block>
@@ -146,6 +163,7 @@
         <view v-if="ev.allowPlusOne && !blocked" class="card between">
           <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
         </view>
+        <KpPick v-if="!blocked && state.role !== 'guest' && !past" v-model="wantKp" :ev="ev" :plus-one="plusOne && !!ev.allowPlusOne" :full="isFull" />
         <view v-if="ev.ask && !started && !blocked && state.role !== 'guest'" class="card">
           <view class="label" style="margin-top:0">主理人想问</view>
           <view class="ask-q">{{ ev.ask }}</view>
@@ -171,9 +189,12 @@ import { art } from '../../store/art'
 import { ref, computed } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { state, isOwner, isOwn, isReal, isRemote, shortName, me, eventById, memberById, seatsUsed, waitlist, myReg, register, cancel, ymd,
-  shareInfo, signUp, addRegByName, previewAsGuest, exitPreview, answerOf, setMyAnswer, hasStarted } from '../../store'
+  shareInfo, signUp, addRegByName, previewAsGuest, exitPreview, answerOf, setMyAnswer, hasStarted, yuan, regTotal, kpKind, kpHeld, markReg } from '../../store'
 import AskBox from '../../components/AskBox.vue'
+import KpPick from '../../components/KpPick.vue'
+import KpLine from '../../components/KpLine.vue'
 import { iceOf } from '../../store/icebreak'
+import { myKeep, hostKeep, fetchMyKeep, fetchHostKeep } from '../../store/keep'
 import Welcome from '../../components/Welcome.vue'
 import { showFlash } from '../../store/flash'
 import { net, pull, settle, joinQueued } from '../../store/sync'
@@ -189,6 +210,8 @@ const coverOf = (e) => firstShown([e.cover, state.space.cover], art('ev-' + e.id
 const warmCover = () => { const e = eventById(id.value); warm((e && e.cover) || state.space.cover) }
 const ansDraft = ref('')
 const id = ref(''), plusOne = ref(false), myName = ref((me.value && me.value.name) || state.g.profile.name || ''), addName = ref(''), addPlus = ref(false), sheet = ref(null), signing = ref(false)
+// 留念票（0.24 起）：报名时选了留念票；主理人手记时选了留念票
+const wantKp = ref(false), addKp = ref(false)
 onLoad((q) => (id.value = q.id))
 // 从卡片直接进来时，这一页前面没有别的页，给一个回主页的入口
 const solo = ref(false)
@@ -200,7 +223,9 @@ onShow(() => {
   showFlash(); solo.value = getCurrentPages().length <= 1
   // 主理人打开活动页就是来看名单的：每次都取最新的，不管刚才取没取过
   warmCover()
-  pull(net.on && isOwn.value).then(warmCover)
+  // 签到的消息可能是这一眼才取回来的：取回来以后再看一次有没有月光标本
+  pull(net.on && isOwn.value).then(() => { warmCover(); peekKeep() })
+  peekKeep()
   stopPoll()
   if (net.on && isOwn.value) { polls = 0; poll = setInterval(() => { if (++polls > 20) stopPoll(); else pull(true) }, 30000) }
 })
@@ -210,6 +235,39 @@ const ev = computed(() => eventById(id.value))
 const reg = computed(() => (me.value && ev.value ? myReg(ev.value, me.value.id) : null))
 const blocked = computed(() => ev.value.membersOnly && state.role === 'guest')
 const isFull = computed(() => seatsUsed(ev.value) + 1 + (plusOne.value ? 1 : 0) > ev.value.capacity || waitlist(ev.value).length > 0)
+// 真实空间的朋友：按云上说的估一下报了会不会排候补（准数等云端回话）
+const willWait = computed(() => {
+  const s = ev.value && ev.value.seats
+  return !!s && (s.used + 1 + (plusOne.value && ev.value.allowPlusOne ? 1 : 0) > s.cap || s.wait > 0)
+})
+// 主理人：留念票选了几张、付款记了几位、东西给了几位（只给主理人看）
+const money = computed(() => {
+  const e = ev.value
+  const payers = e.registrations.filter((r) => r.status === 'confirmed' && regTotal(e, r) > 0)
+  const parts = []
+  if (e.kp) {
+    const held = kpHeld(e)
+    parts.push(`留念票 已选 ${held} / ${e.kp.n} 张`)
+    if (held) parts.push(`已给 ${e.registrations.filter((r) => r.kp && r.gave).length}/${held}`)
+  }
+  if (payers.length) parts.push(`已付 ${payers.filter((r) => r.paid).length}/${payers.length}`)
+  return parts.join(' · ')
+})
+// 留念票没按主理人说的改（已经有人拿着）、刚才那一笔没记上：说一声
+const kpWarn = computed(() => {
+  const e = ev.value
+  if (!isOwn.value) return ''
+  if (e.kpNo) return e.kpNo === 'kpgone' ? '刚才那一笔没记上：留念票已经没有了。' : e.kpNo === 'nokp' ? '刚才那一笔没记上：这场的留念票关掉了。' : '刚才那一笔没记上，名单按云上的显示。'
+  if (e.kpNote === 'kept') return '已经有人选了留念票，所以留念票没有关掉。'
+  if (e.kpNote === 'raised') return '已经选了留念票的人比你设的张数多，张数按已经选了的算。'
+  return ''
+})
+function mark(r, f) {
+  const on = !(f === 'kp' ? r.kp || r.kw : r[f])
+  const go = () => { const x = markReg(ev.value, r, f, on); if (!x.ok && x.msg) uni.showToast({ title: x.msg, icon: 'none' }) }
+  if (f === 'kp' && !on && r.kp) return uni.showModal({ title: '换回普通票？', content: `${name(r.memberId)} 的留念票会空出来。记得跟 TA 说一声。`, confirmText: '换回', cancelText: '不换', success: (res) => res.confirm && go() })
+  go()
+}
 const confirmed = computed(() => ev.value.registrations.filter((r) => r.status === 'confirmed'))
 const anyAnswer = computed(() => ev.value.registrations.some((r) => !!answerOf(ev.value, r)))
 // 活动已经开始（当天报名的人就不再问那个问题了）
@@ -219,6 +277,24 @@ const checked = computed(() => confirmed.value.filter((r) => r.checkedIn).length
 const iceOn = computed(() => iceOf(ev.value).on)
 const iceToday = computed(() => iceOn.value && ev.value.date === ymd(new Date()) && !ev.value.cancelled && !state.gone)
 const toIce = () => go('/pages/ice/index?id=own-' + ev.value.id)
+// 月光标本（0.24 起）：活动开始以后主理人来做；收到的客人在票下面打开（示例空间记在活动身上）
+const keepOk = computed(() => isOwner.value && !state.preview && started.value && !ev.value.cancelled && (isOwn.value ? net.on : !isReal.value))
+const keptHost = computed(() => (isOwn.value ? !!hostKeep(state.sid, ev.value.id) : !!ev.value.keep))
+const toMake = () => go('/pages/keep/make?id=' + ev.value.id)
+const keepMine = computed(() => {
+  if (!ev.value || !reg.value || !reg.value.checkedIn || state.preview) return false
+  if (isRemote.value) return !!myKeep(state.sid, ev.value.id)
+  if (!isReal.value) return !!(ev.value.keep && me.value && (ev.value.keep.to || []).includes(me.value.id))
+  return false
+})
+const toMyKeep = () => go(isRemote.value ? `/pages/keep/view?sid=${state.sid}&eid=${ev.value.id}` : `/pages/keep/view?demo=${ev.value.id}`)
+// 打开活动页时看一眼云上：主理人送出去的那份（换了手机也找得回来）；签到过的客人有没有收到
+function peekKeep() {
+  const e = eventById(id.value)
+  if (!e || !net.on || state.preview || !hasStarted(e)) return
+  if (isOwn.value) fetchHostKeep(state.sid, e.id)
+  else if (isRemote.value && me.value && (myReg(e, me.value.id) || {}).checkedIn) fetchMyKeep(state.sid, e.id)
+}
 const past = computed(() => ev.value.date < ymd(new Date()))
 const canSign = computed(() => !!me.value || !!myName.value.trim())
 // 主理人用朋友的眼睛看的时候：这场活动自己在不在云上（在，朋友报名就会直接到名单上）
@@ -252,14 +328,15 @@ const go = (url) => uni.navigateTo({ url })
 const toHome = () => uni.switchTab({ url: '/pages/home/index' })
 
 function doRegister() {
-  const r = register(ev.value, me.value.id, plusOne.value)
+  const r = register(ev.value, me.value.id, plusOne.value, wantKp.value && !!ev.value.kp)
   if (r.ok && ev.value.ask && !started.value && ansDraft.value.trim()) setMyAnswer(ev.value, ansDraft.value)
   if (r.ok) ansDraft.value = ''
   uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
 }
 async function doSignUp() {
   if (signing.value) return
-  const r = signUp(ev.value, myName.value, plusOne.value, ev.value.ask && !started.value ? ansDraft.value : '')
+  const kp = wantKp.value && !!ev.value.kp
+  const r = signUp(ev.value, myName.value, plusOne.value, ev.value.ask && !started.value ? ansDraft.value : '', kp)
   if (r.ok) ansDraft.value = ''
   // 没连云（或者是主理人在预览）：和以前一样，票先记在手机上
   if (!r.ok || !net.on || state.preview) return uni.showToast({ title: r.msg, icon: r.ok ? 'success' : 'none' })
@@ -271,6 +348,7 @@ async function doSignUp() {
   if (!e) return
   if (!mine) return uni.showToast({ title: e.cancelled ? '这场活动取消了' : '名单已经满了，没有报上', icon: 'none' })
   if (mine.cloud !== 1) return uni.showToast({ title: '先记在手机上了', icon: 'none' })
+  if (kp && mine.status === 'confirmed' && !mine.kp) return uni.showToast({ title: '报上了，留念票刚好没有了', icon: 'none' })
   uni.showToast({ title: mine.status === 'waitlist' ? '名额已满，已加入候补' : '报名成功', icon: mine.status === 'waitlist' ? 'none' : 'success' })
 }
 function doCancel() {
@@ -278,9 +356,9 @@ function doCancel() {
   uni.showModal({ title: '取消报名？', content, success: (res) => res.confirm && ev.value && me.value && cancel(ev.value, me.value.id) })
 }
 function addOne() {
-  const r = addRegByName(ev.value, addName.value, addPlus.value)
-  uni.showToast({ title: r.ok ? (r.reg.status === 'waitlist' ? '名额满了，记在候补' : '记上了') : r.msg, icon: 'none' })
-  if (r.ok) { addName.value = ''; addPlus.value = false }
+  const r = addRegByName(ev.value, addName.value, addPlus.value, addKp.value && !!ev.value.kp)
+  uni.showToast({ title: r.ok ? (r.reg.status === 'waitlist' ? '名额满了，记在候补' : r.kpGone ? '记上了，留念票没有了' : '记上了') : r.msg, icon: 'none' })
+  if (r.ok) { addName.value = ''; addPlus.value = false; addKp.value = false }
 }
 function copyLink() {
   uni.setClipboardData({ data: `pages/events/detail?id=${ev.value.id}` })
@@ -331,5 +409,13 @@ onShareAppMessage((res) => {
 .ans-l { margin-top: 8rpx; font-size: 26rpx; line-height: 1.7; color: var(--ink); border-left: 2rpx solid var(--line); padding-left: 16rpx; white-space: pre-wrap; }
 .ans-none { margin: 4rpx 0 20rpx; }
 .ice-off-n { margin: 0 0 24rpx; line-height: 1.7; }
+.keep-in { display: flex; justify-content: space-between; align-items: center; margin: 28rpx 0 8rpx; padding: 32rpx 0; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
+.keep-in-t { font-family: var(--f-title); font-size: 32rpx; color: var(--ink); }
+.keep-acts { margin-top: 0; }
+.kp-sum { margin: -8rpx 0 16rpx; }
+.kp-warn { margin: 0 0 16rpx; color: #b4472e; line-height: 1.7; }
+.kpm { display: flex; flex-wrap: wrap; gap: 8rpx 28rpx; margin-top: 12rpx; }
+.kpm-t { font-size: 24rpx; color: var(--stone); border-bottom: 1px solid var(--line); line-height: 1.6; }
+.kpm-t.on { color: var(--ink); border-bottom-color: var(--ink); }
 
 </style>

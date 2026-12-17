@@ -16,8 +16,9 @@ const props = defineProps({ name: String, date: String, time: String, small: Boo
 const at = computed(() => Date.parse(`${props.date}T${props.time || '20:00'}:00+08:00`))
 const moon = computed(() => moonOn(props.date, at.value))
 const img = computed(() => moonSvg(moon.value))
-// 傍晚以后开始的说「今晚」，白天的说「今天」
-const hi = computed(() => (Number(String(props.time || '20:00').slice(0, 2)) >= 17 ? '今晚，欢迎你' : '今天，欢迎你'))
+// 傍晚以后开始的说「今晚」，白天的说「今天」；过了那一天再打开，说「那天，谢谢你来」
+const today = () => new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10)
+const hi = computed(() => (String(props.date || '') < today() ? '那天，谢谢你来' : Number(String(props.time || '20:00').slice(0, 2)) >= 17 ? '今晚，欢迎你' : '今天，欢迎你'))
 </script>
 
 <style>

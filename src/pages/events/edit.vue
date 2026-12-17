@@ -43,6 +43,20 @@
         <view v-if="old && old.iceOff" class="muted ice-off">上次有 {{ old.iceOff }} 张没通过微信的内容检查，没有放进去。</view>
       </block>
     </view>
+    <!-- 留念票（0.24 起）：普通票之外的另一种票，主理人定价钱、含什么、一共几张 -->
+    <view class="card kp-set">
+      <view class="between"><text>另外提供留念票</text><switch :checked="f.kpOn" @change="f.kpOn = $event.detail.value" color="#12365a" /></view>
+      <block v-if="f.kpOn">
+        <view class="muted kp-n">普通票照旧。朋友报名时选一种；一次报名最多一张留念票，带来的朋友按普通票。</view>
+        <view class="label">留念票的价格</view>
+        <input class="input" type="digit" v-model="f.kpPrice" />
+        <view class="label">含什么（60 字以内）</view>
+        <input class="input" v-model="f.kpWhat" maxlength="60" placeholder="比如：一张手写的票根，和一样带走的小东西" />
+        <view class="label">一共几张</view>
+        <input class="input" type="number" v-model="f.kpN" />
+        <view v-if="kpHeldNow" class="muted kp-n">已经有 {{ kpHeldNow }} 位选了。张数不能少于 {{ kpHeldNow }}，也不能关掉。</view>
+      </block>
+    </view>
     <view class="muted" style="margin:0 4rpx 20rpx">{{ isReal ? '名额满了会自动排候补。收费的活动先标价，现场或微信里收；小程序里直接付款要等以后开通。' : '名额满了会自动进入候补，有人取消按顺序补位。付费活动的微信支付在接入后端时开通。' }}</view>
     <button :class="['btn', !f.title.trim() && 'off']" @click="save">{{ old ? '保存' : isReal ? '发布' : '创建活动' }}</button>
     <view v-if="old" class="del"><text class="link" @click="del">删除这场活动</text></view>
@@ -53,11 +67,12 @@
 import { back as goBack } from '../../store/nav'
 import { reactive, ref, computed } from 'vue'
 import { onLoad } from '@dcloudio/uni-app'
-import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, recipeById, ymd, seatsUsed } from '../../store'
+import { state, tpl, isReal, addEvent, updateEvent, removeEvent, eventById, recipeById, ymd, seatsUsed, kpHeld } from '../../store'
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
 import { net } from '../../store/sync'
 import { ROUNDS, OWN_MAX, OWN_LEN, iceOf } from '../../store/icebreak'
+import { hostKeep } from '../../store/keep'
 // 封面只在这一页上动过（选了、去掉了）才跟着保存：没动过就不写，免得把这期间传到云上、换成云上编号的那张又写回旧的
 const coverTouched = ref(false)
 const pick = async () => { const c = await pickCover(); if (c) { f.cover = c; coverTouched.value = true } }
@@ -68,7 +83,11 @@ const f = reactive({
   suit: '', ask: '',
   // 破冰卡（存的时候合成 ice 一项）
   iceOn: true, iceDeep: 3, iceOwn: [],
+  // 留念票（存的时候合成 kp 一项）
+  kpOn: false, kpPrice: '', kpWhat: '', kpN: 10,
 })
+// 这场已经有几位拿着留念票（改的时候不能关掉、不能更少）
+const kpHeldNow = computed(() => (old.value ? kpHeld(old.value) : 0))
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 const wk = computed(() => (/^\d{4}-\d\d-\d\d$/.test(f.date) ? W[new Date(f.date + 'T00:00:00').getDay()] : ''))
 const r = ref(null), old = ref(null)
@@ -80,6 +99,7 @@ onLoad((q) => {
     Object.keys(f).forEach((k) => { if (e[k] != null) f[k] = e[k] })
     const i = iceOf(e)
     Object.assign(f, { iceOn: i.on, iceDeep: i.deep, iceOwn: [...i.own] })
+    if (e.kp) Object.assign(f, { kpOn: true, kpPrice: e.kp.price || '', kpWhat: e.kp.what || '', kpN: e.kp.n })
     uni.setNavigationBarTitle({ title: '编辑活动' })
     return
   }
@@ -100,6 +120,14 @@ function save() {
   const data = { ...f, title: f.title.trim(), place: f.place.trim() || '店内', capacity: Math.max(1, Math.round(Number(f.capacity)) || 1), price: Math.max(0, Number(f.price) || 0),
     suit: f.suit.trim(), ask: f.ask.trim(), ice: iceOf({ ice: { on: !!f.iceOn, deep: f.iceDeep, own: f.iceOwn } }) }
   delete data.iceOn; delete data.iceDeep; delete data.iceOwn
+  delete data.kpOn; delete data.kpPrice; delete data.kpWhat; delete data.kpN
+  const kpN = Math.round(Number(f.kpN)) || 0
+  if (f.kpOn && (kpN < 1 || kpN > 99)) return uni.showToast({ title: '留念票写 1 到 99 张', icon: 'none' })
+  data.kp = f.kpOn ? { price: Math.max(0, Number(f.kpPrice) || 0), what: Array.from(String(f.kpWhat || '').trim()).slice(0, 60).join(''), n: kpN } : null
+  if (old.value && kpHeldNow.value) {
+    if (!data.kp) return uni.showToast({ title: `已经有 ${kpHeldNow.value} 位选了留念票，不能关掉`, icon: 'none' })
+    if (kpN < kpHeldNow.value) return uni.showToast({ title: `已经有 ${kpHeldNow.value} 位选了，张数不能更少`, icon: 'none' })
+  }
   if (old.value) {
     if (!coverTouched.value) delete data.cover
     // 名额不能改得比已经确认的人数还少
@@ -115,8 +143,10 @@ function save() {
 }
 function del() {
   const n = old.value.registrations.length
+  // 已经送出去的月光标本留在客人那里（照片也在），删活动不收回
+  const kept = isReal.value ? !!hostKeep(state.sid, old.value.id) : !!old.value.keep
   uni.showModal({
-    title: '删除这场活动？', content: n ? `已经有 ${n} 人报名，删除后名单也会一起删掉。${net.on && isReal.value ? '他们的票会显示「活动取消了」，最好再亲口说一声。' : '记得告诉他们。'}` : '删除后找不回来。', confirmText: '删除', confirmColor: '#b4472e',
+    title: '删除这场活动？', content: (n ? `已经有 ${n} 人报名，删除后名单也会一起删掉。${net.on && isReal.value ? '他们的票会显示「活动取消了」，最好再亲口说一声。' : '记得告诉他们。'}` : '删除后找不回来。') + (kept ? '已经送出的月光标本会留在客人那里。' : ''), confirmText: '删除', confirmColor: '#b4472e',
     success: (res) => {
       if (!res.confirm) return
       removeEvent(old.value.id); setFlash('删掉了')
@@ -138,4 +168,6 @@ function del() {
 .ice-own-r { gap: 24rpx; }
 .ice-own-in { flex: 1; margin: 0 0 8rpx; }
 .ice-off { margin-top: 16rpx; }
+.kp-set { border-top-color: var(--ink); }
+.kp-n { margin-top: 8rpx; line-height: 1.7; }
 </style>

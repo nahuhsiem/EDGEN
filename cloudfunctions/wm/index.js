@@ -5,9 +5,15 @@ const core = require('./core')
 cloud.init({ env: cloud.DYNAMIC_CURRENT_ENV })
 
 // 删云存储里的文件（删空间、删活动时，它们的封面照片一起删掉）。微信一次最多删 50 个
+// 复制一个文件（月光标本用小组照片墙上的照片时，复制一份到 keeps/ 下，帖子删了标本还在）：下载下来再传上去，返回新的文件编号
 const files = {
   remove: async (list) => {
     for (let i = 0; i < list.length; i += 50) await cloud.deleteFile({ fileList: list.slice(i, i + 50) })
+  },
+  copy: async (fileID, cloudPath) => {
+    const r = await cloud.downloadFile({ fileID })
+    const u = await cloud.uploadFile({ cloudPath, fileContent: r.fileContent })
+    return u.fileID
   },
 }
 

@@ -66,6 +66,7 @@ import { CITIES, cityMapSvg } from '../../store/city'
 import { pickCover } from '../../store/img'
 import { setFlash } from '../../store/flash'
 import { net } from '../../store/sync'
+import { K } from '../../store/keep'
 import { parseMini, miniOf, miniText, openMini, MINI_LABEL, MINI_LABELS } from '../../store/mini'
 
 const inst = getCurrentInstance()
@@ -131,10 +132,12 @@ const coverTouched = ref(false)
 const pick = async () => { const c = await pickCover(); if (c) { f.cover = c; coverTouched.value = true } }
 const dropCover = () => { f.cover = ''; coverTouched.value = true }
 
+// 这家空间送出去过月光标本没有（删空间不收回）
+const keptAny = () => Object.keys(K.h).some((k) => k.startsWith(state.sid + '.'))
 // 删除自己建的空间（试着建的、建错的）。删完去剩下的空间；一个都不剩就回入口页
 function del() {
   uni.showModal({
-    title: `删除「${shortName(state.space.name)}」？`, content: net.on ? '这家空间的活动、报名名单和成员备注都会删掉，朋友那边也会看到它不在了。找不回来。' : '这家空间的活动、报名名单和成员备注，都会从这台手机上删掉，找不回来。', confirmText: '删除', cancelText: '再想想',
+    title: `删除「${shortName(state.space.name)}」？`, content: (net.on ? '这家空间的活动、报名名单和成员备注都会删掉，朋友那边也会看到它不在了。找不回来。' : '这家空间的活动、报名名单和成员备注，都会从这台手机上删掉，找不回来。') + (keptAny() ? '已经送出的月光标本会留在客人那里。' : ''), confirmText: '删除', cancelText: '再想想',
     success: (r) => {
       if (!r.confirm) return
       removeSpace(state.sid)

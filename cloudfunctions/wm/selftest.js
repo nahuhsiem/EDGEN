@@ -140,10 +140,59 @@ function run(cx, core) {
   then(function () { return step('甲看自己的票：签到了，只带本人那一行', function () {
     return call(g1, { action: 'ticket', sid: tag, eid: eidF }).then(function (r) { return r.ok && r.my && r.my.checkedIn === true && !r.regs && JSON.stringify(r).indexOf('乙') < 0 ? true : { ok: false, note: brief(r) } })
   }) })
+  then(function () { return step('月光标本：只送给签到过的人，写给某一位的话只有 TA 和主理人看得到', function () {
+    // 今天零点开始的一场（已经开始了），甲报名、签到；乙报名、不签到
+    var today = new Date(Date.now() + 8 * 3600000).toISOString().slice(0, 10), eidK = 'k1', ridK = ''
+    var evK = { title: '自检标本', date: today, time: '00:00', place: '', capacity: 5, price: 0, membersOnly: false, allowPlusOne: false, desc: '' }
+    return call(owner, { action: 'saveEvent', sid: tag, eid: eidK, ev: evK }).then(function () {
+      return call(g1, { action: 'signUp', sid: tag, eid: eidK, name: '甲', gid: 'gid-1' })
+    }).then(function () { return call(g2, { action: 'signUp', sid: tag, eid: eidK, name: '乙', gid: 'gid-2' }) }).then(function () {
+      return call(owner, { action: 'sync', sid: tag })
+    }).then(function (r) {
+      var e = r.ok && r.events.filter(function (x) { return x.eid === eidK })[0]
+      var row = e && e.regs.filter(function (x) { return x.name === '甲' })[0]
+      if (!row) return { ok: false, note: brief(r) }
+      ridK = row.rid
+      return call(owner, { action: 'checkIn', sid: tag, eid: eidK, rid: ridK })
+    }).then(function () {
+      var notes = {}
+      notes[ridK] = '谢谢你那天早到帮忙'
+      return call(owner, { action: 'keepSend', sid: tag, eid: eidK, photo: '', line: '那晚的月亮替我们记着', notes: notes })
+    }).then(function (r) {
+      if (!r.ok || r.keep.to.length !== 1 || r.keep.to[0].note !== '谢谢你那天早到帮忙') return { ok: false, note: brief(r) }
+      return Promise.all([call(g1, { action: 'keepGet', sid: tag, eid: eidK }), call(g2, { action: 'keepGet', sid: tag, eid: eidK })])
+    }).then(function (r) {
+      if (!r[0] || !r[0].ok) return r[0]
+      var a = r[0].keep, b = r[1].keep
+      if (!a || a.line !== '那晚的月亮替我们记着' || a.note !== '谢谢你那天早到帮忙' || a.name !== '甲' || a.title !== '自检标本') return { ok: false, note: brief(r[0]) }
+      if (b !== null || JSON.stringify(r[0]).indexOf('zz-') >= 0) return { ok: false, note: '乙没签到也收到了，或者带出了身份 ' + brief(r[1]) }
+      // 删掉这场活动：送出去的标本还在甲那里（后面几步数活动的场数，也不受这一场影响）
+      return call(owner, { action: 'removeEvent', sid: tag, eid: eidK }).then(function () { return call(g1, { action: 'keepGet', sid: tag, eid: eidK }) }).then(function (g) {
+        return g.ok && g.keep && g.keep.note === '谢谢你那天早到帮忙' ? true : { ok: false, note: '删了活动，标本跟着没了 ' + brief(g) }
+      })
+    })
+  }) })
+  then(function () { return step('我的标本：甲按自己的微信找回来，能藏起来；乙藏不了甲的', function () {
+    return call(g1, { action: 'keeps' }).then(function (r) {
+      var mine = r.ok && r.keeps.filter(function (x) { return x.sid === tag && x.eid === 'k1' })
+      if (!mine || mine.length !== 1 || mine[0].hide || mine[0].note !== '谢谢你那天早到帮忙') return { ok: false, note: brief(r) }
+      return call(g2, { action: 'keepHide', sid: tag, eid: 'k1', hide: true })
+    }).then(function (r) {
+      if (r.ok || r.code !== 'none') return { ok: false, note: '乙藏了甲的 ' + brief(r) }
+      return call(g1, { action: 'keepHide', sid: tag, eid: 'k1', hide: true })
+    }).then(function (r) {
+      if (!r.ok || r.hide !== true) return { ok: false, note: brief(r) }
+      return Promise.all([call(g1, { action: 'keeps' }), call(g2, { action: 'keeps' })])
+    }).then(function (r) {
+      var a = r[0].ok && r[0].keeps.filter(function (x) { return x.sid === tag && x.eid === 'k1' })[0]
+      if (!a || a.hide !== true) return { ok: false, note: brief(r[0]) }
+      return r[1].ok && !r[1].keeps.some(function (x) { return x.sid === tag }) ? true : { ok: false, note: '乙看到了甲的 ' + brief(r[1]) }
+    })
+  }) })
   then(function () { return step('甲取消：乙自动补上', function () {
     return call(g1, { action: 'cancel', sid: tag, eid: eidF }).then(function (r) {
       if (!r.ok || r.seats.used !== 1 || r.seats.wait !== 0) return { ok: false, note: brief(r) }
-      return call(g2, { action: 'look', sid: tag }).then(function (l) { return l.events[0].my && l.events[0].my.status === 'confirmed' ? true : { ok: false, note: brief(l.events[0]) } })
+      return call(g2, { action: 'look', sid: tag }).then(function (l) { var e = l.ok && l.events.filter(function (x) { return x.eid === eidF })[0]; return e && e.my && e.my.status === 'confirmed' ? true : { ok: false, note: brief(e || l) } })
     })
   }) })
   then(function () { return step('回答问题：只有主理人和本人看得到；旧版本保存活动时问题不丢', function () {
@@ -202,6 +251,33 @@ function run(cx, core) {
       var conf = 0, wait = 0, bad = 0, codes = {}
       rs.forEach(function (r) { if (!r.ok) bad++; else { codes[r.my.code] = 1; if (r.my.status === 'confirmed') conf++; else wait++ } })
       return bad === 0 && conf === 3 && wait === 2 && Object.keys(codes).length === 5 ? true : { ok: false, note: '确认 ' + conf + ' 候补 ' + wait + ' 失败 ' + bad + ' ' + brief(rs.filter(function (r) { return !r.ok })) }
+    })
+  }) })
+  then(function () { return step('留念票：4 个人同时要 2 张，只有 2 个拿到；候补的补上时还有才给；取消就放出来', function () {
+    var eidP = 'p1', who = function (i) { return 'zz-p' + i + '-' + tag }
+    return call(owner, { action: 'saveEvent', sid: tag, eid: eidP, ev: { title: '留念票', date: '2099-03-01', time: '19:00', capacity: 5, price: 60, kp: { price: 160, what: '一张签名明信片', n: 2 } } }).then(function () {
+      var all = []
+      for (var i = 0; i < 4; i++) all.push(call(who(i), { action: 'signUp', sid: tag, eid: eidP, name: '留念' + i, gid: 'p' + i, kp: true }))
+      return Promise.all(all)
+    }).then(function (rs) {
+      var got = rs.filter(function (r) { return r.ok && r.my.kp === 1 }).length, miss = rs.filter(function (r) { return r.ok && r.my.kp === 0 && r.my.kx === 1 && r.kpGone }).length
+      if (got !== 2 || miss !== 2) return { ok: false, note: '拿到 ' + got + ' 没轮上 ' + miss + ' ' + brief(rs) }
+      // 第 5、6 位：一位普通票占满名额，一位排候补、想要留念票
+      return call(who(4), { action: 'signUp', sid: tag, eid: eidP, name: '留念4', gid: 'p4' }).then(function () {
+        return call(who(5), { action: 'signUp', sid: tag, eid: eidP, name: '留念5', gid: 'p5', kp: true })
+      }).then(function (r) {
+        if (!r.ok || r.my.status !== 'waitlist' || r.my.kw !== 1 || r.my.kp !== 0) return { ok: false, note: '候补 ' + brief(r) }
+        // 拿着留念票的一位取消：候补补上，留念票也给了 TA
+        var holder = rs.map(function (x, k) { return x.my.kp ? k : -1 }).filter(function (k) { return k >= 0 })[0]
+        return call(who(holder), { action: 'cancel', sid: tag, eid: eidP }).then(function () { return call(who(5), { action: 'ticket', sid: tag, eid: eidP }) }).then(function (t) {
+          if (!t.ok || !t.my || t.my.status !== 'confirmed' || t.my.kp !== 1) return { ok: false, note: '补上 ' + brief(t) }
+          return call(owner, { action: 'ownerMark', sid: tag, eid: eidP, rid: t.my.rid, f: 'paid', on: true })
+        }).then(function (m) {
+          var row = m.ok && m.regs.filter(function (x) { return x.name === '留念5' })[0]
+          if (!row || row.paid !== 1 || row.kp !== 1 || m.regs.filter(function (x) { return x.kp }).length !== 2) return { ok: false, note: '记付款 ' + brief(m) }
+          return call(owner, { action: 'removeEvent', sid: tag, eid: eidP }).then(function () { return true })
+        })
+      })
     })
   }) })
   then(function () { return step('封面：照片编号存得下，「先不动封面」留着原来那张', function () {
@@ -320,9 +396,9 @@ function run(cx, core) {
   then(function () {
     budget = Infinity
     return step('自检留下的记录全部删掉', function () {
-      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(E, { _id: tag + core.BOOK_KEY }) }).then(function () { return st.removeWhere(E, { psid: tag }) }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
-        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag), st.get(E, tag + core.BOOK_KEY), st.list(E, { psid: tag })])
-      }).then(function (left) { return left[0].length === 0 && !left[1] && !left[2] && !left[3].length ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') + (left[2] ? '和预约' : '') + (left[3].length ? '和帖子' : '') } })
+      return st.removeWhere(E, { sid: tag }).then(function () { return st.removeWhere(E, { _id: tag + core.BOOK_KEY }) }).then(function () { return st.removeWhere(E, { psid: tag }) }).then(function () { return st.removeWhere(E, { ksid: tag }) }).then(function () { return st.removeWhere(S, { _id: tag }) }).then(function () {
+        return Promise.all([st.list(E, { sid: tag }), st.get(S, tag), st.get(E, tag + core.BOOK_KEY), st.list(E, { psid: tag }), st.list(E, { ksid: tag })])
+      }).then(function (left) { return left[0].length === 0 && !left[1] && !left[2] && !left[3].length && !left[4].length ? true : { ok: false, note: '还剩 ' + left[0].length + ' 场活动' + (left[1] ? '和空间' : '') + (left[2] ? '和预约' : '') + (left[3].length ? '和帖子' : '') + (left[4].length ? '和标本' : '') } })
     })
   })
   return p.then(function () {

@@ -38,6 +38,15 @@
         <image v-if="state.space.cover" class="cover-prev" :src="state.space.cover" mode="aspectFill" />
         <view class="row" style="gap:36rpx;margin:12rpx 0 8rpx"><text class="link" @click="pickSpaceCover">{{ state.space.cover ? '换一张' : '选一张照片' }}</text><text v-if="state.space.cover" class="link" @click="state.space.cover = ''">去掉</text></view>
       </view>
+      <!-- 主理人在别家参加活动收到的月光标本：有才显示 -->
+      <block v-if="keepAny">
+        <view class="en me-sec">yours · 我的</view>
+        <view class="mrow" @click="go('/pages/keep/list')">
+          <text class="ini">M</text>
+          <view class="mrow-body"><view class="mrow-t">我的标本</view><view class="mrow-s">{{ keepSub }}</view></view>
+          <text class="caps mrow-en">Specimens</text>
+        </view>
+      </block>
     </block>
 
     <block v-else>
@@ -46,6 +55,11 @@
         <text class="ini">P</text>
         <view class="mrow-body"><view class="mrow-t">我的拼图</view><view class="mrow-s">已拼上 {{ dexLit }} 块 · 徽章 {{ badgeN }} 枚</view></view>
         <text class="caps mrow-en">Puzzle</text>
+      </view>
+      <view class="mrow" @click="go('/pages/keep/list')">
+        <text class="ini">M</text>
+        <view class="mrow-body"><view class="mrow-t">我的标本</view><view class="mrow-s">{{ keepSub }}</view></view>
+        <text class="caps mrow-en">Specimens</text>
       </view>
       <view v-if="!isReal" class="mrow" @click="go('/pages/box/index')">
         <text class="ini">B</text>
@@ -127,7 +141,8 @@ import { initialOf } from '../../store/initials'
 import { showFlash } from '../../store/flash'
 import { OFFERS } from '../../store/extras'
 import { pickCover } from '../../store/img'
-import { net, pull } from '../../store/sync'
+import { net, pull, pullKeeps } from '../../store/sync'
+import { allKeeps, newestKeep, inSample } from '../../store/keeplist'
 // 页脚：版本，和数据现在存在哪里
 const foot = computed(() => {
   if (!net.on) return '得月 WITH MOON · 原型 v0.23.0 · 数据只保存在本机'
@@ -151,7 +166,14 @@ const go = (url) => uni.navigateTo({ url })
 // 真实空间里先只留用得上的两样；其余的（联动、借场地、互助板、盲盒……）要等接上服务器
 const shownTools = computed(() => (isReal.value ? tools.filter((t) => ['Recipes', 'Members'].includes(t.en)) : tools))
 const spaces = computed(() => realSpaces())
-onShow(() => { showFlash(); pull() })
+// 我的标本按这个微信号取（示例里的「我」是假扮的，不问云）
+onShow(() => { showFlash(); pull(); if (!inSample()) pullKeeps() })
+// 我的标本：不数几份，只说最近的一份是哪天
+const keepAny = computed(() => allKeeps().length > 0)
+const keepSub = computed(() => {
+  const k = newestKeep()
+  return k ? `最近一份：${k.title}` : '参加一场活动，这里会留下那天的月亮'
+})
 function toSpace(s) {
   if (state.preview && s.sid === state.sid) exitPreview()
   else if (!s.cur) switchSpace(s.sid)
