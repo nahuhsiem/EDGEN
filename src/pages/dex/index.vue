@@ -78,18 +78,18 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
 .head { align-items: flex-end; margin: 12rpx 0 16rpx; }
 .n { font-size: 64rpx; }
-.of { font-size: 28rpx; color: #777777; }
+.of { font-size: 28rpx; color: #9a8a86; }
 .intro { margin-bottom: 40rpx; }
-.grid { display: flex; flex-wrap: wrap; border-top: 1px solid #e3e3e3; border-left: 1px solid #e3e3e3; }
-.cell { width: 33.333%; height: 210rpx; box-sizing: border-box; border-right: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 18rpx; display: flex; flex-direction: column; position: relative; }
+.grid { display: flex; flex-wrap: wrap; border-top: 1px solid #eadfd8; border-left: 1px solid #eadfd8; }
+.cell { width: 33.333%; height: 210rpx; box-sizing: border-box; border-right: 1px solid #eadfd8; border-bottom: 1px solid #eadfd8; padding: 18rpx; display: flex; flex-direction: column; position: relative; }
 .c-no { font-size: 20rpx; color: #a8a8a8; letter-spacing: 2rpx; }
 .c-pc { width: 56rpx; height: 56rpx; margin: 4rpx 0 4rpx -8rpx; flex-shrink: 0; }
 .c-dot { flex-shrink: 0; width: 22rpx; height: 22rpx; border-radius: 50%; margin: 18rpx 0 14rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 14rpx rgba(201, 164, 106, .6); }
 .c-name { font-family: var(--f-title); font-size: 28rpx; color: #4a3b3d; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.c-l { font-size: 20rpx; color: #777777; margin-top: 6rpx; }
+.c-l { font-size: 20rpx; color: #9a8a86; margin-top: 6rpx; }
 .c-q { font-family: var(--f-title); font-size: 48rpx; color: #4a3b3d; margin: 14rpx 0 4rpx; }
 .c-q.dim { color: #d6d2cb; }
-.cell.unknown { background: #f5f5f5; }
+.cell.unknown { background: #f4ebe4; }
 .cell.clue .c-q { color: #a85a64; }
 .badges { display: flex; flex-wrap: wrap; gap: 32rpx 0; }
 .b { width: 33.333%; display: flex; flex-direction: column; align-items: center; }
@@ -100,6 +100,6 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .pop { position: fixed; inset: 0; background: rgba(28, 27, 25, .35); z-index: 30; display: flex; align-items: flex-end; }
 .pop-in { width: 100%; background: #ffffff; padding: 48rpx 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
 .pop-t { font-family: var(--f-title); font-size: 48rpx; margin: 12rpx 0; }
-.pz-wrap { margin: 8rpx -20rpx 0; padding: 24rpx 0; background: #f5f5f5; display: flex; justify-content: center; }
+.pz-wrap { margin: 8rpx -20rpx 0; padding: 24rpx 0; background: #f4ebe4; display: flex; justify-content: center; }
 .pz-img { width: 100%; max-width: 640rpx; }
 </style>

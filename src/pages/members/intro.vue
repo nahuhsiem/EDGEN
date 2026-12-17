@@ -48,5 +48,5 @@ function save() { introduce(aid.value, b.value, why.value); uni.showToast({ titl
 </script>
 
 <style>
-.picked { background: #f5f5f5; margin: 0 -20rpx; padding-left: 20rpx; padding-right: 20rpx; }
+.picked { background: #f4ebe4; margin: 0 -20rpx; padding-left: 20rpx; padding-right: 20rpx; }
 </style>

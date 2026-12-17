@@ -143,7 +143,7 @@ const cancelMine = (b) => uni.showModal({ title: '取消这个预约？', cancel
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; font-weight: 600; }
 .date-n { font-size: 20rpx; opacity: .7; }
-.bk { padding: 18rpx 0; border-top: 2rpx solid #f5f5f5; }
+.bk { padding: 18rpx 0; border-top: 2rpx solid #f4ebe4; }
 .bk:first-of-type { border-top: 0; }
 .visit-k { font-size: 20rpx; color: var(--stone); margin: 8rpx 0 8rpx; }
 .visit-row { display: flex; gap: 20rpx; align-items: flex-start; padding: 32rpx 0; border-top: 1px solid var(--line); }

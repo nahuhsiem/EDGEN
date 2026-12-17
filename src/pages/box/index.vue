@@ -81,17 +81,17 @@ const add = () => { const v = draft.value.trim(); if (v) { state.giftPool.push(v
 .box { width: 156rpx; height: 140rpx; border: 1px solid #4a3b3d; position: relative; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, transparent 47%, #a85a64 47%, #a85a64 53%, transparent 53%); }
 .q { font-family: var(--f-title); font-size: 44rpx; background: #ffffff; padding: 0 10rpx; }
 .bx-from { margin-top: 20rpx; font-size: 28rpx; }
-.bx-why { font-size: 22rpx; color: #777777; margin-top: 4rpx; text-align: center; padding: 0 16rpx; }
+.bx-why { font-size: 22rpx; color: #9a8a86; margin-top: 4rpx; text-align: center; padding: 0 16rpx; }
 .empty { text-align: center; margin: 60rpx 0; }
-.got { padding: 28rpx 0; border-bottom: 1px solid #e3e3e3; }
+.got { padding: 28rpx 0; border-bottom: 1px solid #eadfd8; }
 .got-t { font-family: var(--f-title); font-size: 34rpx; margin: 10rpx 0 6rpx; }
-.pool { padding: 26rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 28rpx; }
+.pool { padding: 26rpx 0; border-bottom: 1px solid #eadfd8; font-size: 28rpx; }
 .add { margin-top: 24rpx; gap: 24rpx; }
 .ov { position: fixed; inset: 0; background: rgba(28, 27, 25, .94); z-index: 50; display: flex; align-items: center; justify-content: center; }
-.stage { width: 600rpx; display: flex; flex-direction: column; align-items: center; color: #f5f5f5; }
+.stage { width: 600rpx; display: flex; flex-direction: column; align-items: center; color: #f4ebe4; }
 .big { display: flex; flex-direction: column; align-items: center; }
-.big-lid { width: 300rpx; height: 48rpx; border: 1px solid #f5f5f5; border-bottom: 0; transition: transform .6s ease-out, opacity .6s; }
-.big-box { width: 264rpx; height: 236rpx; border: 1px solid #f5f5f5; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, transparent 47%, #e9c98e 47%, #e9c98e 53%, transparent 53%); }
+.big-lid { width: 300rpx; height: 48rpx; border: 1px solid #f4ebe4; border-bottom: 0; transition: transform .6s ease-out, opacity .6s; }
+.big-box { width: 264rpx; height: 236rpx; border: 1px solid #f4ebe4; display: flex; align-items: center; justify-content: center; background: linear-gradient(90deg, transparent 47%, #e9c98e 47%, #e9c98e 53%, transparent 53%); }
 .big-q { font-family: var(--f-title); font-size: 80rpx; background: #1c1b19; padding: 0 16rpx; }
 .stage.shake .big { animation: shake .9s ease-in-out; }
 @keyframes shake { 0%, 100% { transform: none; } 15% { transform: rotate(-6deg); } 30% { transform: rotate(6deg); } 45% { transform: rotate(-4deg); } 60% { transform: rotate(4deg); } 75% { transform: scale(1.05); } }

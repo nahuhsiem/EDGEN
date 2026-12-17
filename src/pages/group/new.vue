@@ -50,8 +50,8 @@ function submit() {
 
 <style>
 .imgs { display: flex; flex-wrap: wrap; gap: 16rpx; margin-bottom: 24rpx; }
-.im { position: relative; width: 200rpx; height: 200rpx; border-radius: 0; overflow: hidden; background: #f5f5f5; }
+.im { position: relative; width: 200rpx; height: 200rpx; border-radius: 0; overflow: hidden; background: #f4ebe4; }
 .im-i { width: 100%; height: 100%; }
 .im-x { position: absolute; right: 6rpx; top: 0; color: #ffffff; font-size: 36rpx; text-shadow: 0 0 6rpx #000; }
-.im.add { display: flex; align-items: center; justify-content: center; font-size: 56rpx; color: #777777; border: 1px dashed #e3e3e3; background: transparent; }
+.im.add { display: flex; align-items: center; justify-content: center; font-size: 56rpx; color: #9a8a86; border: 1px dashed #eadfd8; background: transparent; }
 </style>

@@ -178,7 +178,7 @@ function save() {
 .pm { position: relative; width: 100%; padding-top: 140%; overflow: hidden; background: #1f1b17; }
 .pm-bg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .pm-l { position: absolute; transform: translate(-50%, -50%); font-size: 18rpx; color: rgba(243, 236, 225, .55); white-space: nowrap; }
-.pm-dot { position: absolute; width: 20rpx; height: 20rpx; margin: -10rpx 0 0 -10rpx; border-radius: 50%; background: #f5f5f5; box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35), 0 0 0 1px #e9c98e; }
+.pm-dot { position: absolute; width: 20rpx; height: 20rpx; margin: -10rpx 0 0 -10rpx; border-radius: 50%; background: #f4ebe4; box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35), 0 0 0 1px #e9c98e; }
 .cover-prev { width: 100%; height: 300rpx; display: block; margin-top: 12rpx; background: var(--wall); }
 .sp-note { margin-top: 20rpx; text-align: center; }
 .mini-s { margin: 4rpx 0 12rpx; line-height: 1.7; }

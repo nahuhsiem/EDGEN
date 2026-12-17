@@ -228,7 +228,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 
 .pt { position: absolute; transform: translate(-50%, -50%); display: flex; flex-direction: column; align-items: center; }
 .dot { width: 12rpx; height: 12rpx; border-radius: 50%; background: #5a5046; }
-.pt.lit .dot { width: 12rpx; height: 12rpx; background: #f5f5f5; box-shadow: 0 0 0 4rpx rgba(233, 201, 142, .25); }
+.pt.lit .dot { width: 12rpx; height: 12rpx; background: #f4ebe4; box-shadow: 0 0 0 4rpx rgba(233, 201, 142, .25); }
 .pt.lit .glow { position: absolute; top: 50%; left: 50%; width: 90rpx; height: 90rpx; margin: -45rpx 0 0 -45rpx; border-radius: 50%; background: radial-gradient(circle, rgba(233, 201, 142, .45), rgba(233, 201, 142, 0) 70%); animation: breathe 3.6s ease-in-out infinite; }
 .pt.lit { z-index: 2; padding: 10rpx; }
 .pt.via { z-index: 2; padding: 10rpx; }
@@ -236,7 +236,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .pt.via .pt-name { color: #b5aa9c; top: 58rpx; }
 .lg.via { border: 2px solid #e9c98e; }
 .ev.via .ev-dot { background: transparent; border: 2px solid #e9c98e; }
-.pt-name { position: absolute; top: 34rpx; white-space: nowrap; font-family: var(--f-title); font-weight: 300; font-size: 22rpx; letter-spacing: 2rpx; color: #f5f5f5; }
+.pt-name { position: absolute; top: 34rpx; white-space: nowrap; font-family: var(--f-title); font-weight: 300; font-size: 22rpx; letter-spacing: 2rpx; color: #f4ebe4; }
 .pt.sel .dot { box-shadow: 0 0 0 6rpx rgba(233, 201, 142, .35); }
 .pt.mine .dot { background: #e9c98e; }
 .pt.faded { opacity: .18; }

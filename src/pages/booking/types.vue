@@ -64,10 +64,10 @@ const add = () => addBookingType(isReal.value
 
 <style>
 .days { display: flex; gap: 12rpx; }
-.day { flex: 1; text-align: center; padding: 16rpx 0; border: 1px solid #e3e3e3; border-radius: 0; color: #777777; }
+.day { flex: 1; text-align: center; padding: 16rpx 0; border: 1px solid #eadfd8; border-radius: 0; color: #9a8a86; }
 .day.on { background: #a85a64; color: #ffffff; border-color: #a85a64; }
 .name-in { font-size: 32rpx; font-weight: 600; flex: 1; height: 56rpx; }
 .desc-in { height: 48rpx; margin-bottom: 16rpx; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24rpx; }
-.line { padding: 14rpx 0; border-top: 1px solid #f5f5f5; }
+.line { padding: 14rpx 0; border-top: 1px solid #f4ebe4; }
 </style>

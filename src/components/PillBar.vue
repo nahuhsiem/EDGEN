@@ -29,10 +29,10 @@ const go = (t) => uni.switchTab({ url: t.url })
 <style>
 .pill-bar { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(24rpx + env(safe-area-inset-bottom)); z-index: 90;
   display: flex; align-items: center; gap: 8rpx; padding: 12rpx 20rpx; border-radius: 999rpx;
-  background: rgba(255, 255, 255, .86); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
-  box-shadow: 0 8rpx 40rpx rgba(20, 30, 60, .14), 0 0 0 1px rgba(20, 30, 60, .04); }
+  background: rgba(251, 246, 241, .88); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 8rpx 40rpx rgba(110, 70, 72, .14), 0 0 0 1px rgba(110, 70, 72, .06); }
 .pill-i { width: 112rpx; display: flex; flex-direction: column; align-items: center; padding: 6rpx 0 2rpx; }
 .pill-ic { width: 44rpx; height: 44rpx; }
-.pill-t { font-size: 20rpx; line-height: 1.5; margin-top: 4rpx; color: #8d8d8d; letter-spacing: 1rpx; }
+.pill-t { font-size: 20rpx; line-height: 1.5; margin-top: 4rpx; color: #9a8a86; letter-spacing: 1rpx; }
 .pill-i.on .pill-t { color: #a85a64; }
 </style>

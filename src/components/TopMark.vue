@@ -25,7 +25,7 @@ gap = `height:${sb + h}px`
 </script>
 
 <style>
-.tm { position: fixed; top: 0; left: 0; right: 0; z-index: 80; box-sizing: border-box; height: 46px; display: flex; align-items: center; justify-content: center; background: rgba(255, 255, 255, .96); }
+.tm { position: fixed; top: 0; left: 0; right: 0; z-index: 80; box-sizing: border-box; height: 46px; display: flex; align-items: center; justify-content: center; background: rgba(251, 246, 241, .96); }
 .tm-gap { height: 46px; }
 /* #ifdef H5 */
 .tm { max-width: 430px; margin: 0 auto; padding-top: env(safe-area-inset-top); height: calc(46px + env(safe-area-inset-top)); }

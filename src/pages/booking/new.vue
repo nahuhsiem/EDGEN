@@ -130,7 +130,7 @@ async function submit() {
 </script>
 
 <style>
-.notice { border: 1px solid #e3e3e3; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
+.notice { border: 1px solid #eadfd8; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
 .notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #a85a64; margin-bottom: 8rpx; }
 .slot.flex { background: transparent; border: 1px dashed #b8a998; }
 .slot.flex.on { background: #a85a64; border-color: #a85a64; }
@@ -146,6 +146,6 @@ async function submit() {
 .slot-t { font-weight: 600; }
 .slot-l { font-size: 20rpx; opacity: .7; }
 .stepper { gap: 24rpx; }
-.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 50%; border: 2rpx solid #e3e3e3; font-size: 32rpx; }
+.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 50%; border: 2rpx solid #eadfd8; font-size: 32rpx; }
 .st-n { min-width: 40rpx; text-align: center; font-weight: 600; }
 </style>

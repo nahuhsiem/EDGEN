@@ -3,7 +3,7 @@
     <view v-for="c in incoming" :key="c.id" class="invite-box" @click="go('/pages/explore/collab')">
       <view class="en" style="font-size:22rpx;color:#e9c98e">collab · <text class="zh">有人想和你合作</text></view>
       <view class="disp" style="font-size:36rpx;margin:8rpx 0">{{ short(c.hosts[0]) }}：{{ c.title }}</view>
-      <view style="font-size:24rpx;color:#e3e3e3">{{ c.desc }}</view>
+      <view style="font-size:24rpx;color:#eadfd8">{{ c.desc }}</view>
     </view>
     <view v-if="isOwner && apps.length" class="between recipe-bar" @click="go('/pages/host/index')"><text>{{ apps.length }} 个人想借你的空间办活动</text><text class="link">看看 ›</text></view>
     <view v-if="isReal" class="el-head">
@@ -64,7 +64,7 @@ const go = (url) => uni.navigateTo({ url })
 .ev { display: flex; gap: 28rpx; align-items: flex-start; }
 .ev-date { width: 100rpx; flex-shrink: 0; display: flex; flex-direction: column; }
 .ev-d { font-size: 72rpx; font-weight: 200; line-height: 1; letter-spacing: -2rpx; }
-.ev-m { font-size: 22rpx; color: #777777; margin-top: 8rpx; }
-.bar { flex: 1; height: 2rpx; background: #e3e3e3; overflow: hidden; }
+.ev-m { font-size: 22rpx; color: #9a8a86; margin-top: 8rpx; }
+.bar { flex: 1; height: 2rpx; background: #eadfd8; overflow: hidden; }
 .bar-in { height: 100%; background: #a85a64; }
 </style>

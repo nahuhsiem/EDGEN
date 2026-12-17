@@ -62,7 +62,7 @@ const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 </script>
 
 <style>
-.lit { min-height: 100vh; background: #1c1b19; color: #f5f5f5; padding: calc(140rpx + env(safe-area-inset-top)) 64rpx 80rpx; box-sizing: border-box; text-align: center; }
+.lit { min-height: 100vh; background: #1c1b19; color: #f4ebe4; padding: calc(140rpx + env(safe-area-inset-top)) 64rpx 80rpx; box-sizing: border-box; text-align: center; }
 .no { font-size: 26rpx; letter-spacing: 6rpx; color: #8a7f73; }
 .orb-wrap { position: relative; width: 240rpx; height: 240rpx; margin: 80rpx auto 72rpx; }
 .pslot, .piece { position: absolute; left: 0; top: 0; width: 240rpx; height: 240rpx; }
@@ -80,6 +80,6 @@ const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 .badge { margin-top: 28rpx; font-size: 24rpx; color: #e9c98e; animation: up .8s ease-out 1.6s both; }
 @keyframes up { 0% { opacity: 0; transform: translateY(16rpx); } 100% { opacity: 1; transform: none; } }
 .acts { margin-top: 88rpx; animation: up .8s ease-out 1.7s both; }
-.go { border: 1px solid #f5f5f5; padding: 26rpx 0; font-size: 28rpx; letter-spacing: 4rpx; }
+.go { border: 1px solid #f4ebe4; padding: 26rpx 0; font-size: 28rpx; letter-spacing: 4rpx; }
 .dex { margin-top: 32rpx; font-size: 24rpx; color: #8a7f73; text-decoration: underline; }
 </style>

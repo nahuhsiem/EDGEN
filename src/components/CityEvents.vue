@@ -86,7 +86,7 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 </script>
 
 <style>
-.lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #e3e3e3; font-size: 24rpx; color: #555555; }
+.lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #eadfd8; font-size: 24rpx; color: #555555; }
 .via-line { font-size: 22rpx; color: #a85a64; margin-top: 4rpx; }
 .host-line { text-align: center; font-size: 24rpx; color: #a85a64; margin: 40rpx 0 20rpx; }
 .ce-head { margin: 8rpx 0 24rpx; }
@@ -94,7 +94,7 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 .mine-box { background: #4a3b3d; color: #ffffff; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
 .mine-k { font-size: 22rpx; color: #e9c98e; letter-spacing: 2rpx; }
 .mine-t { font-size: 44rpx; margin: 10rpx 0 6rpx; }
-.mine-s { font-size: 26rpx; color: #e3e3e3; }
+.mine-s { font-size: 26rpx; color: #eadfd8; }
 .mine-more { font-size: 22rpx; color: #e9c98e; margin-top: 10rpx; }
 .chips-x { white-space: nowrap; margin-bottom: 8rpx; }
 .ce { display: flex; gap: 28rpx; align-items: flex-start; }
@@ -102,9 +102,9 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 .ce-date { width: 80rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .ce-d { font-size: 52rpx; font-weight: 300; line-height: 1.1; }
 .x-k { font-size: 22rpx; color: #a85a64; }
-.sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #777777; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #e3e3e3; }
+.sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #9a8a86; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #eadfd8; }
 .ce.sealed .h2 { color: #555555; }
 .ce.sealed .ce-d { color: #c8c8c8; }
 .seal-line { display: flex; align-items: center; gap: 14rpx; }
-.seal-bar { display: inline-block; width: 64rpx; height: 14rpx; background: repeating-linear-gradient(90deg, #e3e3e3 0 6rpx, transparent 6rpx 10rpx); }
+.seal-bar { display: inline-block; width: 64rpx; height: 14rpx; background: repeating-linear-gradient(90deg, #eadfd8 0 6rpx, transparent 6rpx 10rpx); }
 </style>

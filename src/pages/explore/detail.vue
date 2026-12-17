@@ -89,7 +89,7 @@ function join() {
 
 <style>
 .kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 28rpx 0; margin: 28rpx 0; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #eadfd8; border-bottom: 1px solid #eadfd8; padding: 28rpx 0; margin: 28rpx 0; }
 .when-d { font-size: 80rpx; font-weight: 300; line-height: 1; }
 .x-k { font-size: 22rpx; color: #a85a64; }
 .blind { border: 1px solid #4a3b3d; padding: 48rpx 40rpx; margin: 32rpx 0; text-align: center; }
@@ -97,7 +97,7 @@ function join() {
 .bl-t { font-size: 26rpx; color: #555555; margin-top: 16rpx; line-height: 1.8; }
 .sealed-when .when-d { color: #c8c8c8; }
 .unl { margin-top: 8rpx; }
-.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 26rpx; line-height: 1.6; }
+.unl-i { display: flex; gap: 24rpx; padding: 22rpx 0; border-bottom: 1px solid #eadfd8; font-size: 26rpx; line-height: 1.6; }
 .unl-n { color: #a85a64; font-size: 30rpx; width: 32rpx; flex-shrink: 0; }
 .ev-cover { width: calc(100% + 96rpx); margin: -16rpx -48rpx 0; height: 480rpx; display: block; background: var(--wall); }
 </style>

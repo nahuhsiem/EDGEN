@@ -52,7 +52,7 @@ const openM = (mid) => uni.navigateTo({ url: '/pages/members/detail?id=' + mid }
 
 <style>
 .kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #a85a64; margin-top: 24rpx; }
-.meta { border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 24rpx 0; margin-top: 24rpx; }
+.meta { border-top: 1px solid #eadfd8; border-bottom: 1px solid #eadfd8; padding: 24rpx 0; margin-top: 24rpx; }
 .meta .stat { flex: 1; }
 .meta .num { font-size: 28rpx; }
 .step { align-items: flex-start; gap: 24rpx; }

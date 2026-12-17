@@ -88,24 +88,24 @@ const back = () => goBack()
 </script>
 
 <style>
-.pp { background: #ffffff; min-height: 100vh; }
-.sw { width: 100%; background: #f5f5f5; }
+.pp { background: #fbf6f1; min-height: 100vh; }
+.sw { width: 100%; background: #f4ebe4; }
 .sw-img { width: 100%; height: 100%; }
 .pp-text { margin: 24rpx 0; font-size: 30rpx; }
 .acts { gap: 32rpx; margin-bottom: 20rpx; }
 .like-b { font-size: 28rpx; }
 .like-b.on { color: #9b4a2f; }
 .del { margin-left: auto; padding: 4rpx 0 4rpx 20rpx; }
-.pst-line { margin-top: 20rpx; font-size: 24rpx; color: #777777; }
+.pst-line { margin-top: 20rpx; font-size: 24rpx; color: #9a8a86; }
 .pst-line.no { color: #9b4a2f; }
 .cm { padding: 16rpx 0; }
 .avatar.sm { width: 56rpx; height: 56rpx; font-size: 24rpx; }
-.cm-n { font-size: 24rpx; color: #777777; }
+.cm-n { font-size: 24rpx; color: #9a8a86; }
 .cm-t { font-size: 28rpx; line-height: 1.6; }
 .cm-f { margin-top: 6rpx; gap: 20rpx; }
-.pst { font-size: 20rpx; color: #777777; }
+.pst { font-size: 20rpx; color: #9a8a86; }
 .pst.no { color: #9b4a2f; }
-.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 20rpx; padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom)); background: #ffffff; border-top: 1px solid #e3e3e3; }
-.bar-in { flex: 1; background: #f5f5f5; border-radius: 0; padding: 14rpx 28rpx; font-size: 26rpx; }
+.bar { position: fixed; left: 0; right: 0; bottom: 0; display: flex; align-items: center; gap: 20rpx; padding: 18rpx 32rpx calc(18rpx + env(safe-area-inset-bottom)); background: #fbf6f1; border-top: 1px solid #eadfd8; }
+.bar-in { flex: 1; background: #f4ebe4; border-radius: 0; padding: 14rpx 28rpx; font-size: 26rpx; }
 .bar-send { font-size: 28rpx; }
 </style>

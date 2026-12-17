@@ -19,8 +19,8 @@ const emit = defineEmits(['update:modelValue'])
 const set = (v) => emit('update:modelValue', Math.max(10, Math.min(90, v)))
 </script>
 <style>
-.split-bar { height: 12rpx; background: #e3e3e3; border-radius: 0; overflow: hidden; }
+.split-bar { height: 12rpx; background: #eadfd8; border-radius: 0; overflow: hidden; }
 .split-in { height: 100%; background: #a85a64; }
 .split-n { font-size: 44rpx; font-weight: 300; line-height: 1.1; }
-.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 0; border: 2rpx solid #e3e3e3; font-size: 32rpx; }
+.st { width: 56rpx; height: 56rpx; line-height: 52rpx; text-align: center; border-radius: 0; border: 2rpx solid #eadfd8; font-size: 32rpx; }
 </style>

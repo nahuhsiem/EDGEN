@@ -127,7 +127,7 @@ const removeIt = () => uni.showModal({ title: `删除 ${m.value.name}？`, conte
 </script>
 
 <style>
-.intro { border-top: 1px solid #f5f5f5; padding-top: 14rpx; margin-top: 14rpx; display: flex; flex-direction: column; }
+.intro { border-top: 1px solid #f4ebe4; padding-top: 14rpx; margin-top: 14rpx; display: flex; flex-direction: column; }
 .name-in { margin: 0; padding: 0; height: 52rpx; }
 .acts-m { margin: 48rpx 0 24rpx; }
 </style>

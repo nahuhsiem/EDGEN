@@ -61,7 +61,7 @@ const go = (url) => uni.navigateTo({ url })
 .walk { background: #4a3b3d; color: #ffffff; padding: 40rpx; margin: 0 -40rpx 40rpx; }
 .walk-k { font-size: 20rpx; letter-spacing: 6rpx; color: #e9c98e; }
 .walk-t { font-size: 36rpx; margin: 12rpx 0 24rpx; }
-.stop { display: flex; align-items: center; gap: 20rpx; padding: 8rpx 0; font-size: 26rpx; color: #e3e3e3; }
+.stop { display: flex; align-items: center; gap: 20rpx; padding: 8rpx 0; font-size: 26rpx; color: #eadfd8; }
 .stop-n { width: 40rpx; height: 40rpx; border-radius: 50%; border: 1px solid #a85a64; color: #e9c98e; font-size: 20rpx; text-align: center; line-height: 40rpx; flex-shrink: 0; }
 .walk-btn { margin-top: 24rpx; font-size: 24rpx; color: #e9c98e; }
 .chips { margin-bottom: 8rpx; }

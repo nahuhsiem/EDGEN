@@ -129,17 +129,17 @@ watch([bt, dates], ([t, d]) => { if (t && !pd.value && d.length) pd.value = d.fi
 
 <style>
 .kicker { font-size: 20rpx; letter-spacing: 6rpx; color: #a85a64; margin-top: 24rpx; }
-.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #e3e3e3; border-bottom: 1px solid #e3e3e3; padding: 32rpx 0; margin: 32rpx 0; }
+.when { display: flex; align-items: center; gap: 32rpx; border-top: 1px solid #eadfd8; border-bottom: 1px solid #eadfd8; padding: 32rpx 0; margin: 32rpx 0; }
 .when-d { font-size: 88rpx; font-weight: 200; line-height: 1; }
 .when-t { font-size: 32rpx; }
 .propose { background: #4a3b3d; color: #ffffff; margin: 0 -40rpx 32rpx; padding: 40rpx; }
 .prop-k { font-size: 20rpx; letter-spacing: 6rpx; color: #e9c98e; }
 .prop-t { font-size: 40rpx; margin: 12rpx 0; }
-.prop-m { color: #e3e3e3; font-size: 26rpx; }
+.prop-m { color: #eadfd8; font-size: 26rpx; }
 .moonbtn { background: #e9c98e; border-color: #e9c98e; color: #4a3b3d; }
 .btn.ghost.light { color: #ffffff; border-color: #8a7f73; }
 .dates { white-space: nowrap; margin-bottom: 12rpx; }
-.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #f5f5f5; }
+.date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #f4ebe4; }
 .date.on { background: #a85a64; color: #ffffff; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; }
