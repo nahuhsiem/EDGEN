@@ -36,7 +36,7 @@
       <view v-if="who" class="ice-who">轮到 <text class="ice-wn" :style="'color:' + tone.c">{{ who }}</text></view>
       <view class="ice-card" :style="'background:' + tone.bg" @click="tapCard">
         <view v-if="card" :key="card.id + ':' + flip" class="ice-face ice-in">
-          <image class="ice-art" :src="kind.art" mode="aspectFill" />
+          <view class="ice-artw"><image class="ice-art" :src="kind.art" mode="aspectFill" /><text v-if="kind.by" class="ice-by">{{ kind.by }}</text></view>
           <view class="ice-kd" :style="'color:' + kind.c"><text class="ice-dot" :style="'background:' + kind.c"></text><text>{{ say(kind.name) }}</text></view>
           <view class="ice-q">{{ say(card.q) }}</view>
           <view v-if="hint" class="ice-hint">{{ hint }}</view>
@@ -46,7 +46,7 @@
           <view class="muted ice-end-n">{{ next ? '可以去下一轮，也可以从头再抽一遍。' : '可以从头再抽一遍，或者就这样慢慢聊。' }}</view>
         </view>
         <view v-else key="back" class="ice-back">
-          <image class="ice-bm" :src="round.art" mode="aspectFill" />
+          <view class="ice-artw"><image class="ice-bm" :src="round.art" mode="aspectFill" /><text v-if="round.by" class="ice-by">{{ round.by }}</text></view>
           <view class="ice-bt">
             <view class="ice-bn" :style="'color:' + round.c">{{ round.name }}</view>
             <view class="ice-tap">点一下，抽一张</view>
@@ -203,7 +203,7 @@ onShareAppMessage(() => {
 </script>
 
 <style>
-/* 破冰卡这一页：暖一点、软一点（奶油底、圆角、每类卡一种颜色；画是受 O'Keeffe 启发的原创大花特写） */
+/* 破冰卡这一页：暖一点、软一点（奶油底、圆角、每类卡一种颜色；卡面是女性画家的画，右下角写画家） */
 .ice-page { min-height: 100vh; background: #fbf6f1; color: #4a3b3d; }
 .ice-page .wrap { padding-bottom: 80rpx; }
 .ice-k { font-size: 22rpx; letter-spacing: 4rpx; color: #b07a7f; padding-top: 24rpx; }
@@ -224,7 +224,9 @@ onShareAppMessage(() => {
 .ice-wn { font-family: var(--f-title); font-size: 40rpx; margin-left: 8rpx; }
 .ice-card { border-radius: 36rpx; overflow: hidden; min-height: 680rpx; display: flex; flex-direction: column; box-sizing: border-box; box-shadow: 0 16rpx 40rpx rgba(150, 100, 100, 0.12); }
 .ice-face { display: flex; flex-direction: column; flex: 1; }
+.ice-artw { position: relative; }
 .ice-art { width: 100%; height: 300rpx; display: block; }
+.ice-by { position: absolute; right: 22rpx; bottom: 14rpx; font-size: 18rpx; letter-spacing: 2rpx; color: rgba(255, 255, 255, 0.88); text-shadow: 0 1rpx 6rpx rgba(0, 0, 0, 0.5); }
 .ice-kd { display: flex; align-items: center; gap: 12rpx; font-size: 24rpx; letter-spacing: 6rpx; margin: 32rpx 44rpx 0; }
 .ice-q { font-family: var(--f-title); font-size: 42rpx; line-height: 1.65; color: #4a3b3d; margin: 20rpx 44rpx 0; }
 .ice-hint { font-size: 24rpx; color: #8f7f80; margin: 22rpx 44rpx 40rpx; line-height: 1.6; }

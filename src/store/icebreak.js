@@ -14,16 +14,19 @@ import { reactive } from 'vue'
 
 // 轮的 key（n / h / f）和「玩到第几轮」（deep 1–3）跟 0.24 一样，旧的活动、云上的设置都不用改
 export const ROUNDS = [
-  { key: 'n', name: '初见', note: '笑一笑，猜一猜', c: '#c9767c', bg: '#fcefeb', art: '/static/ice/r-n.jpg' },
-  { key: 'h', name: '熟络', note: '多说一点自己', c: '#c77a52', bg: '#fcebe0', art: '/static/ice/r-h.jpg' },
-  { key: 'f', name: '交心', note: '说点心里话', c: '#93496b', bg: '#f3e2e9', art: '/static/ice/r-f.jpg' },
+  { key: 'n', name: '初见', note: '笑一笑，猜一猜', c: '#c9767c', bg: '#fcefeb', art: '/static/ice/r-n.jpg', by: 'Agnes Pelton' },
+  { key: 'h', name: '熟络', note: '多说一点自己', c: '#c77a52', bg: '#fcebe0', art: '/static/ice/r-h.jpg', by: 'Agnes Pelton' },
+  { key: 'f', name: '交心', note: '说点心里话', c: '#93496b', bg: '#f3e2e9', art: '/static/ice/r-f.jpg', by: 'Agnes Pelton' },
 ]
 // 五类卡，一类一种颜色。{ta} 是「她」或「TA」
+// 卡面的画（0.25.0 起）：Mei 的 FOUNDHER 文件夹里女性画家的画（by = 画家），r-*/k-* 是裁好的 640 宽 jpg；k-own 是自己画的花。
+// Georgia O'Keeffe 的画在中国到 2036 年底还有版权：体验版私下玩可以，正式上线前要授权或换掉（k-guess，可能还有 k-me、k-gift）。
+// Agnes Pelton（1961 年去世）、Hilma af Klint（1944）在中国已过版权期。
 export const KINDS = {
-  guess: { name: '猜猜{ta}', c: '#c4707a', bg: '#fbece9', art: '/static/ice/k-guess.jpg', hint: '猜完，请{b}揭晓。' },
+  guess: { name: '猜猜{ta}', c: '#c4707a', bg: '#fbece9', art: '/static/ice/k-guess.jpg', by: "Georgia O'Keeffe", hint: '猜完，请{b}揭晓。' },
   me: { name: '说说我', c: '#c27c4c', bg: '#fcefe4', art: '/static/ice/k-me.jpg', hint: '说完，问问{b}：你呢？' },
-  all: { name: '一起来', c: '#7d6cad', bg: '#f1edf8', art: '/static/ice/k-all.jpg', hint: '' },
-  heart: { name: '心里话', c: '#8e4466', bg: '#f6e8ee', art: '/static/ice/k-heart.jpg', hint: '慢慢说。大家只听，不评价。' },
+  all: { name: '一起来', c: '#7d6cad', bg: '#f1edf8', art: '/static/ice/k-all.jpg', by: 'Hilma af Klint', hint: '' },
+  heart: { name: '心里话', c: '#8e4466', bg: '#f6e8ee', art: '/static/ice/k-heart.jpg', by: 'Agnes Pelton', hint: '慢慢说。大家只听，不评价。' },
   gift: { name: '送给{ta}', c: '#5f8262', bg: '#eef4eb', art: '/static/ice/k-gift.jpg', hint: '看着{ta}说。' },
   own: { name: '主理人写的', c: '#8a6a55', bg: '#f6f0ea', art: '/static/ice/k-own.jpg', hint: '' },
 }
