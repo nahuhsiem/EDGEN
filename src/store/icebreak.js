@@ -166,3 +166,52 @@ export function drawCard(key, ice, rk, rnd = Math.random) {
 // 这一轮从头再抽一遍
 export function restartRound(key, rk) { const s = iceSlot(key); s.seen[rk] = []; s.cur[rk] = ''; touch(s) }
 export function forgetIce(key) { if (I[key]) { delete I[key]; save() } }
+
+// ---------- 单独开一局（0.24.1 起）：不用空间、不用活动、不用报名 ----------
+// 一局 = 一个随机编号 + 一个可以不写的名字，两样都在转发出去的卡片路径里，云上什么都不存。
+// 每台手机自己抽、自己记抽过哪几张（和活动里的破冰卡一样）；只有一台手机，就传着抽。
+export const GAME_LEN = 16
+// 编号只留字母和数字
+const gameId = (g) => String(g == null ? '' : g).replace(/[^0-9a-z]/gi, '').slice(0, 16)
+// 看不见的控制字符换成空格（用码位判断，不在源码里写这些字符）
+const hidden = (c) => { const n = c.codePointAt(0); return n < 32 || (n >= 127 && n < 160) || n === 8232 || n === 8233 }
+// 名字：微信里 onLoad 拿到的参数没有解码，网页版里已经解码过了，两种都接得住
+export function gameName(t) {
+  let s = String(t == null ? '' : t)
+  if (/%[0-9a-f]{2}/i.test(s)) { try { s = decodeURIComponent(s) } catch (e) {} }
+  s = Array.from(s).map((c) => (hidden(c) ? ' ' : c)).join('').replace(/\s+/g, ' ').trim()
+  return Array.from(s).slice(0, GAME_LEN).join('')
+}
+const newGameId = () => Date.now().toString(36).slice(-6) + Math.random().toString(36).slice(2, 6)
+// 转发出去、别人点开的路径
+export const gamePath = (g, name) => '/pages/ice/index?g=' + gameId(g) + (name ? '&t=' + encodeURIComponent(name) : '')
+// 一局长得像一场活动：破冰卡页面照常用（三轮都玩，没有自己写的卡）。host = 这一局是在这台手机上开的
+export function gameOf(g, t) {
+  g = gameId(g)
+  if (!g) return null
+  const name = gameName(t)
+  const s = I['g.' + g]
+  return { ev: { id: 'g-' + g, title: name, ice: { on: true } }, key: 'g.' + g, g, name, game: true, host: !!(s && s.mine) }
+}
+// 在这台手机上开一局
+export function startGame(name) {
+  const g = newGameId()
+  const s = iceSlot('g.' + g)
+  s.mine = 1
+  s.t = gameName(name)
+  touch(s)
+  return { g, name: s.t, path: gamePath(g, s.t) }
+}
+// 点过「发给朋友一起抽」
+export function markSent(key) { const s = iceSlot(key); s.sent = 1; touch(s) }
+export const wasSent = (key) => !!(I[key] && I[key].sent)
+// 这台手机上最近开的一局（半天以内抽过或开过的）：「回到刚才那一局」（同一毫秒的，后开的算）
+export function lastGame(now = Date.now()) {
+  let best = null
+  Object.keys(I).forEach((k) => {
+    const s = I[k]
+    if (k.slice(0, 2) !== 'g.' || !s || !s.mine || now - (s.at || 0) > 12 * 3600 * 1000) return
+    if (!best || (s.at || 0) >= best.at) best = { g: k.slice(2), name: s.t || '', at: s.at || 0 }
+  })
+  return best
+}

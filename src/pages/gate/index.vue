@@ -8,6 +8,13 @@
     <view class="p">之后去过的店、参加过的活动、在那里认识的人，会带你看见下一处。</view>
     <view class="en motto">近水楼台先得月</view>
 
+    <!-- 0.24.1：不用空间也能用，聚会时开一局破冰卡 -->
+    <view class="sec-g">
+      <view class="g-k">聚会</view>
+      <view class="g-p">不用建空间：开一局破冰卡，转发到群里，大家点开就能抽。</view>
+      <button class="btn g-btn" @click="toGame">开一局破冰卡</button>
+    </view>
+
     <view v-if="mine.length" class="sec-g">
       <view class="g-k">你的空间</view>
       <view v-for="s in mine" :key="s.sid" class="pick" @click="back(s)">
@@ -23,7 +30,7 @@
     <view class="sec-g">
       <view class="g-k">主理人</view>
       <view class="g-p">你有一家店？把它放上得月：发活动，转发给朋友和熟客。</view>
-      <button class="btn g-btn" @click="add">添加我的空间</button>
+      <button class="btn ghost g-btn" @click="add">添加我的空间</button>
     </view>
 
     <view class="sec-g">
@@ -62,6 +69,7 @@ function scan(t) {
 }
 function asOwner() { enterDemoOwner(); uni.switchTab({ url: '/pages/home/index' }) }
 const add = () => uni.navigateTo({ url: '/pages/space/edit?new=1' })
+const toGame = () => uni.navigateTo({ url: '/pages/ice/index?new=1' })
 function back(s) { switchSpace(s.sid); uni.switchTab({ url: '/pages/home/index' }) }
 </script>
 

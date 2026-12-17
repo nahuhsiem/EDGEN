@@ -8,7 +8,9 @@
       <view class="ss-card">
         <view class="ss-app"><view class="ss-dot" /><text>得月 WITH MOON</text></view>
         <view class="ss-title">{{ info.title }}</view>
-        <image class="ss-img" :src="info.image" mode="aspectFill" />
+        <image v-if="info.image" class="ss-img" :src="info.image" mode="aspectFill" />
+        <!-- 没有封面：微信会截这一页当封面 -->
+        <view v-else class="ss-img ss-shot">这一页的截图</view>
         <view class="ss-foot">小程序</view>
       </view>
       <view class="muted ss-note">网页演示里没有微信，这里只是模拟。在小程序里，这一步会打开微信的「发送给朋友」。</view>
@@ -41,6 +43,7 @@ function copy() {
 .ss-dot { width: 24rpx; height: 24rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin-right: 10rpx; box-sizing: border-box; }
 .ss-title { font-size: 26rpx; line-height: 1.5; color: #1c1b19; margin: 10rpx 0 12rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ss-img { width: 100%; height: 314rpx; display: block; background: #f5f5f5; }
+.ss-shot { display: flex; align-items: center; justify-content: center; font-size: 22rpx; letter-spacing: 4rpx; color: #9a9a9a; }
 .ss-foot { font-size: 18rpx; color: #9a9a9a; margin-top: 12rpx; padding-top: 10rpx; border-top: 1px solid #f0f0f0; }
 .ss-note { text-align: center; margin-bottom: 28rpx; }
 .ss-copy { text-align: center; margin-top: 28rpx; }
