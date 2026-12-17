@@ -239,7 +239,10 @@
     {
       "path": "pages/ice/index",
       "style": {
-        "navigationBarTitleText": "破冰卡"
+        "navigationBarTitleText": "破冰卡",
+        "navigationBarBackgroundColor": "#fbf6f1",
+        "navigationBarTextStyle": "black",
+        "backgroundColor": "#fbf6f1"
       }
     },
     {
