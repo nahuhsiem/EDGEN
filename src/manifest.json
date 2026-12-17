@@ -1,7 +1,7 @@
 {
   "name": "WRMTHS",
   "appid": "",
-  "description": "独立空间的私域社群工具（宁波试点）",
+  "description": "把陌生人，聊成自己人。第一次坐到一桌的破冰游戏。",
   "versionName": "0.1.0",
   "versionCode": "1",
   "transformPx": false,
@@ -11,7 +11,7 @@
     "usingComponents": true
   },
   "h5": {
-    "title": "WRMTHS · 破冰游戏",
+    "title": "WRMTHS",
     "router": { "mode": "hash", "base": "./" },
     "publicPath": "./"
   },

@@ -13,7 +13,7 @@ var C_EVENT = 'wm_events' // _id = sid + '.' + eid
 // 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
 // 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
 var BOOK_KEY = '..books'
-var VERSION = 4 // 4 = 0.26 多人破冰房间（room.js）
+var VERSION = 5 // 4 = 0.26 多人破冰房间（room.js）
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']

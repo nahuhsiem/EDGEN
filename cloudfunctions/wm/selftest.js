@@ -442,6 +442,94 @@ function run(cx, core) {
       return sh.ok && sh.w.st === 'show' && a && a.by === ma && a.ok.indexOf(mb) >= 0 ? true : { ok: false, note: brief(sh.w) }
     })
   }) })
+  // ---------- 0.30（VERSION 5）：悄悄留意、署名写一句、光谱、两真一愿、收尾署名带词 ----------
+  function rb_(i) { return 'zz-rb' + i + '-' + tag }
+  function rget(oid) { return call(oid, { action: 'roomGet', id: rid, rev: 0 }) }
+  then(function () { return step('房间：悄悄留意，开始时每人分到一位，只有自己知道', function () {
+    need(rid, '没有房间')
+    return Promise.all([rget(ra), rget(rb), rawRoom(rid)]).then(function (x) {
+      need(x[0].ok && x[1].ok, x)
+      var eye = (x[2] && x[2].eye) || {}
+      var okA = /^m/.test(x[0].eye) && x[0].eye !== x[0].me && x[0].eye === eye[x[0].me]
+      var okB = /^m/.test(x[1].eye) && x[1].eye !== x[1].me && x[1].eye === eye[x[1].me]
+      return okA && okB && Object.keys(eye).length === 6 ? true : { ok: false, note: brief([x[0].eye, x[1].eye, eye]) }
+    })
+  }) })
+  then(function () { return step('房间：署名写一句（地图），翻开以前只看得到谁写好了，翻开以后可以点「想听」', function () {
+    need(rid, '没有房间')
+    return rgo(ra, 'draw', { n: 1, p: 4, card: { id: 'nat01', k: 'atlas', q: '自检：一个地方' } }).then(function (d) {
+      need(d.ok && d.card && d.card.mode === 'wall' && d.w && d.w.st === 'write' && d.pp && d.pp.n === 4, d)
+      return Promise.all([rgo(ra, 'answer', { n: 2, t: '自检甲地' }), rgo(rb, 'answer', { n: 2, t: '自检乙地' })])
+    }).then(function (as) {
+      need(as[0].ok && as[1].ok, as)
+      return rget(rb)
+    }).then(function (v) {
+      need(v.ok && v.w && v.w.st === 'write' && !v.w.list && v.w.done.length === 2 && v.w.mine === '自检乙地', v.w)
+      return rgo(ra, 'flip', { n: 2 })
+    }).then(function (f) {
+      need(f.ok && f.w.st === 'show' && f.w.list.length === 2, f.w)
+      var a = f.w.list.filter(function (x) { return x.by === ma })[0]
+      need(a, f.w.list)
+      return rgo(rb, 'plus', { n: 2, i: a.i, on: true }).then(function (pl) { need(pl.ok, pl); return rget(ra) }).then(function (v) {
+        var mine = v.w.list.filter(function (x) { return x.mine })[0]
+        return mine && mine.rx.length === 1 && mine.rx[0] === mb ? true : { ok: false, note: brief(v.w) }
+      })
+    })
+  }) })
+  then(function () { return step('房间：光谱，六个人同时选位置，一个都不丢；都选好了自己揭晓', function () {
+    need(rid, '没有房间')
+    return rgo(ra, 'draw', { n: 2, card: { id: 'nln01', k: 'line', q: '自检：站在哪一边', x: '这一头|那一头' } }).then(function (d) {
+      need(d.ok && d.card.mode === 'line' && d.card.x === '这一头|那一头' && d.p && d.p.st === 'pick', d)
+      return Promise.all([rgo(ra, 'pick', { n: 3, v: 1 })].concat([1, 2, 3, 4, 5].map(function (i) { return rgo(rb_(i), 'pick', { n: 3, v: i }) })))
+    }).then(function (rs) {
+      rs.forEach(function (x) { need(x.ok, x) })
+      return rget(rb)
+    }).then(function (v) {
+      var pos = (v.p && v.p.pos) || {}
+      return v.ok && v.p.st === 'show' && Object.keys(pos).length === 6 && pos[ma] === 1 && pos[mb] === 1 ? true : { ok: false, note: brief(v.p) }
+    })
+  }) })
+  then(function () { return step('房间：两真一愿，哪件是愿望只有写的人知道，揭晓以后才公开', function () {
+    need(rid, '没有房间')
+    return rgo(ra, 'draw', { n: 3, card: { id: 'ntr01', k: 'truths', q: '自检：两真一愿' } }).then(function (d) {
+      need(d.ok && d.card.mode === 'truths' && d.tr && d.tr.st === 'write' && d.tr.by === ma, d)
+      return rgo(ra, 'truths', { n: 4, s: ['自检真一', '自检真二', '自检愿望'], w: 2 })
+    }).then(function (t) {
+      need(t.ok && t.tr.st === 'pick' && t.tr.w === 2, t.tr)
+      return rget(rb)
+    }).then(function (v) {
+      need(v.ok && v.tr.st === 'pick' && v.tr.s.length === 3 && v.tr.w === undefined, v.tr)
+      return rgo(rb, 'pick', { n: 4, v: 2 })
+    }).then(function (pk) {
+      need(pk.ok && pk.tr.mine === 2 && pk.tr.w === undefined, pk.tr)
+      return rgo(ra, 'flip', { n: 4 })
+    }).then(function () { return rget(rb) }).then(function (v) {
+      return v.ok && v.tr.st === 'show' && v.tr.w === 2 && v.tr.pos[mb] === 2 ? true : { ok: false, note: brief(v.tr) }
+    })
+  }) })
+  then(function () { return step('房间：收尾，先写给悄悄留意的那一位，带两个词；翻开以后署名', function () {
+    need(rid, '没有房间')
+    var to = ''
+    return rgo(ra, 'end').then(function (e) {
+      need(e.ok && e.ph === 'end' && e.end && e.end.to.length === 2 && e.end.to[0] === e.eye, e.end)
+      to = e.end.to[0]
+      return rgo(ra, 'gift', { to: to, t: '自检：写给你的一句话', w: ['w01', 'w02', 'w03', 'bad'] })
+    }).then(function (g) {
+      need(g.ok && g.end.mine[to] && g.end.words[to].length === 2, g.end)
+      return rgo(ra, 'flip', { n: 4 })
+    }).then(function (f) {
+      need(f.ok && f.end.st === 'show', f.end)
+      return rawRoom(rid)
+    }).then(function (doc) {
+      var x = null
+      doc.mem.forEach(function (y) { if (y.m === to) x = y })
+      need(x, doc.mem)
+      return rget(x.oid)
+    }).then(function (v) {
+      var g = (v.end && v.end.got && v.end.got[0]) || null
+      return v.ok && g && g.f === ma && g.eye === 1 && g.w.join() === 'w01,w02' && g.t === '自检：写给你的一句话' ? true : { ok: false, note: brief(v.end) }
+    })
+  }) })
   then(function () { return step('房间：开新房间时，两天以前的房间清掉（born < 现在 - 2 天）', function () {
     var oldId = 'rzzold' + t0.toString(36), oldPk = 'pzzold' + t0.toString(36)
     rooms.push({ id: oldId, pk: oldPk })

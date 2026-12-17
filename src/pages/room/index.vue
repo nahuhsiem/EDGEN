@@ -1,309 +1,511 @@
 <template>
-  <view class="rm">
-    <!-- 网页演示里没有云：多人房间要在微信里玩 -->
-    <view v-if="!cloud" class="wrap">
-      <view class="en rm-k">icebreaker<text class="zh"> · 破冰房间</text></view>
-      <view class="banner">多人房间要在微信小程序里打开：每人用自己的手机，进同一个房间。</view>
-      <view class="rm-acts"><text class="link" @click="home">回到首页</text></view>
-    </view>
+  <view :class="['pg', 'th-' + theme]" :style="nav.vars">
+    <view v-if="lightA" class="atm" /><view v-else class="atm" />
+    <view class="grain" />
+    <view class="veil"><view v-if="lightA" class="atm" /><view v-else class="atm" /><view class="grain" /></view>
 
-    <!-- 房间不在了 / 被请出去了 -->
-    <view v-else-if="R.gone || R.kicked" class="wrap">
-      <view class="en rm-k">icebreaker<text class="zh"> · 破冰房间</text></view>
-      <view class="h2 rm-t">{{ R.kicked ? '你已经不在这个房间里了' : '找不到这个房间' }}</view>
-      <view class="muted rm-p">{{ R.kicked ? '开房的人请你先离开了。' : '房间号不对，或者这一局已经结束两天以上了。' }}</view>
-      <button class="btn rm-go" @click="home">回到首页</button>
-    </view>
-
-    <!-- 开一个房间：先放上自己的头像和名字 -->
-    <view v-else-if="creating" class="wrap">
-      <view class="en rm-k">icebreaker<text class="zh"> · 破冰房间</text></view>
-      <view class="h2 rm-t">开一个房间</view>
-      <view class="muted rm-p">每人用自己的手机进来。大家看得到谁在、轮到谁，同一张卡一起翻开。</view>
-      <view class="rm-meform">
-        <button class="rm-avbtn" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">
-          <image v-if="myPic" class="rm-avimg" :src="myPic" mode="aspectFill" />
-          <view v-else class="rm-avph">{{ uploading ? '…' : '+' }}</view>
-        </button>
-        <view class="rm-avtip">{{ myPic ? '点一下换头像' : '点一下，用微信头像' }}</view>
+    <!-- ═════ 还没入席 ═════ -->
+    <!-- 网页里没有云：多人的一局要在微信里玩 -->
+    <block v-if="!cloud">
+      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="main ctr">
+        <view class="sp" />
+        <view class="lab">Table<text class="z">· 一局</text></view>
+        <view class="h rm-t"><view>每人用自己的手机，</view><view>要在微信里打开。</view></view>
+        <view class="p"><view>在微信里打开 WRMTHS 小程序，</view><view>点「开一局」或者「我有暗号」。</view></view>
+        <view class="sp" />
       </view>
-      <view class="label">你的名字</view>
-      <input class="input rm-nick" type="nickname" :value="nick" :maxlength="NICK_LEN" placeholder="点一下，可以用微信名" @input="nickIn" @blur="nickIn" @change="nickIn" />
-      <view class="label">房间叫什么（可以不写）</view>
-      <input class="input" :value="title" :maxlength="TITLE_LEN" placeholder="比如：周四晚饭" @input="titleIn" />
-      <view class="rm-she" @click="she = !she"><text :class="['rm-box', she && 'on']">{{ she ? '✓' : '' }}</text><text>今晚都是女生（卡上写「她」）</text></view>
-      <button class="btn rm-go" :disabled="!nick || busy" @click="create">{{ busy ? '正在开…' : '开房间' }}</button>
-      <view class="rm-acts"><text class="link" @click="home">回到首页</text></view>
-    </view>
+      <view class="foot"><view class="btn ghost" hover-class="btn-h" @click="home">回到首页</view></view>
+    </block>
 
-    <!-- 进房间：看看是谁开的，放上头像和名字 -->
-    <view v-else-if="!v" class="wrap">
-      <view class="en rm-k">icebreaker<text class="zh"> · 破冰房间</text></view>
-      <block v-if="R.peek">
-        <view class="rm-host">
-          <view class="rm-av big"><image v-if="hostPic" class="rm-avi" :src="hostPic" mode="aspectFill" /><text v-else class="rm-ini">{{ ini(R.peek.hostN) }}</text></view>
-          <view>
-            <view class="h2 rm-t">{{ R.peek.t || (R.peek.hostN ? R.peek.hostN + ' 开的房间' : '破冰房间') }}</view>
-            <view class="muted">{{ R.peek.t && R.peek.hostN ? R.peek.hostN + ' 开的房间 · ' : '' }}{{ R.peek.on }} 人在</view>
-          </view>
-        </view>
-        <view v-if="!R.peek.open" class="banner">房间锁上了，暂时不能进。请开房的人打开一下。</view>
-        <view v-else-if="R.peek.full" class="banner">房间里的人已经满了。</view>
-        <block v-else>
-          <view class="rm-meform">
-            <button class="rm-avbtn" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">
-              <image v-if="myPic" class="rm-avimg" :src="myPic" mode="aspectFill" />
-              <view v-else class="rm-avph">{{ uploading ? '…' : '+' }}</view>
-            </button>
-            <view class="rm-avtip">{{ myPic ? '点一下换头像' : '点一下，用微信头像' }}</view>
-          </view>
-          <view class="label">你的名字</view>
-          <input class="input rm-nick" type="nickname" :value="nick" :maxlength="NICK_LEN" placeholder="点一下，可以用微信名" @input="nickIn" @blur="nickIn" @change="nickIn" />
-          <button class="btn rm-go" :disabled="!nick || busy" @click="join">{{ busy ? '正在进…' : '进房间' }}</button>
-        </block>
-      </block>
-      <view v-else class="muted rm-p">{{ R.net ? '连不上，等一下再试。' : '正在找房间…' }}</view>
-      <view class="rm-acts"><text class="link" @click="home">回到首页</text></view>
-    </view>
-
-    <!-- 已经离开了：可以回来（uni 把一串 v-if 的条件放在一起先算，所以这里要先看 v 在不在） -->
-    <view v-else-if="v && v.out" class="wrap">
-      <view class="en rm-k">icebreaker<text class="zh"> · 破冰房间</text></view>
-      <view class="h2 rm-t">你离开了这个房间</view>
-      <view class="muted rm-p">还想回去，就点下面。</view>
-      <button class="btn rm-go" :disabled="busy" @click="join">回到房间</button>
-      <view class="rm-acts"><text class="link" @click="home">回到首页</text></view>
-    </view>
-
-    <!-- 在房间里 -->
-    <view v-else class="wrap">
-      <view class="rm-top">
-        <view>
-          <view class="en rm-k">{{ phaseName }}</view>
-          <view class="h2 rm-t">{{ v.t || hostName + ' 的房间' }}</view>
-        </view>
-        <view class="rm-code" @click="showCode = !showCode"><text class="rm-cn">{{ v.code }}</text><text class="rm-cl">房间号</text></view>
+    <!-- 这一局不在了 / 被请出去了 -->
+    <block v-else-if="R.gone || R.kicked">
+      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="main ctr">
+        <view class="sp" />
+        <view class="lab">Table<text class="z">· 一局</text></view>
+        <view class="h rm-t">{{ R.kicked ? '你已经不在这一局里了' : '没找到这一局' }}</view>
+        <view class="p">{{ R.kicked ? '组局的人请你先离开了。' : '暗号不对，或者这一局已经散了两天以上。' }}</view>
+        <view class="sp" />
       </view>
-      <!-- 谁在：头像一排，不在线的淡一点 -->
-      <view class="rm-who">
-        <view v-for="x in people" :key="x.m" :class="['rm-av', !x.on && 'off', x.m === v.me && 'me']">
-          <image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text>
+      <view class="foot"><view class="btn ghost" hover-class="btn-h" @click="home">回到首页</view></view>
+    </block>
+
+    <!-- 开一局：先放上自己 -->
+    <block v-else-if="creating">
+      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="main ctr">
+        <view class="lab rm-top in">New Table<text class="z">· 开一局</text></view>
+        <view class="rm-pf in d1">
+          <view :class="['orb', 'xl', 'c' + ME.c]"><image v-if="myPic" class="orb-i" :src="myPic" mode="aspectFill" /><text v-else>{{ myIni }}</text></view>
         </view>
-        <text class="rm-on">{{ onCount }} 人在</text>
+        <view class="hues in d1"><view v-for="h in HUE_IDX" :key="h" :class="['hue', 'c' + h, h === ME.c && 'on']" @click="pickHue(h)" /></view>
+        <view class="fld in d2"><input class="inp c" type="nickname" :value="nick" :maxlength="NICK_LEN" placeholder="你的名字" placeholder-class="ph" @input="nickIn" @blur="nickIn" @change="nickIn" /></view>
+        <view class="acts rm-ava">
+          <button class="raw lnk" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">{{ uploading ? '正在放上去…' : myPic ? '换一张头像' : '也可以用微信头像' }}</button>
+          <text v-if="myPic" class="lnk" @click="noAvatar">不用头像</text>
+        </view>
+        <view class="fld in d3"><input class="inp c" :value="title" :maxlength="TITLE_LEN" placeholder="这一局叫什么（可以不写）" placeholder-class="ph" @input="titleIn" /></view>
+        <view class="chk c in d3" @click="she = !she"><view :class="['bx', she && 'on']" /><text>今晚都是女生（卡上写「她」）</text></view>
       </view>
-      <view v-if="R.net" class="rm-net">网络不太好，正在重连…</view>
-
-      <!-- 房间号和小程序码：大厅里一直显示；游戏里点房间号才显示 -->
-      <view v-if="v.ph === 'lobby' || showCode" class="rm-invite">
-        <view class="rm-qrw" v-if="v.host && codePic"><image class="rm-qr" :src="codePic" mode="aspectFit" :show-menu-by-longpress="true" /></view>
-        <view class="rm-inv-t">{{ v.host && codePic ? '让朋友用微信扫一扫，直接进来。' : '朋友打开小程序，点「输入房间号」，输' }}<text class="rm-inv-c">{{ v.host && codePic ? '' : ' ' + v.code }}</text></view>
-        <view class="muted rm-inv-n">{{ v.open ? '朋友要先是这个小程序的体验成员，才打得开。' : '房间锁上了：新的人进不来。' }}</view>
+      <view class="foot">
+        <view :class="['btn', (!nick || busy) && 'off']" hover-class="btn-h" @click="create">{{ busy ? '正在开' : '开这一局' }}</view>
+        <view class="acts"><text class="lnk" @click="home">回到首页</text></view>
       </view>
+    </block>
 
-      <!-- ===== 大厅 ===== -->
-      <block v-if="v.ph === 'lobby'">
-        <view class="rm-sec">在房间里的人</view>
-        <view class="rm-list">
-          <view v-for="x in people" :key="x.m" class="rm-li">
-            <view :class="['rm-av', !x.on && 'off']"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-            <text class="rm-ln">{{ x.n || '朋友' }}</text>
-            <text v-if="x.h" class="rm-tag">开房的人</text>
-            <text v-else-if="x.m === v.me" class="rm-tag">我</text>
-            <text v-if="!x.on" class="rm-tag dim">不在线</text>
-            <text v-if="v.host && !x.h && x.m !== v.me" class="rm-kick" @click="kick(x)">请出</text>
+    <!-- 入席：看看是谁组的局，放上自己 -->
+    <block v-else-if="!v">
+      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="main ctr">
+        <block v-if="R.peek">
+          <view class="lab rm-top in">Invitation<text class="z">· 入席</text></view>
+          <view class="h rm-ht in d1">{{ R.peek.t || '今晚的一局' }}</view>
+          <view class="rm-host in d1">
+            <view :class="['orb', 's', 'c' + R.peek.hostC]"><image v-if="hostPic" class="orb-i" :src="hostPic" mode="aspectFill" /><text v-else>{{ hostIni }}</text></view>
+            <view class="p rm-hostt"><text class="nm">{{ R.peek.hostN || '朋友' }}</text> 组的局 · {{ R.peek.on }} 人在</view>
           </view>
-        </view>
-        <button v-if="v.host" class="btn rm-go" :disabled="busy" @click="start">人到齐了，开始</button>
-        <view v-else class="rm-wait">等 {{ hostName }} 开始</view>
-      </block>
-
-      <!-- ===== 游戏 ===== -->
-      <block v-else-if="v.ph === 'play'">
-        <view class="rm-rs">
-          <view v-for="(x, i) in ROUNDS" :key="x.key" :class="['rm-r', i === v.rd && 'on', v.host && 'can']" :style="i === v.rd ? 'color:' + x.c + ';border-bottom-color:' + x.c : ''" @click="pickRound(i)">
-            <text class="rm-dot" :style="'background:' + x.c"></text><text>{{ x.name }}</text>
-          </view>
-        </view>
-        <view class="rm-rk">{{ round.name }} · {{ round.note }}</view>
-
-        <!-- 轮到谁 -->
-        <view v-if="card && card.mode === 'say'" class="rm-turn">
-          <view class="rm-av sm"><image v-if="speaker.src" class="rm-avi" :src="speaker.src" mode="aspectFill" /><text v-else class="rm-ini">{{ speaker.ini }}</text></view>
-          <text>轮到</text><text class="rm-tn" :style="'color:' + tone.c">{{ speaker.m === v.me ? '你' : speaker.n }}</text>
-        </view>
-        <view v-else-if="card" class="rm-turn"><text class="rm-tn" :style="'color:' + tone.c">大家一起</text></view>
-
-        <!-- 卡面的 key 要是字符串：v-if / v-else 自己的 key 是 0、1，撞上了网页版会把卡背当成卡面去更新 -->
-        <view class="rm-card" :style="'background:' + tone.bg">
-          <view v-if="card" :key="'card' + v.n" class="rm-face rm-in">
-            <view class="rm-artw"><image class="rm-art" :src="kind.art" mode="aspectFill" /><text v-if="kind.by" class="rm-by">{{ kind.by }}</text></view>
-            <view class="rm-kd" :style="'color:' + kind.c"><text class="rm-dot" :style="'background:' + kind.c"></text><text>{{ say(kind.name) }}</text></view>
-            <view class="rm-q">{{ say(card.q) }}</view>
-            <view v-if="hint" class="rm-hint">{{ hint }}</view>
-          </view>
-          <view v-else class="rm-back">
-            <view class="rm-artw"><image class="rm-bm" :src="round.art" mode="aspectFill" /><text v-if="round.by" class="rm-by">{{ round.by }}</text></view>
-            <view class="rm-bt">
-              <view class="rm-bn" :style="'color:' + round.c">{{ round.name }}</view>
-              <view class="rm-tap">{{ canDraw ? (left ? '点下面，抽第一张' : '这一轮的卡都抽过了') : '等 ' + speaker.n + ' 抽第一张' }}</view>
+          <view v-if="!R.peek.open" class="p rm-msg">这一局锁上了，暂时进不去。请组局的人打开一下。</view>
+          <view v-else-if="R.peek.full" class="p rm-msg">这一桌已经坐满了。</view>
+          <block v-else>
+            <view class="rm-pf in d2">
+              <view :class="['orb', 'xl', 'c' + ME.c]"><image v-if="myPic" class="orb-i" :src="myPic" mode="aspectFill" /><text v-else>{{ myIni }}</text></view>
             </view>
-          </view>
-        </view>
-
-        <!-- 匿名写 -->
-        <block v-if="card && card.mode === 'write' && w">
-          <block v-if="w.st === 'write'">
-            <view v-if="!w.mine || editing" class="rm-write">
-              <textarea class="rm-ta" :value="draft" :maxlength="ANS_LEN" placeholder="写一句，不显示名字" :auto-height="true" @input="draftIn" />
-              <button class="btn rm-small" :disabled="!draftOk || busy" @click="sendAnswer">{{ w.mine ? '改好了' : '交上去' }}</button>
-            </view>
-            <view v-else class="rm-mine"><text class="muted">你写的：</text><text>{{ w.mine }}</text><text class="link rm-edit" @click="editAnswer">改一下</text></view>
-            <view class="rm-done">
-              <text class="muted">写好了：</text>
-              <view v-for="x in doneAvs" :key="x.m" class="rm-av xs"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-              <text v-if="!doneAvs.length" class="muted">还没有人</text>
+            <view class="hues in d2"><view v-for="h in HUE_IDX" :key="h" :class="['hue', 'c' + h, h === ME.c && 'on']" @click="pickHue(h)" /></view>
+            <view class="fld in d3"><input class="inp c" type="nickname" :value="nick" :maxlength="NICK_LEN" placeholder="你的名字" placeholder-class="ph" @input="nickIn" @blur="nickIn" @change="nickIn" /></view>
+            <view class="acts rm-ava">
+              <button class="raw lnk" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">{{ uploading ? '正在放上去…' : myPic ? '换一张头像' : '也可以用微信头像' }}</button>
+              <text v-if="myPic" class="lnk" @click="noAvatar">不用头像</text>
             </view>
           </block>
-          <view v-else class="rm-answers">
-            <view v-for="x in answers" :key="x.i" :class="['rm-ans', x.mine && 'mine']">
-              <view class="rm-at">{{ x.t }}</view>
-              <view v-if="w.st === 'show'" class="rm-by2">
-                <view class="rm-av xs"><image v-if="x.bySrc" class="rm-avi" :src="x.bySrc" mode="aspectFill" /><text v-else class="rm-ini">{{ x.byIni }}</text></view>
-                <text class="rm-byn">{{ x.mine ? '你写的' : x.byN + ' 写的' }}</text>
-                <text v-if="x.right" class="rm-ok">你猜中了</text>
-                <text v-else-if="x.okN" class="muted rm-okn">{{ x.okN }} 猜中了</text>
+        </block>
+        <view v-else class="wait rm-find pulse">{{ R.net ? '连不上，等一下再试。' : '正在找这一局…' }}</view>
+      </view>
+      <view class="foot">
+        <view v-if="R.peek && R.peek.open && !R.peek.full" :class="['btn', (!nick || busy) && 'off']" hover-class="btn-h" @click="join">{{ busy ? '正在入席' : '入席' }}</view>
+        <view class="acts"><text class="lnk" @click="home">回到首页</text></view>
+      </view>
+    </block>
+
+    <!-- 已经离开了：可以回来（uni 把一串 v-if 的条件放在一起先算，所以这里要先看 v 在不在） -->
+    <block v-else-if="v && v.out">
+      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="main ctr">
+        <view class="sp" />
+        <view class="lab">Table<text class="z">· 一局</text></view>
+        <view class="h rm-t">你离开了这一局</view>
+        <view class="p">还想回去，就点下面。</view>
+        <view class="sp" />
+      </view>
+      <view class="foot">
+        <view :class="['btn', busy && 'off']" hover-class="btn-h" @click="join">回到这一局</view>
+        <view class="acts"><text class="lnk" @click="home">回到首页</text></view>
+      </view>
+    </block>
+
+    <!-- ═════ 在这一局里 ═════ -->
+    <block v-else>
+      <view class="nav" :style="nav.style">
+        <block v-if="v.ph === 'lobby'"><view class="lab">Foyer<text class="z">· 等大家入席</text></view></block>
+        <block v-else><text class="num rm-no">{{ v.ph === 'end' ? FINALE.no : act.no }}</text><view class="lab">{{ v.ph === 'end' ? FINALE.en : act.en }}<text class="z">· {{ v.ph === 'end' ? FINALE.name : act.name }}</text></view></block>
+      </view>
+      <view class="main">
+        <view v-if="R.net" class="sm rm-net pulse">网络不太好，正在重连…</view>
+
+        <!-- ───── 门厅：一张圆桌 ───── -->
+        <block v-if="v.ph === 'lobby'">
+          <view class="h ctr rm-lt in"><text :class="v.t ? '' : 'nm'">{{ v.t || hostName }}</text>{{ v.t ? '' : ' 的局' }}</view>
+          <view :class="['table', 'in', 'd1', seatsTight && 'tight']">
+            <view class="mid" @click="openSheet('invite')">
+              <view class="lab">暗号</view>
+              <view class="code rm-code">{{ codeShow }}</view>
+              <view class="sm rm-cnt">{{ onCount }} 人在</view>
+            </view>
+            <view v-for="x in seats" :key="x.m" class="seat" :style="x.pos">
+              <view :class="['orb', x.size, 'c' + x.c, !x.on && 'off']"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+              <text class="sn">{{ x.me ? '我' : x.n }}</text>
+            </view>
+          </view>
+          <view class="p ctr rm-lp in d2"><view>朋友打开小程序，点「我有暗号」，</view><view>输入这六个数字就入席。</view></view>
+        </block>
+
+        <!-- ───── 三幕 ───── -->
+        <block v-else-if="v.ph === 'play'">
+          <!-- 这一幕的开场：墙上的一幅画 -->
+          <block v-if="!card">
+            <view v-for="a in plates" :key="a.key" :class="['plate', eye && 'k2']">
+              <image class="pic" :src="a.art" mode="aspectFill" :style="picVars(a)" />
+              <view class="by"><view class="a">{{ PAINTER }}</view><view class="w">{{ a.work }}</view></view>
+              <view class="act-n">{{ a.en }}</view>
+              <view class="act-t">{{ a.name }}</view>
+              <view class="act-m">
+                <view class="p rm-actp">{{ left ? a.note : '这一幕的卡，都翻过了。' }}</view>
+                <view v-if="eye" :class="['rm-note', !eyeSeen && 'pulse']" hover-class="lnk-h" @click="openSheet('eye')"><view class="rm-seal" /><text>{{ eyeSeen ? '再看一眼给你的小纸条' : '有一张给你的小纸条，点开' }}</text></view>
               </view>
-              <view v-else-if="x.mine" class="muted rm-mytag">这是你写的</view>
-              <view v-else class="rm-pick">
-                <text class="muted rm-pt">你猜是谁？</text>
-                <view v-for="p in x.opts" :key="p.m" :class="['rm-opt', p.sel && 'sel']" @click="guess(x, p)">
-                  <view class="rm-av xs"><image v-if="p.src" class="rm-avi" :src="p.src" mode="aspectFill" /><text v-else class="rm-ini">{{ p.ini }}</text></view>
-                  <text>{{ p.n }}</text>
+            </view>
+          </block>
+
+          <block v-else>
+            <!-- 卡（放进只有一项的列表里：换了卡，这一块整个重画，翻卡的动画才会再走一遍）。
+                 压在卡沿上的是这张卡给谁：一粒（轮到的人），或者一串珠子（大家：做完的人亮起来） -->
+            <view v-if="card.mode === 'say'" class="sp a" />
+            <view v-for="c in faces" :key="c.key" :class="['card', 'flip', c.tall && 'tall', c.mini && 'mini']">
+              <view class="med">
+                <view v-if="c.solo" :class="['orb', 'l', 'on', 'c' + speaker.c]"><image v-if="speaker.src" class="orb-i" :src="speaker.src" mode="aspectFill" /><text v-else>{{ speaker.ini }}</text></view>
+                <view v-else class="who str"><view v-for="x in table" :key="x.m" :class="['orb', 'c' + x.c, !x.lit && 'off']" :style="bead.st"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else-if="bead.ini">{{ x.ini }}</text></view></view>
+              </view>
+              <view v-if="c.solo && speaker.me" class="to me">轮到你了</view>
+              <view v-else-if="c.solo" class="to">轮到<text class="n">{{ speaker.n }}</text></view>
+              <view v-else class="to">大家一起</view>
+              <view class="mid">
+                <view :class="['q', c.long && 'long']"><view v-for="(l, i) in c.lines" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j" :class="x.n ? 'qn' : ''">{{ x.t }}</text></view></view>
+                <view v-if="c.en.length" class="qe"><view v-for="(l, i) in c.en" :key="i" class="el">{{ l }}</view></view>
+                <view v-if="c.hint.length" class="hint"><view v-for="(l, i) in c.hint" :key="i">{{ l }}</view></view>
+
+                <!-- 光谱：在线上选一个位置 -->
+                <view v-if="card.mode === 'line' && pk" class="spec" :style="'height:' + specH + 'rpx'">
+                  <view class="ln" />
+                  <view v-for="s in stops" :key="s.key" :class="['st', s.on && 'on']" :style="'left:' + s.left + '%'" @click="pickStop(s.i)"><view class="d" /></view>
+                  <view v-for="s in stops" :key="'c' + s.key" class="col" :style="'left:' + s.left + '%'">
+                    <view v-for="x in s.who" :key="x.m" :class="['orb', 's', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+                    <text v-if="s.more" class="sm">+{{ s.more }}</text>
+                  </view>
+                  <view class="pl l">{{ pole.a }}</view><view class="pl r">{{ pole.b }}</view>
+                </view>
+              </view>
+              <view class="k"><view :class="['sym', c.two && 'two']" /><view class="lab">{{ c.ken }}<text class="z">· {{ c.kname }}</text></view></view>
+            </view>
+
+            <!-- 轮到谁说：别的人可以点「有同感」 -->
+            <view v-if="card.mode === 'say'" class="echo">
+              <view v-if="!speaker.me" :class="['ring', iAlso && 'on']" hover-class="ring-h" @click="metoo"><view class="ri" /></view>
+              <view v-if="echoShow.length" class="who"><view v-for="x in echoShow" :key="x.m" :class="['orb', 'xs', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view></view>
+              <text class="tx">{{ echoText }}</text>
+            </view>
+
+            <!-- 我也是 -->
+            <block v-if="card.mode === 'metoo'">
+              <view class="rm-me2"><view :class="['ring', 'big', iAlso && 'on']" hover-class="ring-h" @click="metoo"><text class="rt">我也是</text></view></view>
+              <view class="rm-also">
+                <view v-for="x in alsoList" :key="x.m" class="rm-ai in"><view :class="['orb', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view><text class="sn2">{{ x.me ? '我' : x.n }}</text></view>
+              </view>
+              <view v-if="alsoList.length > 1" class="p ctr rm-after in">{{ after }}</view>
+            </block>
+
+            <!-- 匿名写 / 一个词 / 地图 / 只有我 / 约定：先写 -->
+            <block v-if="w && w.st === 'write'">
+              <block v-if="!w.mine || editing">
+                <input v-if="wallShort" class="inp c rm-one" :value="draft" :maxlength="wallMax" :placeholder="wallPh" placeholder-class="ph" @input="draftIn" />
+                <textarea v-else class="ta short" :value="draft" :maxlength="wallMax" :placeholder="wallPh" placeholder-class="ph" :auto-height="true" @input="draftIn" />
+              </block>
+              <view v-else class="slip"><view class="t">{{ w.mine }}</view><view class="ft"><text>{{ card.mode === 'write' ? '你写的，不显示名字。' : '你写的。' }}</text><text class="lnk rm-ed" @click="editAnswer">改一下</text></view></view>
+              <view class="sm ctr rm-lit">{{ doneList.length ? '卡上亮起来的，是写好了的人' : '写好的人，会在卡上亮起来' }}</view>
+            </block>
+
+            <!-- 署名的那几种：翻开，一条一条 -->
+            <block v-if="card.mode === 'wall' && w && w.st === 'show'">
+              <view class="rows">
+                <view v-for="x in wallRows" :key="x.key" class="row in">
+                  <view :class="['orb', 'c' + x.by.c]"><image v-if="x.by.src" class="orb-i" :src="x.by.src" mode="aspectFill" /><text v-else>{{ x.by.ini }}</text></view>
+                  <view class="a"><text class="by">{{ x.mine ? '我' : x.by.n }}</text>{{ x.t }}</view>
+                  <view v-if="x.mine" class="pill flat">{{ x.n ? plusWord + ' · ' + x.n : '' }}</view>
+                  <view v-else :class="['pill', x.on && 'on']" @click="plus(x)">{{ plusWord }}{{ x.n ? ' · ' + x.n : '' }}</view>
+                </view>
+              </view>
+              <view class="p ctr rm-after">{{ after }}</view>
+            </block>
+
+            <!-- 匿名写：猜是谁写的（点一句，从底下升上来的纸里选一位）/ 揭晓 -->
+            <block v-if="card.mode === 'write' && w && w.st !== 'write'">
+              <view v-if="w.st === 'guess'" class="p ctr rm-how">{{ guessHow }}</view>
+              <view v-for="x in answers" :key="x.key" :class="['slip', 'in', x.pick && w.st === 'guess' && 'rm-sel']" @click="openGuess(x)">
+                <view class="t">{{ x.t }}</view>
+                <view v-if="w.st === 'show'" class="ft">
+                  <view :class="['orb', 'xs', 'c' + x.by.c]"><image v-if="x.by.src" class="orb-i" :src="x.by.src" mode="aspectFill" /><text v-else>{{ x.by.ini }}</text></view>
+                  <text>{{ x.mine ? '你写的' : x.by.n + ' 写的' }}</text>
+                  <text v-if="x.right" class="tag">你猜中了</text>
+                  <text v-else-if="x.okN" class="rm-okn">{{ x.okN }} 猜中了</text>
+                </view>
+                <view v-else-if="x.mine" class="ft"><text>这是你写的。</text></view>
+                <view v-else-if="x.pick" class="ft">
+                  <view :class="['orb', 'xs', 'c' + x.pick.c]"><image v-if="x.pick.src" class="orb-i" :src="x.pick.src" mode="aspectFill" /><text v-else>{{ x.pick.ini }}</text></view>
+                  <text>你猜是 {{ x.pick.n }}</text><text class="lnk rm-ed">改一下</text>
+                </view>
+                <view v-else class="ft"><view class="rm-q">?</view><text>点一下，猜是谁写的</text></view>
+              </view>
+              <view v-if="w.st === 'show'" class="p ctr rm-after">{{ after }}</view>
+            </block>
+
+            <!-- 光谱：说明 -->
+            <block v-if="card.mode === 'line' && pk">
+              <view class="p ctr rm-how">{{ pk.st === 'show' ? after : pk.mine ? '选好了。揭晓以前还可以改。' : '点线上的一个位置。' }}</view>
+            </block>
+
+            <!-- 第一印象 / 选一位 -->
+            <block v-if="card.mode === 'vote' && pk">
+              <block v-if="pk.st !== 'show'">
+                <view class="rm-vote">
+                  <view v-for="x in voteOpts" :key="x.m" class="rm-vi" @click="pickOne(x)">
+                    <view :class="['orb', 'm', 'c' + x.c, x.sel && 'on', !x.on && 'off']"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+                    <text class="sn2">{{ x.n }}</text>
+                  </view>
+                </view>
+                <view class="sm ctr rm-lit">{{ pk.mine ? '选好了。揭晓以前还可以改。' : '悄悄选一位，别人看不到你选了谁' }}</view>
+              </block>
+              <block v-else>
+                <view class="rows">
+                  <view v-for="x in tally" :key="x.key" class="row in">
+                    <view :class="['orb', 'm', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+                    <view class="a">{{ x.me ? '我' : x.n }}</view>
+                    <view class="who rm-from"><view v-for="f in x.from" :key="f.m" :class="['orb', 'xs', 'c' + f.c]"><image v-if="f.src" class="orb-i" :src="f.src" mode="aspectFill" /><text v-else>{{ f.ini }}</text></view></view>
+                  </view>
+                </view>
+                <view class="p ctr rm-after">{{ after }}</view>
+              </block>
+            </block>
+
+            <!-- 两真一愿 -->
+            <block v-if="card.mode === 'truths' && trv">
+              <block v-if="trv.st === 'write'">
+                <block v-if="speaker.me">
+                  <view class="p ctr rm-how">再点一下，哪一件是愿望。</view>
+                  <view v-for="i in THREE" :key="'f' + i" class="rm-tr">
+                    <input class="inp" :value="tr.s[i]" :maxlength="TRUTH_LEN" :placeholder="TR_PH[i]" placeholder-class="ph" @input="trIn(i, $event)" />
+                    <view :class="['pill', tr.w === i && 'on']" @click="tr.w = i">愿望</view>
+                  </view>
+                </block>
+                <view v-else class="wait pulse rm-trw"><text class="u">{{ speaker.n }}</text> 正在写三件事…</view>
+              </block>
+              <block v-else>
+                <view class="p ctr rm-how">{{ trHow }}</view>
+                <view v-for="x in trList" :key="x.key" :class="['slip', 'in', x.sel && 'rm-sel']" @click="pickTruth(x.i)">
+                  <view class="t">{{ x.t }}<text v-if="x.wish" class="tag">愿望</text></view>
+                  <view v-if="x.who.length" class="ft"><view class="who"><view v-for="f in x.who" :key="f.m" :class="['orb', 'xs', 'c' + f.c]"><image v-if="f.src" class="orb-i" :src="f.src" mode="aspectFill" /><text v-else>{{ f.ini }}</text></view></view></view>
+                </view>
+                <view v-if="trv.st === 'show'" class="p ctr rm-after">{{ after }}</view>
+              </block>
+            </block>
+
+            <!-- 两两 -->
+            <block v-if="card.mode === 'duet' && duet">
+              <block v-if="duet.any">
+                <view v-if="duet.mine.length" class="rm-duo in">
+                  <view class="who rm-duow"><view :class="['orb', 'l', 'c' + mine.c]"><image v-if="mine.src" class="orb-i" :src="mine.src" mode="aspectFill" /><text v-else>{{ mine.ini }}</text></view><view v-for="x in duet.mine" :key="x.m" :class="['orb', 'l', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view></view>
+                  <view class="lab rm-duol">{{ duet.mine.length > 1 ? 'Your Trio' : 'Your Duet' }}<text class="z">· 这一张，你和</text></view>
+                  <view class="h nm">{{ duet.names }}</view>
+                </view>
+                <view v-else class="p ctr rm-how">这一张你先听一听，或者加入旁边的一组。</view>
+                <view class="rm-clock"><view class="num">{{ duetClock }}</view><view class="sm rm-ct">{{ duetOver ? '时间到。回到桌上。' : '三分钟，慢慢聊。' }}</view></view>
+                <view v-if="duet.others.length" class="rm-pairs">
+                  <view v-for="g in duet.others" :key="g.key" class="rm-pair"><view class="who"><view v-for="x in g.list" :key="x.m" :class="['orb', 's', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view></view></view>
+                </view>
+              </block>
+              <view v-else class="p ctr rm-how">人不多，就一桌人一起聊这一张。</view>
+              <view class="p ctr rm-after">{{ after }}</view>
+            </block>
+          </block>
+        </block>
+
+        <!-- ───── 余温：写给她，带走今晚 ───── -->
+        <block v-else-if="v.ph === 'end' && end">
+          <block v-if="end.st === 'write'">
+            <block v-if="curTo">
+              <view class="turn in">
+                <view :class="['orb', 'l', 'c' + curTo.c]"><image v-if="curTo.src" class="orb-i" :src="curTo.src" mode="aspectFill" /><text v-else>{{ curTo.ini }}</text></view>
+                <text class="t">写给</text><text class="n">{{ curTo.n }}</text>
+              </view>
+              <view class="p ctr"><view v-for="(l, i) in giftAsk" :key="i">{{ l }}</view></view>
+              <textarea class="ta" :value="giftText" :maxlength="GIFT_LEN" placeholder="比如：你说起……的时候，眼睛是亮的。" placeholder-class="ph" :auto-height="true" @input="giftIn" />
+              <view class="lab ctr rm-wl">送{{ ta }}两个词</view>
+              <view class="words c"><text v-for="x in wordList" :key="x.id" :class="['word', x.on && 'on']" @click="toggleWord(x.id)">{{ x.t }}</text></view>
+            </block>
+            <block v-else>
+              <view class="h ctr rm-gt in">{{ toList.length ? '写好了。' : '等大家写好。' }}</view>
+              <view class="p ctr rm-gp"><view v-for="(l, i) in giftDone" :key="i">{{ l }}</view></view>
+              <view v-for="x in toList" :key="x.key" class="slip in">
+                <view class="t">{{ x.text }}</view>
+                <view class="ft"><view :class="['orb', 'xs', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view><text>写给 {{ x.n }}{{ x.wordsT ? ' · ' + x.wordsT : '' }}</text><text class="lnk rm-ed" @click="editGift(x.m)">改一下</text></view>
+              </view>
+            </block>
+            <view class="rm-done">
+              <view class="who"><view v-for="x in endDone" :key="x.m" :class="['orb', 'xs', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view></view>
+              <text class="sm rm-dt">{{ endDone.length ? '写好了' : '还没有人写好' }}</text>
+            </view>
+          </block>
+
+          <block v-else>
+            <!-- 留念：一张带得走的纸。今晚，她们眼里的你 -->
+            <view class="keep">
+              <view class="med"><view :class="['orb', 'l', 'c' + mine.c]"><image v-if="mine.src" class="orb-i" :src="mine.src" mode="aspectFill" /><text v-else>{{ mine.ini }}</text></view></view>
+              <view class="kme">{{ mine.n }}</view>
+              <view class="klab">今晚，{{ ta }}们眼里的你</view>
+              <view v-if="keepRows.length" :class="['kw', keepLong && 'sm3']">
+                <view v-for="(r, i) in keepRows" :key="i" class="kwl"><block v-for="(x, j) in r" :key="x"><view v-if="j" class="kdot" /><text>{{ x }}</text></block></view>
+              </view>
+              <view v-for="g in notes" :key="g.key" class="kf">
+                <view class="krule" />
+                <view class="kn">
+                  <view class="kt"><view v-for="(l, i) in g.lines" :key="i" class="kl" :style="l.st">{{ l.t }}</view></view>
+                  <view class="ks"><view :class="['orb', 'xs', 'c' + g.c]"><image v-if="g.src" class="orb-i" :src="g.src" mode="aspectFill" /><text v-else>{{ g.ini }}</text></view><text>{{ g.by }}</text></view>
+                  <view v-if="g.eye" class="ke">今晚一直在悄悄留意你</view>
+                </view>
+              </view>
+              <view v-if="!notes.length" class="kf"><view class="krule" /><view class="kn kt">写给你的话还在路上。</view></view>
+              <view class="kf">
+                <view class="krule" />
+                <view class="sig">Afterglow</view>
+                <view class="kd">{{ keepTitle }} · <text class="num">{{ today }}</text></view>
+                <view class="wm">WRMTHS</view>
+              </view>
+            </view>
+            <view class="sm ctr rm-shot">截屏，把今晚留下来</view>
+
+            <!-- 想加谁：两个人都点了，才互相看得到 -->
+            <view class="sec">
+              <view class="lab">Stay in Touch<text class="z">· 想加谁的微信</text></view>
+              <view class="p rm-wp">点一下{{ ta }}。只有{{ ta }}也点了你，你们才会互相看到；没有互相点的，谁也不会知道。</view>
+              <view class="rows">
+                <view v-for="x in others" :key="x.m" class="row">
+                  <view :class="['orb', 'c' + x.c]"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+                  <view class="a">{{ x.n }}<text v-if="x.both" class="tag">互相想加</text></view>
+                  <view :class="['pill', x.want && 'on']" @click="want(x)">{{ x.want ? '想加' + ta + ' ✓' : '想加' + ta }}</view>
                 </view>
               </view>
             </view>
-          </view>
-        </block>
-
-        <!-- 我也是 -->
-        <block v-if="card && card.mode === 'metoo'">
-          <button :class="['btn', 'rm-me2', !iAlso && 'ghost']" :style="iAlso ? 'background:' + kind.c + ';border-color:' + kind.c : 'color:' + kind.c + ';border-color:' + kind.c" @click="metoo">{{ iAlso ? '✓ 我也是' : '我也是' }}</button>
-          <view class="rm-also">
-            <view v-for="x in alsoAvs" :key="x.m" class="rm-also-i">
-              <view class="rm-av sm"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-              <text class="rm-also-n">{{ x.m === v.me ? '我' : x.n }}</text>
+            <view v-for="x in both" :key="x.m" class="sec ctr in">
+              <view class="lab">Mutual<text class="z">· 你和 {{ x.n }} 都想加对方</text></view>
+              <image v-if="x.qrSrc" class="qr" :src="x.qrSrc" mode="aspectFit" :show-menu-by-longpress="true" />
+              <view class="p rm-wp">{{ x.qrSrc ? '长按二维码，打开' + ta + '的名片加好友。' : ta + '还没放微信二维码，当面扫一下吧。' }}</view>
             </view>
-          </view>
-        </block>
-
-        <!-- 往下走：开房的人、轮到的人才有按钮 -->
-        <block v-if="canDraw">
-          <button class="btn rm-go" :style="'background:' + tone.c + ';border-color:' + tone.c" :disabled="busy || (!mainIsFlip && !left)" @click="mainTap">{{ mainLabel }}</button>
-          <view v-if="card && card.mode === 'say' && left" class="rm-acts"><text class="link" @click="skip">不想答，换一张</text></view>
-          <view v-if="card && card.mode === 'write' && w && w.st !== 'show' && left" class="rm-acts"><text class="link" @click="nextCard">跳过这张</text></view>
-          <view v-if="!left" class="rm-acts">
-            <text class="muted">这一轮的卡都抽过了。</text>
-            <text v-if="v.host && nextRound" class="link rm-gap" @click="pickRound(v.rd + 1)">下一轮 · {{ nextRound.name }}</text>
-            <text v-if="v.host" class="link rm-gap" @click="again">从头再抽一遍</text>
-          </view>
-        </block>
-        <view v-else class="rm-wait">{{ waitText }}</view>
-        <view class="muted rm-how">{{ how }}</view>
-        <view v-if="v.host" class="rm-acts"><text class="link" @click="toEnd">去收尾 · 写给她，想加她</text></view>
-      </block>
-
-      <!-- ===== 收尾 ===== -->
-      <block v-else-if="v.ph === 'end'">
-        <block v-if="end && end.st === 'write'">
-          <view class="rm-sec">最后，写给她</view>
-          <view class="muted rm-p">每人分到一两位，各写一句具体的好话：她今晚哪句话、哪个瞬间，让你记住了。不署名，一起翻开。</view>
-          <view v-for="x in toList" :key="x.m" class="rm-gift">
-            <view class="rm-li">
-              <view class="rm-av sm"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-              <text class="rm-ln">写给 {{ x.n }}</text>
-              <text v-if="x.done && !x.editing" class="rm-tag">写好了</text>
+            <view class="sec">
+              <view class="lab">My QR<text class="z">· 我的微信二维码</text></view>
+              <view class="p rm-wp">只给互相都想加的人看。在微信「我」那一页点开自己的二维码，存成图片，放在这里。</view>
+              <image v-if="myQrPic" class="qr" :src="myQrPic" mode="aspectFit" />
+              <view class="acts"><text class="lnk" @click="pickQr">{{ uploading ? '正在放上去…' : myQrPic ? '换一张' : '放上我的二维码' }}</text><text v-if="myQrPic" class="lnk" @click="removeQr">拿掉</text></view>
             </view>
-            <block v-if="!x.done || x.editing">
-              <textarea class="rm-ta" :value="giftDraft[x.m] || ''" :maxlength="GIFT_LEN" placeholder="具体一点，比如：你说起……的时候" :auto-height="true" @input="giftIn(x.m, $event)" />
-              <button class="btn rm-small" :disabled="!giftOk(x.m) || busy" @click="sendGift(x.m)">{{ x.done ? '改好了' : '交上去' }}</button>
-            </block>
-            <view v-else class="rm-mine"><text>{{ x.text }}</text><text class="link rm-edit" @click="editGift(x.m)">改一下</text></view>
-          </view>
-          <view v-if="!toList.length" class="muted rm-p">这一次没有分到你写。可以等大家写好，一起看。</view>
-          <view class="rm-done">
-            <text class="muted">写好了：</text>
-            <view v-for="x in endDone" :key="x.m" class="rm-av xs"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-            <text v-if="!endDone.length" class="muted">还没有人</text>
-          </view>
-          <button v-if="v.host" class="btn rm-go" :disabled="busy" @click="flipEnd">一起翻开</button>
-          <view v-else class="rm-wait">大家写好了，会一起翻开</view>
+          </block>
         </block>
-        <block v-else>
-          <view class="rm-sec">她们写给你的</view>
-          <view v-for="g in got" :key="g.i" class="rm-note rm-in">{{ g.t }}</view>
-          <view v-if="!got.length" class="muted rm-p">这一次没有分到人写给你。下次早点进房间，就会有。</view>
-        </block>
-
-        <!-- 想加她：两个人都点了，才互相看得到 -->
-        <view class="rm-sec">想加谁的微信？</view>
-        <view class="muted rm-p">点「想加她」，只有她也想加你，你们才会互相看到。没有互相点的，谁也不会知道。</view>
-        <view class="rm-list">
-          <view v-for="x in others" :key="x.m" class="rm-li">
-            <view class="rm-av sm"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-            <text class="rm-ln">{{ x.n || '朋友' }}</text>
-            <text :class="['rm-want', x.want && 'on']" @click="want(x)">{{ x.want ? '✓ 想加' + ta : '想加' + ta }}</text>
-          </view>
-        </view>
-        <block v-if="both.length">
-          <view class="rm-sec">你们都想加对方</view>
-          <view v-for="x in both" :key="x.m" class="rm-both">
-            <view class="rm-li">
-              <view class="rm-av sm"><image v-if="x.src" class="rm-avi" :src="x.src" mode="aspectFill" /><text v-else class="rm-ini">{{ x.ini }}</text></view>
-              <text class="rm-ln">{{ x.n }}</text>
-            </view>
-            <image v-if="x.qrSrc" class="rm-pqr" :src="x.qrSrc" mode="aspectFit" :show-menu-by-longpress="true" />
-            <view v-if="x.qrSrc" class="muted">长按二维码，打开{{ ta }}的名片加好友</view>
-            <view v-else class="muted">{{ ta }}还没放微信二维码，当面扫一下吧。</view>
-          </view>
-        </block>
-        <view class="rm-myqr">
-          <view class="rm-sec">我的微信二维码</view>
-          <view class="muted rm-p">只给互相都想加的人看。在微信「我 → 个人资料 → 我的二维码」存一张图，放在这里。</view>
-          <image v-if="myQrPic" class="rm-pqr" :src="myQrPic" mode="aspectFit" />
-          <view class="rm-acts">
-            <text class="link" @click="pickQr">{{ myQrPic ? '换一张' : '放上我的微信二维码' }}</text>
-            <text v-if="myQrPic" class="link rm-gap" @click="removeQr">拿掉</text>
-          </view>
-        </view>
-        <view v-if="v.host" class="rm-acts"><text class="link" @click="pickRound(v.rd)">回到游戏</text></view>
-      </block>
-
-      <!-- 开房的人：锁房间、卡上写她还是 TA -->
-      <view class="rm-foot">
-        <text v-if="v.host" class="link" @click="lock">{{ v.open ? '锁上房间' : '打开房间' }}</text>
-        <text v-if="v.host" class="link rm-gap" @click="toggleShe">{{ v.she ? '卡上改写「TA」' : '卡上改写「她」' }}</text>
-        <text class="link rm-gap" @click="leave">离开房间</text>
+        <view class="sp" />
       </view>
-      <view v-if="solo" class="rm-acts"><text class="link" @click="home">回到首页</text></view>
-    </view>
+
+      <!-- 最下面：一个按钮（现在该我做的那一步），或者一句「等谁」 -->
+      <view class="foot">
+        <view v-if="mainBtn" :class="['btn', (mainBtn.off || busy) && 'off']" hover-class="btn-h" @click="mainTap">{{ mainBtn.t }}<block v-if="mainBtn.u"><view class="dot" /><text class="u">{{ mainBtn.u }}</text></block><block v-if="mainBtn.z"><view class="dot" /><text>{{ mainBtn.z }}</text></block></view>
+        <view v-else-if="waitText" class="wait">{{ waitText }}</view>
+        <view class="acts"><text v-for="x in links" :key="x.act" class="lnk" @click="linkTap(x.act)">{{ x.t }}</text></view>
+      </view>
+    </block>
+
+    <!-- ═════ 从底下升上来的纸 ═════ -->
+    <block v-if="sheet && v">
+      <view class="mask" @click="sheet = ''" />
+      <view class="sheet">
+        <view class="grab" />
+        <!-- 给你的小纸条：今晚悄悄留意谁 -->
+        <block v-if="sheet === 'eye' && eye">
+          <view class="lab ctr">Quietly<text class="z">· 悄悄留意</text></view>
+          <view class="turn">
+            <view :class="['orb', 'l', 'c' + eye.c]"><image v-if="eye.src" class="orb-i" :src="eye.src" mode="aspectFill" /><text v-else>{{ eye.ini }}</text></view>
+            <text class="n">{{ eye.n }}</text>
+          </view>
+          <view class="p ctr"><view>今晚，请你悄悄留意{{ ta }}：</view><view>{{ ta }}说的哪句话、哪个瞬间，让你记住了。</view><view>先别告诉{{ ta }}。收尾的时候，你会写给{{ ta }}。</view></view>
+          <view class="btn rm-sb" hover-class="btn-h" @click="sheet = ''">记住了</view>
+        </block>
+        <!-- 这一句是谁写的 -->
+        <block v-else-if="sheet === 'guess' && guessing">
+          <view class="lab ctr">Who Wrote This<text class="z">· 这一句是谁写的</text></view>
+          <view class="rm-gq">{{ guessing.t }}</view>
+          <view class="rm-vote rm-gv">
+            <view v-for="p in guessing.opts" :key="p.m" class="rm-vi" @click="guess(guessing, p)">
+              <view :class="['orb', 'm', 'c' + p.c, p.sel && 'on']"><image v-if="p.src" class="orb-i" :src="p.src" mode="aspectFill" /><text v-else>{{ p.ini }}</text></view>
+              <text class="sn2">{{ p.n }}</text>
+            </view>
+          </view>
+        </block>
+        <!-- 暗号 -->
+        <block v-else-if="sheet === 'invite'">
+          <view class="lab ctr">Password<text class="z">· 暗号</text></view>
+          <view class="code ctr rm-icode">{{ codeShow }}</view>
+          <image v-if="v.host && codePic" class="qr" :src="codePic" mode="aspectFit" :show-menu-by-longpress="true" />
+          <view class="p ctr rm-ip">{{ v.host && codePic ? '让朋友用微信扫一扫，或者打开小程序点「我有暗号」，输入这六个数字。' : '朋友打开小程序，点「我有暗号」，输入这六个数字就入席。' }}</view>
+          <view class="sm ctr">{{ v.open ? '朋友要先是这个小程序的体验成员，才打得开。' : '这一局锁上了：新的人进不来。' }}</view>
+        </block>
+        <!-- 我的名字和颜色 -->
+        <block v-else-if="sheet === 'me'">
+          <view class="rm-pf rm-pf2">
+            <view :class="['orb', 'xl', 'c' + ME.c]"><image v-if="myPic" class="orb-i" :src="myPic" mode="aspectFill" /><text v-else>{{ myIni }}</text></view>
+          </view>
+          <view class="hues"><view v-for="h in HUE_IDX" :key="h" :class="['hue', 'c' + h, h === ME.c && 'on']" @click="pickHue(h)" /></view>
+          <view class="fld"><input class="inp c" type="nickname" :value="nick" :maxlength="NICK_LEN" placeholder="你的名字" placeholder-class="ph" @input="nickIn" @blur="nickIn" @change="nickIn" /></view>
+          <view class="acts rm-ava">
+            <button class="raw lnk" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">{{ uploading ? '正在放上去…' : myPic ? '换一张头像' : '也可以用微信头像' }}</button>
+            <text v-if="myPic" class="lnk" @click="noAvatar">不用头像</text>
+          </view>
+          <view :class="['btn', 'rm-sb', !nick && 'off']" hover-class="btn-h" @click="saveMine">存好了</view>
+        </block>
+        <!-- 请人离开 -->
+        <block v-else-if="sheet === 'kick'">
+          <view class="lab">Guests<text class="z">· 在座的人</text></view>
+          <view class="rows">
+            <view v-for="x in people" :key="x.m" class="row">
+              <view :class="['orb', 'c' + x.c, !x.on && 'off']"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
+              <view class="a">{{ x.n }}<text v-if="x.h" class="tag">组局</text></view>
+              <view v-if="!x.me && !x.h" class="pill" @click="kick(x)">请出</view>
+              <view v-else class="pill flat">{{ x.me ? '我' : '' }}</view>
+            </view>
+          </view>
+        </block>
+        <!-- 更多 -->
+        <block v-else>
+          <view class="it" @click="openSheet('invite')"><text>暗号</text><text class="r num">{{ codeShow }}</text></view>
+          <view v-if="eye && v.ph === 'play'" class="it" @click="openSheet('eye')"><text>给我的小纸条</text><text class="r">今晚悄悄留意谁</text></view>
+          <view class="it" @click="openMe"><text>我的名字和颜色</text><text class="r">{{ mine.n }}</text></view>
+          <block v-if="v.host">
+            <block v-if="v.ph !== 'lobby'">
+              <view v-for="(a, i) in ACTS" :key="a.key" class="it" @click="menuAct(i)"><text>{{ a.no }}　{{ a.name }}</text><text class="r">{{ v.ph === 'play' && i === v.rd ? '现在在这一幕' : '换到这一幕' }}</text></view>
+              <view v-if="v.ph === 'play'" class="it" @click="menuDo('end')"><text>{{ FINALE.no }}　{{ FINALE.name }}</text><text class="r">去收尾：写给{{ ta }}</text></view>
+              <view v-if="v.ph === 'play'" class="it" @click="menuDo('again')"><text>这一幕从头再来</text><text class="r">翻过的卡重新洗进去</text></view>
+            </block>
+            <view class="it" @click="menuDo('lock')"><text>{{ v.open ? '锁上这一局' : '打开这一局' }}</text><text class="r">{{ v.open ? '新的人进不来' : '让新的人入席' }}</text></view>
+            <view class="it" @click="menuDo('she')"><text>{{ v.she ? '卡上改写「TA」' : '卡上改写「她」' }}</text><text class="r">{{ v.she ? '今晚不都是女生' : '今晚都是女生' }}</text></view>
+            <view class="it" @click="openSheet('kick')"><text>在座的人</text><text class="r">{{ people.length }} 位</text></view>
+          </block>
+          <view class="it" @click="menuDo('leave')"><text>离开这一局</text><text class="r">用暗号还能回来</text></view>
+        </block>
+      </view>
+    </block>
   </view>
 </template>
 
 <script setup>
-// 多人破冰房间（0.26 起）：大厅 → 三轮（同一张卡同时出现在每个人手机上）→ 收尾（写给她、想加她）。
-// ?new=1 开一个房间；?r=房间编号、?c=房间号、扫小程序码进来的 scene=c%3D房间号，都是进房间。规矩在云上（cloudfunctions/wm/room.js）
-import { ref, computed, reactive } from 'vue'
+// 一局（0.30 重做）：门厅（一张圆桌）→ 三幕（同一张卡同时出现在每个人手机上）→ 余温（写给她、留念、想加她）。
+// ?new=1 开一局；?r=编号、?c=暗号、扫小程序码进来的 scene=c%3D暗号，都是入席。规矩在云上（cloudfunctions/wm/room.js）。
+// 最下面永远只有一个实心按钮：现在该「我」做的那一步；没有该我做的，就是一句「等谁」。
+import { ref, computed, reactive, watch } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
-import { ROUNDS, KINDS, roomText, SHARE_ON } from '../../store/icebreak'
-import { R, ME, roomOn, pic, cleanNick, setNick, setAvatar, setQr, dropQr, follow, stop, enter, openRoom, peekRoom, joinRoom, saveMeInRoom, go, drawNext, roundLeft, roomCodeImg, memOf, nameOf, inRoom, NICK_LEN, TITLE_LEN, ANS_LEN, GIFT_LEN } from '../../store/room'
+import { ACTS, FINALE, PAINTER, KINDS, WORDS, WORDS_MAX, HUES, cardOf, cardText, cardTextEn, kindEn, poles, wordOf } from '../../store/deck'
+import { R, ME, roomOn, pic, cleanNick, setNick, setHue, setAvatar, dropAvatar, setQr, dropQr, follow, stop, enter, openRoom, peekRoom, joinRoom, saveMeInRoom, go, drawNext, roundLeft, roomCodeImg, memOf, nameOf, inRoom, nextOf, NICK_LEN, TITLE_LEN, ANS_LEN, GIFT_LEN, TRUTH_LEN, GUESS_MIN } from '../../store/room'
+import { navBox, picVars, setTheme, haptic, keepAwake, ini, dateLine, codeText, clock } from '../../store/ui'
+import { cardLines, enLines, noteLines, proseLines } from '../../store/type'
 
 const cloud = roomOn()
-const creating = ref(false), busy = ref(false), uploading = ref(false), solo = ref(false), showCode = ref(false)
+const nav = navBox()
+const HUE_IDX = HUES.map((x, i) => i)
+const THREE = [0, 1, 2]
+const TR_PH = ['第一件事', '第二件事', '第三件事']
+const DUET_SEC = 180
+const creating = ref(false), busy = ref(false), uploading = ref(false)
 const nick = ref(ME.n), title = ref(''), she = ref(true)
+const sheet = ref('') // '' / menu / eye / invite / me / kick / guess
+const guessI = ref('') // 正在猜的是哪一句
 const draft = ref(''), editing = ref(false)
-const giftDraft = reactive({}), giftEdit = reactive({})
-const codePic = ref('')
-let shown = false // 页面正显示着（藏起来以后不再跟着房间问）
+const tr = reactive({ s: ['', '', ''], w: -1 })
+const giftDraft = reactive({}), giftWords = reactive({}), giftEdit = reactive({})
+const codePic = ref(''), eyeSeen = ref(false), lightA = ref(true)
+const now = ref(Date.now()), duetAt = ref(0)
+const today = dateLine()
+let shown = false // 页面正显示着（藏起来以后不再跟着这一局问）
+let ticker = null
 
 // 扫小程序码进来：scene 是没解码的 c=123456
 function parseScene(s) {
@@ -315,118 +517,312 @@ function parseScene(s) {
 onLoad((q) => {
   q = q || {}
   // #ifdef MP-WEIXIN
-  if (!SHARE_ON) uni.hideShareMenu({})
+  uni.hideShareMenu({})
   // #endif
   if (!cloud) return
   const code = /^\d{6}$/.test(String(q.c || '')) ? String(q.c) : parseScene(q.scene)
   if (q.new === '1') { enter(''); creating.value = true; return }
   if (/^r[0-9a-z]{8,20}$/.test(String(q.r || ''))) { enter(q.r); peekRoom({ id: q.r }) }
-  // 用房间号找到了：接着跟（门口看到的人数、锁没锁会变）
+  // 用暗号找到了：接着跟（门口看到的人数、锁没锁会变）
   else if (code) { enter(''); peekRoom({ code }).then(() => { if (shown && R.id && !R.gone && !R.kicked) follow(R.id) }) }
   else { enter(''); R.gone = true }
 })
-onShow(() => { shown = true; solo.value = getCurrentPages().length <= 1; if (cloud && R.id && !creating.value) follow(R.id) })
-onHide(() => { shown = false; stop() })
-onUnload(() => { shown = false; stop() })
+onShow(() => { shown = true; setTheme(theme.value, true); keepAwake(true); if (cloud && R.id && !creating.value) follow(R.id) })
+onHide(() => { shown = false; stop(); keepAwake(false) })
+onUnload(() => { shown = false; stop(); keepAwake(false); clearInterval(ticker); ticker = null })
 
+// ----- 谁在 -----
 const v = computed(() => R.v)
 const ta = computed(() => (v.value && !v.value.she ? 'TA' : '她'))
-const ini = (n) => (n ? Array.from(String(n))[0] : '·')
-const avOf = (x) => ({ m: x.m, n: x.n || '朋友', src: pic(x.av), ini: ini(x.n), on: !!x.on, h: !!x.h, out: !!x.out })
-const people = computed(() => inRoom(v.value).map(avOf))
+const P = (x) => ({ m: x.m, n: x.n || '朋友', ini: ini(x.n), c: x.c || 0, src: pic(x.av), on: !!x.on, h: !!x.h, me: !!v.value && x.m === v.value.me })
+const NOBODY = { m: '', n: '', ini: '·', c: 0, src: '', on: false, h: false, me: false }
+const pOf = (m) => { const x = memOf(v.value, m); return x ? P(x) : NOBODY }
+const people = computed(() => inRoom(v.value).map(P))
+const mine = computed(() => (v.value ? pOf(v.value.me) : NOBODY))
 const onCount = computed(() => people.value.filter((x) => x.on).length)
-const hostName = computed(() => { const h = v.value ? v.value.mem.find((x) => x.h) : null; return h ? h.n || '开房的人' : '开房的人' })
+const hostName = computed(() => { const h = v.value ? v.value.mem.find((x) => x.h) : null; return (h && h.n) || '组局的人' })
 const hostPic = computed(() => (R.peek ? pic(R.peek.hostAv) : ''))
+const hostIni = computed(() => ini(R.peek && R.peek.hostN))
 const myPic = computed(() => pic(ME.av))
+const myIni = computed(() => ini(nick.value))
 const myQrPic = computed(() => pic(ME.qr))
-const phaseName = computed(() => (!v.value ? '' : v.value.ph === 'lobby' ? 'icebreaker · 等大家进来' : v.value.ph === 'end' ? 'icebreaker · 收尾' : 'icebreaker · 破冰'))
-
-// ----- 游戏 -----
-const round = computed(() => ROUNDS[(v.value && v.value.rd) || 0])
-const nextRound = computed(() => (v.value ? ROUNDS[(v.value.rd || 0) + 1] || null : null))
-const card = computed(() => (v.value && v.value.card) || null)
-const kind = computed(() => (card.value ? KINDS[card.value.k] || KINDS.own : KINDS.own))
-const tone = computed(() => (card.value ? kind.value : round.value))
-const speaker = computed(() => { const x = v.value ? memOf(v.value, card.value ? card.value.a : v.value.a) : null; return x ? avOf(x) : { m: '', n: '', src: '', ini: '·' } })
-const canDraw = computed(() => !!v.value && (!!v.value.host || v.value.a === v.value.me))
-const left = computed(() => roundLeft(v.value))
-const say = (s) => roomText(s, { b: card.value && card.value.b ? nameOf(v.value, card.value.b) : '', she: !!(v.value && v.value.she) })
-const hint = computed(() => (card.value && kind.value.hint ? say(kind.value.hint) : ''))
-const w = computed(() => (v.value && v.value.w) || null)
-// 下一位（和云上一样：按进房的先后，跳过离开的，先找在线的）
-function nextOf(m) {
-  const all = v.value ? v.value.mem : [], n = all.length
-  const i = all.findIndex((x) => x.m === m)
-  let fb = ''
-  for (let s = 1; s <= n; s++) { const x = all[(i + s + n) % n]; if (x.out) continue; if (x.on) return x.m; if (!fb) fb = x.m }
-  return fb
-}
-const mainIsFlip = computed(() => !!card.value && card.value.mode === 'write' && !!w.value && w.value.st !== 'show')
-const mainLabel = computed(() => {
-  const c = card.value
-  if (!c) return '抽一张'
-  if (c.mode === 'write' && w.value && w.value.st === 'write') return '一起翻开'
-  if (c.mode === 'write' && w.value && w.value.st === 'guess') return '揭晓'
-  if (c.mode === 'say') { const nx = nextOf(c.a); return nx && nx !== c.a ? '下一位 · ' + (nx === v.value.me ? '我' : nameOf(v.value, nx)) : '下一张' }
-  return '下一张'
-})
-const waitText = computed(() => {
-  const c = card.value
-  if (!c) return '等 ' + speaker.value.n + ' 抽第一张'
-  if (c.mode === 'say') return '听 ' + speaker.value.n + ' 说。说完 ' + speaker.value.n + ' 会按「下一位」'
-  if (c.mode === 'write' && w.value && w.value.st !== 'show') return w.value.st === 'write' ? '大家都写好了，就一起翻开' : '大家都猜完了，就揭晓'
-  return '等 ' + speaker.value.n + ' 抽下一张'
-})
-const how = computed(() => {
-  const c = card.value
-  if (!c) return '三轮，一轮比一轮走心。每张卡会同时出现在每个人手机上。'
-  if (c.mode === 'say') return '照着卡上做。不想答也没关系：喝一口，换一张。大家只听，不评价。'
-  if (c.mode === 'write') return '答案不显示名字。猜错了也好玩：猜完揭晓，大家一起笑一笑。'
-  return '点了「我也是」的人，会一起出现在下面。'
-})
-// 匿名写：写好了的人、答案和猜的选项
-const doneAvs = computed(() => (w.value ? w.value.done.map((m) => memOf(v.value, m)).filter(Boolean).map(avOf) : []))
-const draftOk = computed(() => !!draft.value.trim() && (!w.value || draft.value.trim() !== w.value.mine))
-const answers = computed(() => {
-  if (!w.value || !w.value.list) return []
-  const my = w.value.my || {}
-  const opts = people.value.filter((x) => x.m !== v.value.me)
-  return w.value.list.map((a) => {
-    const by = a.by ? memOf(v.value, a.by) : null
-    const okN = (a.ok || []).filter((m) => m !== v.value.me).map((m) => nameOf(v.value, m)).join('、')
-    return {
-      i: a.i, t: a.t, mine: !!a.mine, right: !!a.by && my[a.i] === a.by,
-      byN: by ? by.n || '朋友' : '', bySrc: by ? pic(by.av) : '', byIni: ini(by && by.n), okN,
-      opts: opts.map((p) => ({ ...p, sel: my[a.i] === p.m })),
-    }
+const codeShow = computed(() => codeText(v.value && v.value.code))
+// 圆桌上的座位：按入席的先后，从正上方顺时针排
+const seats = computed(() => {
+  const list = people.value, n = list.length
+  const size = n > 12 ? 's' : n > 8 ? '' : 'm'
+  return list.map((x, i) => {
+    const a = -Math.PI / 2 + (i * 2 * Math.PI) / Math.max(1, n)
+    return { ...x, size, pos: 'left:' + Math.round(270 + 270 * Math.cos(a)) + 'rpx;top:' + Math.round(270 + 270 * Math.sin(a)) + 'rpx' }
   })
 })
-// 我也是
-const iAlso = computed(() => !!v.value && (v.value.me2 || []).includes(v.value.me))
-const alsoAvs = computed(() => (v.value ? (v.value.me2 || []).map((m) => memOf(v.value, m)).filter(Boolean).map(avOf) : []))
+const seatsTight = computed(() => people.value.length > 8)
 
-// ----- 收尾 -----
-const end = computed(() => (v.value && v.value.end) || null)
-const toList = computed(() => (end.value ? end.value.to : []).map((m) => memOf(v.value, m)).filter(Boolean).map((x) => {
-  const text = (end.value.mine || {})[x.m] || ''
-  return { ...avOf(x), done: !!text, text, editing: !!giftEdit[x.m] }
+// ----- 这一幕、这张卡 -----
+const act = computed(() => ACTS[(v.value && v.value.rd) || 0] || ACTS[0])
+const nextAct = computed(() => (v.value ? ACTS[(v.value.rd || 0) + 1] || null : null))
+const theme = computed(() => {
+  const x = v.value
+  if (!x || x.out || x.ph === 'lobby') return 'night'
+  return x.ph === 'end' ? FINALE.theme : act.value.theme
+})
+watch(theme, (t) => { lightA.value = !lightA.value; setTheme(t) })
+const card = computed(() => (v.value && v.value.ph === 'play' && v.value.card) || null)
+const kind = computed(() => (card.value && KINDS[card.value.k]) || KINDS.me)
+const speaker = computed(() => (v.value ? pOf(card.value ? card.value.a : v.value.a) : NOBODY))
+const canDraw = computed(() => !!v.value && (!!v.value.host || v.value.a === v.value.me))
+const left = computed(() => roundLeft(v.value))
+const sayO = computed(() => ({ b: card.value && card.value.b ? nameOf(v.value, card.value.b) : '', a: speaker.value.me ? '你' : speaker.value.n, she: !!(v.value && v.value.she) }))
+const say = (s) => cardText(s, sayO.value)
+const plates = computed(() => [{ ...act.value, key: 'p' + act.value.key }])
+const faces = computed(() => {
+  const c = card.value
+  if (!c) return []
+  const x = v.value, d = cardOf(c) || c, solo = c.mode === 'say' || c.mode === 'truths'
+  // 回答翻开以后（两真一愿是写好以后），卡收小一点：下面是大家的回答，卡上只留那句话
+  const mini = (c.mode === 'truths' && !!x.tr && x.tr.st !== 'write') || ((c.mode === 'wall' || c.mode === 'write') && !!x.w && x.w.st !== 'write') || (c.mode === 'vote' && !!x.p && x.p.st === 'show')
+  const t = cardLines(c.id, d.q || c.q, { ...sayO.value, small: mini })
+  // 卡上的小字：轮到谁说的卡是「说完以后」；大家一起的卡是怎么玩（两两的不写：卡下面那一块就是）
+  const hint = c.mode === 'say' ? kind.value.hint : c.mode === 'duet' ? '' : kind.value.how
+  return [{ key: 'c' + x.n, lines: t.lines, long: t.long, en: mini ? [] : enLines(cardTextEn(d.e || '', sayO.value)), kname: say(kind.value.name), ken: kindEn(c.k, !!x.she), hint: hint && !mini ? noteLines(say(hint)) : [], two: !solo, solo, tall: c.mode === 'say', mini }]
+})
+// 揭晓以后卡下面的那句话。两两在交心那一幕：回到桌上不复述
+const after = computed(() => say((act.value.key === 'f' && kind.value.afterDeep) || kind.value.after || ''))
+// 压在卡沿上的那一排：在座的人。这张卡要大家各做一步的时候，做完的人亮起来
+const doneIds = computed(() => {
+  const c = card.value, x = v.value
+  if (!c || !x) return null
+  if (c.mode === 'metoo') return x.me2 || []
+  if (x.w && x.w.st === 'write') return x.w.done || []
+  if (x.w && x.w.st === 'guess') return x.w.gdone || []
+  if (x.p && x.p.st === 'pick') return x.p.done || []
+  return null
+})
+const table = computed(() => { const d = doneIds.value; return people.value.map((x) => ({ ...x, lit: d ? d.includes(x.m) : x.on })) })
+// 一串珠子，不叠着：一桌最多十六个人，人越多珠子越小、挨得越近，一排总放得下（580rpx 以内）。太小的珠子上不写字
+const bead = computed(() => {
+  const n = Math.max(1, table.value.length), gap = n > 10 ? 4 : n > 8 ? 6 : 10
+  const d = Math.min(n > 4 ? 72 : 84, Math.floor((580 - (n - 1) * gap) / n))
+  return { ini: d >= 42, st: 'width:' + d + 'rpx;height:' + d + 'rpx;font-size:' + Math.round(d * 0.42) + 'rpx;margin:0 ' + gap / 2 + 'rpx' }
+})
+// 给我的小纸条：今晚悄悄留意谁
+const eye = computed(() => (v.value && v.value.eye ? pOf(v.value.eye) : null))
+
+// ----- 有同感 / 我也是 -----
+const iAlso = computed(() => !!v.value && (v.value.me2 || []).includes(v.value.me))
+const alsoList = computed(() => (v.value ? (v.value.me2 || []).map(pOf).filter((x) => x.m) : []))
+const echoList = computed(() => alsoList.value.filter((x) => !x.me))
+// 一排最多八粒；三个人以内写名字，再多只写人数（一桌十个人，名字排不下）
+const echoShow = computed(() => echoList.value.slice(0, 8))
+const echoText = computed(() => {
+  const L = echoList.value, k = L.length, names = L.map((x) => x.n).join('、')
+  if (speaker.value.me) return !k ? '' : k > 3 ? k + ' 个人有同感' : names + ' 有同感'
+  if (iAlso.value) return !k ? '你有同感' : k > 2 ? '你和另外 ' + k + ' 个人有同感' : '你和 ' + names + ' 有同感'
+  return !k ? '听着有同感？点一下' : k > 3 ? k + ' 个人有同感' : names + ' 有同感'
+})
+
+// ----- 写一句：匿名写、一个词、地图、只有我、约定 -----
+const w = computed(() => (card.value && v.value.w) || null)
+const wallShort = computed(() => (kind.value.max || ANS_LEN) <= 16)
+const wallMax = computed(() => (card.value && card.value.mode === 'wall' ? kind.value.max || 30 : ANS_LEN))
+const wallPh = computed(() => (card.value && card.value.mode === 'wall' ? kind.value.ph || '写一句' : '写一句，不显示名字'))
+const plusWord = computed(() => kind.value.plus || '想听')
+const needWrite = computed(() => !!w.value && w.value.st === 'write' && (!w.value.mine || editing.value))
+const draftOk = computed(() => !!draft.value.trim() && (!w.value || draft.value.trim() !== w.value.mine))
+const doneList = computed(() => (w.value ? w.value.done.map(pOf).filter((x) => x.m) : []))
+const wallRows = computed(() => {
+  if (!w.value || !w.value.list || card.value.mode !== 'wall') return []
+  return w.value.list.map((a) => ({ key: a.i, i: a.i, t: a.t, by: pOf(a.by), mine: !!a.mine, n: (a.rx || []).length, on: (a.rx || []).includes(v.value.me) }))
+})
+const answers = computed(() => {
+  if (!w.value || !w.value.list || card.value.mode !== 'write') return []
+  const my = w.value.my || {}
+  const opts = people.value.filter((x) => !x.me)
+  return w.value.list.map((a) => ({
+    key: a.i, i: a.i, t: a.t, mine: !!a.mine, right: !!a.by && my[a.i] === a.by, by: a.by ? pOf(a.by) : NOBODY,
+    okN: (a.ok || []).filter((m) => m !== v.value.me).map((m) => nameOf(v.value, m)).join('、'),
+    pick: my[a.i] && !a.mine ? pOf(my[a.i]) : null,
+    opts: opts.map((p) => ({ ...p, sel: my[a.i] === p.m })),
+  }))
+})
+// 猜是谁写的：人少每句都猜；人多挑三句最有把握的（云上也是猜够三句就算猜好了）
+const guessNeed = computed(() => Math.min(GUESS_MIN, answers.value.filter((a) => !a.mine).length))
+const guessGot = computed(() => answers.value.filter((a) => a.pick).length)
+const guessHow = computed(() => {
+  const all = answers.value.filter((a) => !a.mine).length, need = guessNeed.value, got = guessGot.value
+  if (got >= need && need > 0) return all > need ? '猜好了。还想猜的，可以接着猜。' : '猜好了。揭晓以前还可以改。'
+  if (all > need) return got ? '再猜 ' + (need - got) + ' 句。挑你最有把握的。' : '挑三句你最有把握的，猜猜是谁写的。'
+  return '每一句，你猜是谁写的？'
+})
+const guessing = computed(() => (sheet.value === 'guess' && w.value && w.value.st === 'guess' ? answers.value.find((a) => a.i === guessI.value && !a.mine) || null : null))
+
+// ----- 选一个位置 / 选一位 -----
+const pk = computed(() => (card.value && v.value.p) || null)
+const pole = computed(() => poles(card.value))
+const stops = computed(() => [1, 2, 3, 4, 5].map((i) => {
+  const pos = pk.value && pk.value.pos
+  const all = pos ? Object.keys(pos).filter((m) => pos[m] === i).map(pOf).filter((x) => x.m) : []
+  return { i, key: 's' + i, left: (i - 1) * 25, on: !!pk.value && pk.value.mine === i, who: all.slice(0, 5), more: Math.max(0, all.length - 5) }
 }))
-const endDone = computed(() => (end.value ? end.value.done.map((m) => memOf(v.value, m)).filter(Boolean).map(avOf) : []))
-const got = computed(() => (end.value && end.value.got) || [])
-const others = computed(() => (v.value ? v.value.mem.filter((x) => x.m !== v.value.me && !(x.out && !x.n)).map((x) => ({ ...avOf(x), want: (v.value.want || []).includes(x.m) })) : []))
-const both = computed(() => (v.value ? (v.value.both || []).map((b) => { const x = memOf(v.value, b.m); return x ? { ...avOf(x), qrSrc: pic(b.qr) } : null }).filter(Boolean) : []))
+const specH = computed(() => (pk.value && pk.value.st === 'show' ? 130 + Math.max(1, ...stops.value.map((s) => s.who.length + (s.more ? 1 : 0))) * 60 : 170))
+const voteOpts = computed(() => people.value.filter((x) => !x.me).map((x) => ({ ...x, sel: !!pk.value && pk.value.mine === x.m })))
+const tally = computed(() => {
+  const pos = pk.value && pk.value.pos
+  if (!pos) return []
+  const by = {}
+  Object.keys(pos).forEach((m) => { const f = pOf(m); if (f.m) (by[pos[m]] = by[pos[m]] || []).push(f) })
+  return Object.keys(by).map((m) => ({ ...pOf(m), key: m, from: by[m] })).filter((x) => x.m).sort((a, b) => b.from.length - a.from.length)
+})
+
+// ----- 两真一愿 -----
+const trv = computed(() => (card.value && v.value.tr) || null)
+const trOk = computed(() => { const s = tr.s.map((x) => x.trim()); return s.every(Boolean) && new Set(s).size === 3 && tr.w >= 0 })
+const trList = computed(() => {
+  const t = trv.value
+  if (!t || !t.s) return []
+  return t.s.map((s, i) => ({ i, key: 't' + i, t: s, wish: t.w === i, sel: t.mine === i, who: t.pos ? Object.keys(t.pos).filter((m) => t.pos[m] === i).map(pOf).filter((x) => x.m) : [] }))
+})
+const trHow = computed(() => {
+  const t = trv.value
+  if (!t) return ''
+  if (t.st === 'show') { const ok = trList.value.filter((x) => x.wish)[0]; const names = ok ? ok.who.map((x) => (x.me ? '你' : x.n)).join('、') : ''; return names ? names + ' 猜中了。' : '这一次没有人猜中。' }
+  if (speaker.value.me) return '大家在猜哪一件是你的愿望。猜好了 ' + t.done.length + ' 位。'
+  return t.mine === undefined ? '点一件：你猜哪件是' + ta.value + '的愿望？' : '猜好了。揭晓以前还可以改。'
+})
+
+// ----- 两两 -----
+const duet = computed(() => {
+  const c = card.value
+  if (!c || c.mode !== 'duet') return null
+  const groups = (c.pairs || []).map((g, i) => ({ key: 'g' + i, has: g.includes(v.value.me), list: g.map(pOf).filter((x) => x.m) }))
+  const my = groups.find((g) => g.has)
+  const partners = my ? my.list.filter((x) => !x.me) : []
+  return { any: groups.length > 0, mine: partners, names: partners.map((x) => x.n).join('、'), others: groups.filter((g) => !g.has) }
+})
+const duetLeft = computed(() => Math.max(0, DUET_SEC - (now.value - duetAt.value) / 1000))
+const duetClock = computed(() => clock(duetLeft.value))
+const duetOver = computed(() => duetLeft.value <= 0)
+// 换了一张卡：写了一半的收起来；是「两两」就从现在开始数三分钟；轮到我了轻轻震一下
+watch(() => !!(w.value && w.value.st === 'guess'), (on) => { if (!on && sheet.value === 'guess') sheet.value = '' })
+watch(() => (v.value ? v.value.n : 0), () => {
+  draft.value = ''; editing.value = false
+  tr.s = ['', '', '']; tr.w = -1
+  clearInterval(ticker); ticker = null
+  const c = card.value
+  if (c && c.mode === 'duet') {
+    duetAt.value = Date.now(); now.value = Date.now()
+    ticker = setInterval(() => { now.value = Date.now(); if (duetLeft.value <= 0) { clearInterval(ticker); ticker = null; haptic('medium') } }, 1000)
+  }
+  if (c && c.a === v.value.me && (c.mode === 'say' || c.mode === 'truths')) haptic('medium')
+})
+// 一开始就把小纸条递到每个人面前（只自己打开一次）
+watch(() => !!(v.value && v.value.ph === 'play' && v.value.eye && !v.value.card && v.value.n === 0), (on) => { if (on && !eyeSeen.value && !sheet.value) sheet.value = 'eye' })
+watch(sheet, (s) => { if (s === 'eye') eyeSeen.value = true })
+
+// ----- 余温 -----
+const end = computed(() => (v.value && v.value.end) || null)
+const toList = computed(() => (end.value ? end.value.to : []).map(pOf).filter((x) => x.m).map((x) => {
+  const text = (end.value.mine || {})[x.m] || '', words = (end.value.words || {})[x.m] || []
+  return { ...x, key: x.m, text, words, wordsT: words.map(wordOf).filter(Boolean).join('、'), eye: v.value.eye === x.m, done: !!text }
+}))
+const curTo = computed(() => (end.value && end.value.st === 'write' ? toList.value.find((x) => giftEdit[x.m]) || toList.value.find((x) => !x.done) || null : null))
+const giftText = computed(() => (curTo.value ? giftDraft[curTo.value.m] || '' : ''))
+const giftOk = computed(() => !!giftText.value.trim())
+const wordList = computed(() => { const on = (curTo.value && giftWords[curTo.value.m]) || []; return WORDS.map((x) => ({ id: x.id, t: x.t, on: on.includes(x.id) })) })
+const endDone = computed(() => (end.value ? end.value.done.map(pOf).filter((x) => x.m) : []))
+const giftAsk = computed(() => noteLines(curTo.value && curTo.value.eye ? '今晚你一直在悄悄留意' + ta.value + '。' + ta.value + '说的哪句话、哪个瞬间，让你记住了？' : ta.value + '今晚说的哪句话、哪个瞬间，让你记住了？写具体一点。'))
+const giftDone = computed(() => (toList.value.length ? ['都写好了，会一起翻开。', '翻开以前还可以改。'] : ['这一次没有分到你写。', '等大家写好，一起翻开。']))
+// 留念那张纸：写给我的话（悄悄留意我的那位在最前面），一行一行断好；写的人带着自己那一粒
+const notes = computed(() => ((end.value && end.value.got) || []).map((g) => { const f = pOf(g.f); return { key: g.i, lines: proseLines(g.t, 16), by: f.n || '朋友', c: f.c, src: f.src, ini: f.ini, eye: !!g.eye } }))
+// 收到的词：送得多的在前（一样多的按收到的先后），一行最多两个；只有三个短的才放一行
+const keepList = computed(() => {
+  const cnt = new Map()
+  ;((end.value && end.value.got) || []).forEach((g) => (g.w || []).forEach((id) => cnt.set(id, (cnt.get(id) || 0) + 1)))
+  return [...cnt.entries()].sort((a, b) => b[1] - a[1]).slice(0, 4).map((x) => wordOf(x[0])).filter(Boolean)
+})
+const keepRows = computed(() => {
+  const L = keepList.value
+  if (L.length <= 2 || (L.length === 3 && L.join('').length <= 6)) return L.length ? [L] : []
+  return [L.slice(0, 2), L.slice(2)]
+})
+const keepLong = computed(() => keepRows.value.some((r) => r.join('').length + (r.length - 1) * 1.1 > 8.6))
+const keepTitle = computed(() => (v.value ? v.value.t || hostName.value + ' 的局' : ''))
+const others = computed(() => (v.value ? v.value.mem.filter((x) => x.m !== v.value.me && !(x.out && !x.n)).map((x) => ({ ...P(x), want: (v.value.want || []).includes(x.m), both: (v.value.both || []).some((b) => b.m === x.m) })) : []))
+const both = computed(() => (v.value ? (v.value.both || []).map((b) => { const x = pOf(b.m); return x.m ? { ...x, qrSrc: pic(b.qr) } : null }).filter(Boolean) : []))
+
+// ----- 最下面：该我做的那一步 -----
+const mainBtn = computed(() => {
+  const x = v.value
+  if (!x) return null
+  if (x.ph === 'lobby') return x.host ? { t: people.value.length > 1 ? '人到齐了，开始' : '开始', act: 'start' } : null
+  if (x.ph === 'end') {
+    if (!end.value || end.value.st !== 'write') return null
+    if (curTo.value) return { t: curTo.value.done ? '改好了' : '写好了', act: 'gift', off: !giftOk.value }
+    return x.host ? { t: '一起翻开', act: 'flip' } : null
+  }
+  const c = card.value
+  const onward = () => (x.host ? (nextAct.value ? { t: '下一幕', z: nextAct.value.name, act: 'next' } : { t: '去收尾', act: 'end' }) : null)
+  if (!c) return canDraw.value ? (left.value ? { t: '翻开第一张', act: 'draw' } : onward()) : null
+  if (needWrite.value) return { t: w.value.mine ? '改好了' : '交上去', act: 'answer', off: !draftOk.value }
+  const t = trv.value
+  if (c.mode === 'truths' && t && t.st === 'write') return speaker.value.me ? { t: '写好了，开始猜', act: 'truths', off: !trOk.value } : null
+  if (!canDraw.value) return null
+  if (w.value && w.value.st === 'write') return { t: '一起翻开', act: 'flip', off: !w.value.done.length }
+  if (c.mode === 'write' && w.value && w.value.st === 'guess') return { t: '揭晓', act: 'flip' }
+  if (pk.value && pk.value.st === 'pick') return { t: '揭晓', act: 'flip', off: !pk.value.done.length }
+  if (c.mode === 'truths' && t && t.st === 'pick') return { t: '揭晓', act: 'flip' }
+  if (!left.value) return onward()
+  if (c.mode === 'say' || c.mode === 'truths') {
+    const nx = nextOf(x, c.a)
+    if (nx && nx !== c.a) return nx === x.me ? { t: '下一位', z: '我', act: 'draw' } : { t: '下一位', u: nameOf(x, nx), act: 'draw' }
+  }
+  return { t: '下一张', act: 'draw' }
+})
+// 没有该我做的：等谁
+const waitText = computed(() => {
+  const x = v.value
+  if (!x) return ''
+  if (x.ph === 'lobby') return '等 ' + hostName.value + ' 开始'
+  if (x.ph === 'end') return end.value && end.value.st === 'write' ? '都写好了，就一起翻开' : ''
+  const c = card.value, turn = nameOf(x, x.a) || hostName.value
+  if (!c) return left.value ? '等 ' + turn + ' 翻开第一张' : '这一幕的卡都翻过了，等 ' + hostName.value + ' 换下一幕'
+  const t = trv.value
+  if (c.mode === 'say') return '听 ' + speaker.value.n + ' 说'
+  if (c.mode === 'truths' && t && t.st === 'write') return ''
+  if (c.mode === 'truths' && t && t.st === 'pick') return '都猜好了，就揭晓'
+  if (w.value && w.value.st === 'write') return '都写好了，就一起翻开'
+  if (w.value && w.value.st === 'guess') return '都猜完了，就揭晓'
+  if (pk.value && pk.value.st === 'pick') return '都选好了，就揭晓'
+  return '等 ' + turn + ' 翻下一张'
+})
+// 按钮下面的小字：最多三个
+const links = computed(() => {
+  const x = v.value, L = []
+  if (!x) return L
+  const c = card.value, main = mainBtn.value
+  if (x.ph === 'play' && canDraw.value && c) {
+    const open = (w.value && w.value.st !== 'show') || (pk.value && pk.value.st === 'pick') || (trv.value && trv.value.st !== 'show')
+    if (c.mode === 'say' && left.value) L.push({ t: '不想答，换一张', act: 'skip' })
+    else if (open && needWrite.value && w.value.done.length) L.push({ t: '不等了，翻开', act: 'flip' })
+    else if (open && left.value) L.push({ t: '跳过这张', act: 'draw' })
+  }
+  if (x.ph === 'play' && x.host && c && !(main && (main.act === 'next' || main.act === 'end'))) L.push(nextAct.value ? { t: '下一幕 · ' + nextAct.value.name, act: 'asknext' } : { t: '去收尾', act: 'askend' })
+  L.push({ t: '更多', act: 'menu' })
+  return L
+})
 
 // ----- 我是谁 -----
 const nickIn = (e) => { nick.value = cleanNick(e && e.detail ? e.detail.value : '') }
 const titleIn = (e) => { title.value = e && e.detail ? String(e.detail.value || '') : '' }
+function pickHue(h) { setHue(h); haptic() }
 async function onAvatar(e) {
   const p = e && e.detail && e.detail.avatarUrl
-  if (!p) return
+  if (!p || uploading.value) return
   uploading.value = true
   const r = await setAvatar(p)
   uploading.value = false
-  if (!r.ok) return uni.showToast({ title: '头像没传上，再点一次', icon: 'none' })
-  if (v.value && !v.value.out) saveMeInRoom({ av: ME.av })
+  if (!r.ok) return uni.showToast({ title: '头像没放上去。不用头像也可以', icon: 'none' })
+  if (v.value && !v.value.out && sheet.value !== 'me') saveMeInRoom({ av: ME.av })
 }
 // 网页里没有「用微信头像」：从相册选一张
 function avatarTap() {
@@ -434,13 +830,15 @@ function avatarTap() {
   uni.chooseImage({ count: 1, success: (r) => onAvatar({ detail: { avatarUrl: r.tempFilePaths[0] } }) })
   // #endif
 }
+function noAvatar() { dropAvatar(); if (v.value && !v.value.out && sheet.value !== 'me') saveMeInRoom({ av: '' }) }
 function errText(r) {
   const c = r && r.code
   if (c === 'text') return '这句话发不出去，换个说法吧'
-  if (c === 'locked') return '房间锁上了'
-  if (c === 'full') return '房间满了'
-  if (c === 'none') return '找不到这个房间'
-  if (c === 'kicked') return '进不了这个房间'
+  if (c === 'locked') return '这一局锁上了'
+  if (c === 'full') return '这一桌坐满了'
+  if (c === 'none') return '没找到这一局'
+  if (c === 'kicked') return '进不了这一局'
+  if (c === 'empty') return '还没有人写好'
   if (c === 'net' || c === 'off') return '连不上，等一下再试'
   return '没成功，再试一次'
 }
@@ -467,6 +865,15 @@ async function join() {
   follow(r.id)
 }
 async function loadCode() { codePic.value = pic(await roomCodeImg()) }
+function openSheet(s) { sheet.value = s; if (s === 'invite' && v.value && v.value.host && !codePic.value) loadCode() }
+function openMe() { nick.value = mine.value.n || ME.n; sheet.value = 'me' }
+async function saveMine() {
+  if (!nick.value) return
+  setNick(nick.value)
+  sheet.value = ''
+  const r = await saveMeInRoom({ n: ME.n, c: ME.c, av: ME.av })
+  if (r && r.ok === false) toast(r)
+}
 
 // ----- 每一步 -----
 async function step(p) {
@@ -474,52 +881,75 @@ async function step(p) {
   busy.value = true
   const r = await p()
   busy.value = false
-  if (r && r.ok === false && !['stale', 'phase', 'turn'].includes(r.code)) toast(r)
+  if (r && r.ok === false && !['stale', 'phase', 'turn', 'own'].includes(r.code)) toast(r)
   return r
 }
-const start = () => step(() => go('start'))
-function mainTap() {
-  const c = card.value
-  if (c && c.mode === 'write' && w.value && w.value.st !== 'show') return step(() => go('flip', { n: v.value.n }))
-  return nextCard()
+const n = () => (v.value ? v.value.n : 0)
+async function mainTap() {
+  const b = mainBtn.value
+  if (!b || b.off || busy.value) return
+  haptic()
+  if (b.act === 'start') return step(() => go('start'))
+  if (b.act === 'draw') return nextCard()
+  if (b.act === 'flip') return step(() => go('flip', { n: n() }))
+  if (b.act === 'answer') return sendAnswer()
+  if (b.act === 'truths') return step(() => go('truths', { n: n(), s: tr.s.map((x) => x.trim()), w: tr.w }))
+  if (b.act === 'gift') return sendGift()
+  if (b.act === 'next') return step(() => go('round', { rd: (v.value.rd || 0) + 1 }))
+  if (b.act === 'end') return step(() => go('end'))
 }
 async function nextCard() {
   const r = await step(() => drawNext(false))
-  if (r && r.code === 'empty') uni.showToast({ title: '这一轮的卡都抽过了', icon: 'none' })
-  draft.value = ''; editing.value = false
+  if (r && r.code === 'empty') uni.showToast({ title: '这一幕的卡都翻过了', icon: 'none' })
 }
-const skip = () => step(() => drawNext(true))
-function pickRound(i) {
-  if (!v.value || !v.value.host || i < 0 || i >= ROUNDS.length) return
-  if (v.value.ph === 'play' && i === v.value.rd && card.value === null) return
-  step(() => go('round', { rd: i }))
+const ask = (title, content, yes, fn) => uni.showModal({ title, content, confirmText: yes, cancelText: '再等等', success: (res) => { if (res.confirm) fn() } })
+function linkTap(a) {
+  if (a === 'menu') return openSheet('menu')
+  if (a === 'skip') return step(() => drawNext(true))
+  if (a === 'draw') return nextCard()
+  if (a === 'flip') return step(() => go('flip', { n: n() }))
+  if (a === 'asknext') return ask('去下一幕「' + nextAct.value.name + '」？', '每个人的手机都会换到下一幕。还可以再换回来。', '去下一幕', () => step(() => go('round', { rd: (v.value.rd || 0) + 1 })))
+  if (a === 'askend') return askEnd()
 }
-const again = () => step(() => go('again'))
+const askEnd = () => ask('去收尾？', '每人写一句话给分到的人，再选想加谁的微信。还可以回到游戏。', '去收尾', () => step(() => go('end')))
 const draftIn = (e) => { draft.value = e && e.detail ? String(e.detail.value || '') : '' }
 async function sendAnswer() {
   const t = draft.value.trim()
   if (!t) return
-  const r = await step(() => go('answer', { n: v.value.n, t }))
-  if (r && r.ok) { editing.value = false }
+  const r = await step(() => go('answer', { n: n(), t }))
+  if (r && r.ok) editing.value = false
 }
 function editAnswer() { draft.value = (w.value && w.value.mine) || ''; editing.value = true }
-const guess = (a, p) => step(() => go('guess', { n: v.value.n, i: a.i, m: p.m }))
-const metoo = () => step(() => go('metoo', { n: v.value.n, on: !iAlso.value }))
-function toEnd() {
-  uni.showModal({ title: '去收尾？', content: '大家各写一句话给分到的人，然后选想加谁的微信。还可以回到游戏。', confirmText: '去收尾', cancelText: '再玩会', success: (res) => { if (res.confirm) step(() => go('end')) } })
+function openGuess(a) { if (!w.value || w.value.st !== 'guess' || a.mine) return; guessI.value = a.i; sheet.value = 'guess' }
+function guess(a, p) { haptic(); sheet.value = ''; return step(() => go('guess', { n: n(), i: a.i, m: p.m })) }
+function metoo() { haptic(); step(() => go('metoo', { n: n(), on: !iAlso.value })) }
+function plus(x) { haptic(); step(() => go('plus', { n: n(), i: x.i, on: !x.on })) }
+function pickStop(i) { if (!pk.value || pk.value.st !== 'pick') return; haptic(); step(() => go('pick', { n: n(), v: i })) }
+function pickOne(x) { if (!pk.value || pk.value.st !== 'pick') return; haptic(); step(() => go('pick', { n: n(), v: x.m })) }
+function pickTruth(i) { const t = trv.value; if (!t || t.st !== 'pick' || speaker.value.me) return; haptic(); step(() => go('pick', { n: n(), v: i })) }
+const trIn = (i, e) => { tr.s[i] = e && e.detail ? String(e.detail.value || '') : '' }
+// 收尾：一次写给一位
+const giftIn = (e) => { if (curTo.value) giftDraft[curTo.value.m] = e && e.detail ? String(e.detail.value || '') : '' }
+function toggleWord(id) {
+  if (!curTo.value) return
+  const m = curTo.value.m, cur = giftWords[m] || []
+  if (cur.includes(id)) giftWords[m] = cur.filter((x) => x !== id)
+  else if (cur.length < WORDS_MAX) giftWords[m] = [...cur, id]
+  else return
+  haptic()
 }
-const giftIn = (m, e) => { giftDraft[m] = e && e.detail ? String(e.detail.value || '') : '' }
-const giftOk = (m) => !!String(giftDraft[m] || '').trim()
-async function sendGift(m) {
-  const t = String(giftDraft[m] || '').trim()
+async function sendGift() {
+  const to = curTo.value
+  if (!to) return
+  const t = String(giftDraft[to.m] || '').trim()
   if (!t) return
-  const r = await step(() => go('gift', { to: m, t }))
-  if (r && r.ok) giftEdit[m] = false
+  const r = await step(() => go('gift', { to: to.m, t, w: giftWords[to.m] || [] }))
+  if (r && r.ok) giftEdit[to.m] = false
 }
-function editGift(m) { const x = toList.value.find((y) => y.m === m); giftDraft[m] = x ? x.text : ''; giftEdit[m] = true }
-const flipEnd = () => step(() => go('flip', { n: v.value.n }))
-const want = (x) => step(() => go('want', { m: x.m, on: !x.want }))
-async function pickQr() {
+function editGift(m) { const x = toList.value.find((y) => y.m === m); if (!x) return; giftDraft[m] = x.text; giftWords[m] = [...x.words]; giftEdit[m] = true }
+const want = (x) => { haptic(); step(() => go('want', { m: x.m, on: !x.want })) }
+function pickQr() {
+  if (uploading.value) return
   uni.chooseImage({
     count: 1, sizeType: ['original'], sourceType: ['album'],
     success: async (res) => {
@@ -528,144 +958,101 @@ async function pickQr() {
       uploading.value = true
       const r = await setQr(p)
       uploading.value = false
-      if (!r.ok) return uni.showToast({ title: '没传上，再试一次', icon: 'none' })
+      if (!r.ok) return uni.showToast({ title: '没放上去，再试一次', icon: 'none' })
       saveMeInRoom({ qr: ME.qr })
     },
   })
 }
 function removeQr() { dropQr(); saveMeInRoom({ qr: '' }) }
 function kick(x) {
-  uni.showModal({ title: '请 ' + x.n + ' 离开？', content: '请出以后，这个微信号进不了这个房间。', confirmText: '请出', cancelText: '算了', success: (res) => { if (res.confirm) step(() => go('kick', { m: x.m })) } })
+  uni.showModal({ title: '请 ' + x.n + ' 离开？', content: '请出以后，这个微信号进不了这一局。', confirmText: '请出', cancelText: '算了', success: (res) => { if (res.confirm) step(() => go('kick', { m: x.m })) } })
 }
-const lock = () => step(() => go('lock', { lock: !!v.value.open }))
-const toggleShe = () => step(() => go('she', { she: !v.value.she }))
-function leave() {
-  uni.showModal({ title: '离开房间？', content: '离开以后，用房间号还能回来。', confirmText: '离开', cancelText: '留下', success: (res) => { if (res.confirm) step(() => go('leave')) } })
+function menuAct(i) {
+  sheet.value = ''
+  if (!v.value || !v.value.host || (v.value.ph === 'play' && i === v.value.rd)) return
+  step(() => go('round', { rd: i }))
+}
+function menuDo(a) {
+  sheet.value = ''
+  if (a === 'end') return askEnd()
+  if (a === 'again') return step(() => go('again'))
+  if (a === 'lock') return step(() => go('lock', { lock: !!v.value.open }))
+  if (a === 'she') return step(() => go('she', { she: !v.value.she }))
+  if (a === 'leave') return uni.showModal({ title: '离开这一局？', content: '离开以后，用暗号还能回来。', confirmText: '离开', cancelText: '留下', success: (res) => { if (res.confirm) step(() => go('leave')) } })
 }
 const home = () => { stop(); uni.reLaunch({ url: '/pages/ice/index' }) }
 onShareAppMessage(() => {
   const x = v.value
-  if (!x) return { title: '来玩破冰游戏', path: '/pages/ice/index' }
-  return { title: (x.t || '破冰房间') + '：进来一起玩', path: '/pages/room/index?r=' + x.id }
+  if (!x) return { title: 'WRMTHS · 把陌生人，聊成自己人', path: '/pages/ice/index' }
+  return { title: (x.t || '今晚的一局') + '：入席', path: '/pages/room/index?r=' + x.id }
 })
 </script>
 
 <style>
-/* 多人破冰房间：和破冰卡一样暖、软（奶油底、圆角、每类卡一种颜色） */
-.rm { min-height: 100vh; background: #fbf6f1; color: #4a3b3d; }
-.rm .wrap { padding-bottom: 120rpx; }
-.rm-k { font-size: 22rpx; letter-spacing: 4rpx; color: #b07a7f; padding-top: 24rpx; }
-.rm-t { margin-top: 8rpx; color: #4a3b3d; }
-.rm-p { margin: 12rpx 0 8rpx; line-height: 1.7; }
-.rm .input { background: #fff; border-radius: 20rpx; border: 1px solid #eadfd8; padding: 18rpx 24rpx; }
-.rm .btn { border-radius: 999rpx; background: #c4707a; border-color: #c4707a; color: #fff; }
-.rm .btn.ghost { background: transparent; }
-.rm .link { color: #9a5f68; border-bottom-color: #9a5f68; }
-.rm-go { margin-top: 40rpx; }
-.rm-small { margin-top: 16rpx; line-height: 72rpx; font-size: 24rpx; letter-spacing: 4rpx; }
-.rm-acts { text-align: center; margin: 28rpx 0 8rpx; }
-.rm-gap { margin-left: 32rpx; }
-.rm-she { display: flex; align-items: center; gap: 16rpx; margin: 28rpx 0 8rpx; font-size: 26rpx; color: #6e5c5e; }
-.rm-box { width: 36rpx; height: 36rpx; line-height: 36rpx; text-align: center; border: 1px solid #c9a9ac; border-radius: 10rpx; font-size: 24rpx; color: #fff; background: #fff; }
-.rm-box.on { background: #c4707a; border-color: #c4707a; }
-/* 头像 */
-.rm-meform { display: flex; flex-direction: column; align-items: center; margin: 40rpx 0 8rpx; }
-.rm-avbtn { width: 168rpx; height: 168rpx; padding: 0; margin: 0; border-radius: 50%; overflow: hidden; background: #f4ebe4; border: 0; line-height: 168rpx; }
-.rm-avbtn::after { border: none; }
-.rm-avimg { width: 168rpx; height: 168rpx; display: block; }
-.rm-avph { font-size: 60rpx; color: #c9a9ac; line-height: 168rpx; text-align: center; }
-.rm-avtip { margin-top: 14rpx; font-size: 24rpx; color: #9a8a86; }
-.rm-av { width: 64rpx; height: 64rpx; border-radius: 50%; overflow: hidden; background: #f1dcd6; flex-shrink: 0; display: flex; align-items: center; justify-content: center; border: 3rpx solid #fbf6f1; box-sizing: border-box; }
-.rm-av.big { width: 112rpx; height: 112rpx; }
-.rm-av.sm { width: 56rpx; height: 56rpx; }
-.rm-av.xs { width: 44rpx; height: 44rpx; border-width: 2rpx; }
-.rm-av.off { opacity: .35; }
-.rm-av.me { border-color: #c4707a; }
-.rm-avi { width: 100%; height: 100%; display: block; }
-.rm-ini { font-family: var(--f-title); font-size: 26rpx; color: #8e4f58; }
-.rm-host { display: flex; gap: 24rpx; align-items: center; margin: 32rpx 0 8rpx; }
-/* 顶上：房间名、房间号、谁在 */
-.rm-top { display: flex; justify-content: space-between; align-items: flex-end; }
-.rm-code { text-align: right; padding-bottom: 8rpx; }
-.rm-cn { display: block; font-family: var(--f-num); font-size: 40rpx; letter-spacing: 4rpx; color: #4a3b3d; }
-.rm-cl { font-size: 20rpx; color: #9a8a86; letter-spacing: 4rpx; }
-.rm-who { display: flex; align-items: center; flex-wrap: wrap; gap: 8rpx; margin: 24rpx 0 8rpx; }
-.rm-who .rm-av { margin-right: -14rpx; }
-.rm-on { margin-left: 28rpx; font-size: 24rpx; color: #6e5c5e; }
-.rm-net { font-size: 22rpx; color: #b0605f; margin: 8rpx 0; }
-.rm-invite { background: #fff; border-radius: 28rpx; padding: 28rpx 32rpx; margin: 24rpx 0 8rpx; text-align: center; }
-.rm-qrw { display: flex; justify-content: center; }
-.rm-qr { width: 300rpx; height: 300rpx; }
-.rm-inv-t { font-size: 26rpx; margin-top: 8rpx; }
-.rm-inv-c { font-family: var(--f-num); font-size: 34rpx; letter-spacing: 4rpx; color: #8e4f58; }
-.rm-inv-n { margin-top: 8rpx; }
-/* 名单 */
-.rm-sec { font-family: var(--f-title); font-size: 32rpx; margin: 48rpx 0 12rpx; color: #4a3b3d; }
-.rm-list { margin: 8rpx 0; }
-.rm-li { display: flex; align-items: center; gap: 20rpx; padding: 14rpx 0; }
-.rm-ln { flex: 1; font-size: 28rpx; }
-.rm-tag { font-size: 22rpx; color: #a85a64; letter-spacing: 2rpx; }
-.rm-tag.dim { color: #b0a5a3; }
-.rm-kick { font-size: 22rpx; color: #9a8a86; margin-left: 12rpx; }
-.rm-wait { text-align: center; margin: 40rpx 0 8rpx; color: #8f7f80; font-size: 26rpx; letter-spacing: 2rpx; }
-/* 三轮 */
-.rm-rs { display: flex; gap: 44rpx; margin: 32rpx 0 8rpx; }
-.rm-r { display: flex; align-items: center; gap: 12rpx; color: #a8999a; font-size: 26rpx; letter-spacing: 4rpx; padding-bottom: 8rpx; border-bottom: 2px solid transparent; }
-.rm-r.on { color: #4a3b3d; }
-.rm-dot { display: inline-block; width: 16rpx; height: 16rpx; border-radius: 50%; }
-.rm-rk { font-size: 22rpx; letter-spacing: 4rpx; color: #a8999a; margin: 14rpx 0 18rpx; }
-.rm-turn { display: flex; align-items: center; gap: 14rpx; font-size: 28rpx; color: #6e5c5e; margin: 0 0 18rpx; }
-.rm-tn { font-family: var(--f-title); font-size: 40rpx; }
-/* 卡 */
-.rm-card { border-radius: 36rpx; overflow: hidden; min-height: 560rpx; display: flex; flex-direction: column; box-sizing: border-box; box-shadow: 0 16rpx 40rpx rgba(150, 100, 100, 0.12); }
-.rm-face { display: flex; flex-direction: column; flex: 1; }
-.rm-artw { position: relative; }
-.rm-art { width: 100%; height: 260rpx; display: block; }
-.rm-by { position: absolute; right: 22rpx; bottom: 14rpx; font-size: 18rpx; letter-spacing: 2rpx; color: rgba(255, 255, 255, 0.88); text-shadow: 0 1rpx 6rpx rgba(0, 0, 0, 0.5); }
-.rm-kd { display: flex; align-items: center; gap: 12rpx; font-size: 24rpx; letter-spacing: 6rpx; margin: 32rpx 44rpx 0; }
-.rm-q { font-family: var(--f-title); font-size: 40rpx; line-height: 1.65; color: #4a3b3d; margin: 20rpx 44rpx 0; }
-.rm-hint { font-size: 24rpx; color: #8f7f80; margin: 22rpx 44rpx 40rpx; line-height: 1.6; }
-.rm-back { flex: 1; display: flex; flex-direction: column; }
-.rm-bm { width: 100%; height: 420rpx; display: block; }
-.rm-bt { padding: 28rpx 44rpx 40rpx; text-align: center; }
-.rm-bn { font-family: var(--f-title); font-size: 44rpx; letter-spacing: 12rpx; }
-.rm-tap { margin-top: 10rpx; font-size: 24rpx; color: #8f7f80; letter-spacing: 4rpx; }
-/* 匿名写 */
-.rm-write { margin-top: 28rpx; }
-.rm-ta { width: 100%; min-height: 120rpx; background: #fff; border-radius: 20rpx; border: 1px solid #eadfd8; padding: 20rpx 24rpx; box-sizing: border-box; font-size: 28rpx; line-height: 1.6; }
-.rm-mine { margin-top: 28rpx; background: #fff; border-radius: 20rpx; padding: 20rpx 24rpx; line-height: 1.7; }
-.rm-edit { margin-left: 16rpx; }
-.rm-done { display: flex; align-items: center; flex-wrap: wrap; gap: 10rpx; margin-top: 24rpx; }
-.rm-answers { margin-top: 28rpx; }
-.rm-ans { background: #fff; border-radius: 24rpx; padding: 24rpx 28rpx; margin-bottom: 20rpx; }
-.rm-ans.mine { background: #fdf8f4; }
-.rm-at { font-family: var(--f-title); font-size: 32rpx; line-height: 1.6; }
-.rm-mytag { margin-top: 8rpx; }
-.rm-pick { display: flex; flex-wrap: wrap; align-items: center; gap: 12rpx; margin-top: 14rpx; }
-.rm-pt { width: 100%; }
-.rm-opt { display: flex; align-items: center; gap: 8rpx; padding: 6rpx 16rpx 6rpx 6rpx; border-radius: 999rpx; border: 1px solid #eadfd8; font-size: 24rpx; }
-.rm-opt.sel { border-color: #5d8b8c; background: #e9f2f1; color: #3f6c6d; }
-.rm-by2 { display: flex; align-items: center; gap: 12rpx; margin-top: 12rpx; flex-wrap: wrap; }
-.rm-byn { font-size: 24rpx; color: #6e5c5e; }
-.rm-ok { font-size: 22rpx; color: #3f6c6d; background: #e9f2f1; border-radius: 999rpx; padding: 2rpx 14rpx; }
-.rm-okn { font-size: 22rpx; }
-/* 我也是 */
-.rm-me2 { margin-top: 32rpx; }
-.rm-also { display: flex; flex-wrap: wrap; gap: 20rpx; margin-top: 24rpx; }
-.rm-also-i { display: flex; flex-direction: column; align-items: center; width: 96rpx; }
-.rm-also-n { font-size: 20rpx; color: #6e5c5e; margin-top: 6rpx; max-width: 96rpx; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.rm-how { margin: 32rpx 0 8rpx; line-height: 1.8; }
-/* 收尾 */
-.rm-gift { background: #fff; border-radius: 24rpx; padding: 16rpx 28rpx 24rpx; margin: 20rpx 0; }
-.rm-note { background: #fff; border-radius: 24rpx; padding: 28rpx 32rpx; margin: 20rpx 0; font-family: var(--f-title); font-size: 32rpx; line-height: 1.7; box-shadow: 0 10rpx 30rpx rgba(150, 100, 100, 0.08); }
-.rm-want { font-size: 24rpx; color: #a85a64; border: 1px solid #e3c3c6; border-radius: 999rpx; padding: 6rpx 22rpx; }
-.rm-want.on { background: #c4707a; color: #fff; border-color: #c4707a; }
-.rm-both { background: #fff; border-radius: 24rpx; padding: 16rpx 28rpx 28rpx; margin: 20rpx 0; text-align: center; }
-.rm-both .rm-li { text-align: left; }
-.rm-pqr { width: 360rpx; height: 360rpx; margin: 12rpx auto; display: block; }
-.rm-myqr { margin-top: 24rpx; }
-.rm-foot { text-align: center; margin: 64rpx 0 8rpx; }
-.rm-in { animation: rm-in 0.6s ease-out both; }
-@keyframes rm-in { from { opacity: 0; transform: translateY(12rpx); } to { opacity: 1; transform: none; } }
-@media (prefers-reduced-motion: reduce) { .rm-in { animation: none; } }
+/* 一局这一页自己的摆放（颜色、字、按钮都在 App.vue） */
+.rm-top { margin-top: 72rpx; }
+.rm-t { margin: 20rpx 0 16rpx; }
+.rm-no { font-style: italic; font-size: 34rpx; margin-right: 20rpx; }
+.rm-net { margin-top: 12rpx; }
+.rm-pf { display: flex; justify-content: center; margin-top: 56rpx; }
+.rm-pf2 { margin-top: 8rpx; }
+.rm-ava { margin-top: 28rpx; }
+.rm-ht { margin-top: 20rpx; }
+.rm-host { display: flex; align-items: center; justify-content: center; margin-top: 20rpx; }
+.rm-hostt { margin-left: 18rpx; min-width: 0; }
+.rm-msg { margin-top: 48rpx; }
+.rm-find { margin-top: 240rpx; }
+/* 门厅 */
+.rm-lt { margin-top: 44rpx; }
+.rm-code { margin: 20rpx 0 22rpx; }
+.rm-cnt { letter-spacing: .16em; }
+.rm-lp { margin-top: 84rpx; }
+/* 幕间 */
+.rm-actp { margin-top: 36rpx; }
+.rm-note { display: flex; align-items: center; justify-content: center; margin-top: 44rpx; font-family: var(--f-zh); font-size: 26rpx; letter-spacing: .14em; color: var(--acc); }
+.rm-seal { width: 44rpx; height: 32rpx; border-radius: 4rpx; box-shadow: inset 0 0 0 1px var(--acc); margin-right: 20rpx; position: relative; overflow: hidden; }
+.rm-seal::after { content: ""; position: absolute; left: 6rpx; top: -22rpx; width: 30rpx; height: 30rpx; transform: rotate(45deg); box-shadow: inset 0 0 0 1px var(--acc); }
+/* 卡下面 */
+.rm-how { margin-top: 30rpx; }
+.rm-after { margin-top: 26rpx; }
+.rm-one { margin-top: 20rpx; height: 120rpx; line-height: 120rpx; font-size: 44rpx; }
+.rm-ed { margin-left: auto; font-size: 23rpx; }
+.rm-done { display: flex; align-items: center; justify-content: center; margin-top: 24rpx; min-height: 44rpx; }
+.rm-dt { margin-left: 26rpx; }
+.rm-done .who:empty + .rm-dt { margin-left: 0; }
+.rm-lit { margin-top: 30rpx; }
+.rm-okn { margin-left: 14rpx; }
+.rm-q { width: 40rpx; height: 40rpx; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--faint); display: flex; align-items: center; justify-content: center; font-family: var(--f-en); font-style: italic; font-size: 22rpx; color: var(--soft); margin-right: 14rpx; }
+.rm-gq { font-size: 34rpx; line-height: 1.6; text-align: center; margin: 36rpx 12rpx 8rpx; word-break: break-word; overflow-wrap: anywhere; }
+.rm-gv { margin-bottom: 12rpx; }
+.rm-me2 { display: flex; justify-content: center; margin-top: 34rpx; }
+.rm-also { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 28rpx; min-height: 110rpx; }
+.rm-ai, .rm-vi { display: flex; flex-direction: column; align-items: center; width: 124rpx; margin-bottom: 10rpx; }
+.sn2 { font-size: 21rpx; color: var(--soft); margin-top: 10rpx; max-width: 120rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; line-height: 1.4; }
+.rm-vote { display: flex; flex-wrap: wrap; justify-content: center; margin: 36rpx -12rpx 0; }
+.rm-vi { width: 20%; margin-bottom: 30rpx; }
+.rm-from { margin-right: 12rpx; }
+.rm-tr { display: flex; align-items: center; margin-top: 8rpx; }
+.rm-tr .inp { flex: 1; margin-right: 24rpx; }
+.rm-trw { margin-top: 72rpx; }
+.rm-sel { box-shadow: inset 0 0 0 1px var(--acc); }
+.rm-duo { display: flex; flex-direction: column; align-items: center; text-align: center; margin-top: 28rpx; }
+.rm-duo .h { line-height: 1.3; }
+.rm-duow { padding-right: 12rpx; }
+.rm-duol { margin-top: 16rpx; }
+.rm-clock { text-align: center; margin-top: 10rpx; }
+.rm-clock .num { font-size: 76rpx; line-height: 1.1; letter-spacing: .04em; }
+.rm-ct { margin-top: 4rpx; }
+.rm-pairs { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 18rpx; }
+.rm-pair { margin: 0 12rpx 8rpx; opacity: .7; padding-right: 12rpx; }
+/* 余温 */
+.rm-wl { margin-top: 32rpx; }
+.rm-gt { margin-top: 72rpx; }
+.rm-gp { margin: 12rpx 0 20rpx; }
+.rm-shot { margin-top: 32rpx; }
+.rm-wp { margin-top: 14rpx; }
+/* 纸 */
+.rm-sb { margin-top: 48rpx; }
+.rm-icode { margin: 30rpx 0 8rpx; }
+.rm-ip { margin: 34rpx 0 16rpx; }
 </style>

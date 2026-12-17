@@ -6,3 +6,6 @@ unpackage/
 # 微信上传密钥，不要提交
 *.key
 private.*
+
+# 字体原件（太大，不进仓库；见 scripts/fonts.py）
+.fonts-src/

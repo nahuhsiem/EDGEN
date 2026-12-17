@@ -5,6 +5,11 @@
 //   - 收尾的悄悄话只给收到的人看，不带是谁写的；
 //   - 「想加她」只有两个人都点了才会让双方知道，并且这时才给对方的微信二维码（她自己放上来的）。
 // 手机怎么知道房间变了：每隔一两秒来问一次（带着自己手上的版本号 rev，没变就只回在线的人）。
+// 0.30 起（VERSION 5）多了几种大家一起的玩法，规矩一样：揭晓以前，谁选了什么、谁写了什么都不发给别人；
+//   一个词 / 地图 / 只有我 / 约定（wall：署名写一句，一起翻开，再互相点「想听」「我也是」「算我一个」）、
+//   光谱 / 第一印象（pick：每人选一个位置或一个人，一起揭晓）、两真一愿（轮到的人写三件事，大家猜哪件是愿望）、
+//   两两（云上分好组）、轮到谁说的卡上的「有同感」。
+//   还有「悄悄留意」：开始时每人分到一个人（只有自己知道），收尾时署名写给她，再送她两个词。
 // 另外每个房间在 wm_pulse 里有一份只有 { rev } 的小记录（编号 pk 是另一个随机数，进不了房间）：
 // 控制台里把 wm_pulse 设成「所有用户可读」以后，手机可以监听它，一变就来取，问得就可以少一些。没设也照样能玩。
 // 写法和 core.js 一样保守（不用 ?. ?? 和对象展开）。这个文件不依赖微信的 SDK。
@@ -19,14 +24,19 @@ module.exports = function (h) {
   var NICK = 12 // 名字最多这么多字
   var TITLE = 16
   var ANS = 60 // 匿名写的答案
-  var GIFT = 80 // 收尾写给她的一句话
+  var GIFT = 100 // 收尾写给她的一句话
+  var TRUTH = 30 // 两真一愿的每一件
+  var WORDS = 2 // 收尾送她的词，最多这么多个
+  var GUESS = 3 // 匿名写：每人猜够这么多句就算猜好了（别人写的不到这么多句，就是全部）。十个人的一桌不用每句都猜
+  var HUES = 8 // 每个人的颜色有这么多种
   var LIVE = 40000 // 这么久没来问过，算不在线
   var BEAT = 15000 // 「我还在」最多这么久写一次（来问得再勤也不每次都写）
   var KEEP = 2 * 86400000 // 房间留两天，过了就删
   var TRIES = 12
   var RK = ['n', 'h', 'f'] // 三轮：初见、熟络、交心（和 src/store/icebreak.js 一样）
-  var SAY = ['guess', 'me', 'all', 'heart', 'gift']
-  var MODE = { write: 'write', metoo: 'metoo' } // 别的都是「轮到谁，谁来说」
+  var SAY = ['guess', 'me', 'all', 'dare', 'heart', 'gift']
+  // 大家一起的玩法（和 src/store/deck.js 的 KINDS 一样）。别的都是「轮到谁，谁来说」
+  var MODE = { write: 'write', metoo: 'metoo', word: 'wall', atlas: 'wall', only: 'wall', pact: 'wall', line: 'line', vote: 'vote', nod: 'vote', truths: 'truths', duet: 'duet' }
 
   function rnd(n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n) }
   function code6() { return String(Math.floor(100000 + Math.random() * 900000)) }
@@ -34,6 +44,15 @@ module.exports = function (h) {
   function okCode(v) { return typeof v === 'string' && /^[0-9]{6}$/.test(v) }
   function okM(v) { return typeof v === 'string' && /^m[0-9a-z]{2,8}$/.test(v) }
   function okI(v) { return typeof v === 'string' && /^[0-9a-z]{4,12}$/.test(v) }
+  function okInt(v, lo, hi) { return typeof v === 'number' && v >= lo && v <= hi && Math.round(v) === v }
+  // 颜色：0 到 7；不像样就用 dflt
+  function hue(v, dflt) { return okInt(v, 0, HUES - 1) ? v : dflt }
+  // 收尾送的词：发来的是编号（w01…），字在手机上
+  function cleanWords(v) {
+    var out = []
+    ;(Array.isArray(v) ? v : []).forEach(function (x) { if (typeof x === 'string' && /^w[0-9]{2}$/.test(x) && out.indexOf(x) < 0 && out.length < WORDS) out.push(x) })
+    return out
+  }
   // 头像在 faces/ 下，个人微信二维码在 qrs/ 下，都是手机自己传的（见 src/store/room.js）
   function okFile(v, dir) { return typeof v === 'string' && v.length <= 300 && new RegExp('^cloud://[^/]+/' + dir + '/[A-Za-z0-9_-]+\\.(jpg|jpeg|png)$').test(v) }
   // undefined = 不改（返回 old）；'' = 拿掉；不像样 = null
@@ -74,11 +93,15 @@ module.exports = function (h) {
   // 手机发来的卡：编号的第一个字母是这一轮（n / h / f），字和类别都要像样
   function cleanCard(c, rk) {
     if (!c || typeof c !== 'object') return null
-    var id = typeof c.id === 'string' && /^[nhf][a-z]?[0-9]{2,3}$/.test(c.id) ? c.id : ''
+    var id = typeof c.id === 'string' && /^[nhf][a-z]{0,2}[0-9]{2,3}$/.test(c.id) ? c.id : ''
     var k = typeof c.k === 'string' && (SAY.indexOf(c.k) >= 0 || MODE[c.k]) ? c.k : ''
     var q = para(c.q, 120)
     if (!id || !k || !q || id.charAt(0) !== rk) return null
-    return { id: id, k: k, q: q, mode: MODE[k] || 'say' }
+    var out = { id: id, k: k, q: q, mode: MODE[k] || 'say' }
+    // 光谱的两头（「这一头|那一头」）
+    var x = line(c.x, 40)
+    if (x) out.x = x
+    return out
   }
 
   // ---------- 读写 ----------
@@ -98,7 +121,7 @@ module.exports = function (h) {
     }).then(function () {}, function () {}) // 只是为了快一点：写不上也不要紧，手机会照常来问
   }
   // 读一个房间、改它、带着版本号写回去；撞车了就重读重来。改完把「给我看的那一份」带回去
-  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt']
+  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt', 'pos', 'rx', 'tr', 'eye', 'pp']
   function mutateRoom(st, cx, id, fn) {
     var tries = 0
     function once() {
@@ -136,24 +159,52 @@ module.exports = function (h) {
   function guessedAll(r, m) {
     var my = (r.gs && r.gs[m]) || {}, need = 0, got = 0
     r.ans.forEach(function (x) { if (x.m === m) return; need++; if (my[x.i]) got++ })
-    return need > 0 && got >= need
+    return need > 0 && got >= Math.min(need, GUESS)
   }
   function wroteAll(r, m) {
     var to = (r.to && r.to[m]) || []
     if (!to.length) return false
     return to.every(function (t) { return r.gv.some(function (g) { return g.f === m && g.to === t }) })
   }
-  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', on: isOn(r, x, now) ? 1 : 0, h: x.oid === r.host ? 1 : 0, out: x.out ? 1 : 0 } }
+  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', c: hue(x.c, 0), on: isOn(r, x, now) ? 1 : 0, h: x.oid === r.host ? 1 : 0, out: x.out ? 1 : 0 } }
+  function copy(o) { var out = {}; Object.keys(o || {}).forEach(function (k) { out[k] = o[k] }); return out }
   function view(r, me, now) {
     var v = {
       ok: true, id: r._id, code: r.code, pk: r.pk || '', rev: r.rev, t: r.t || '', she: r.she ? 1 : 0, ph: r.ph, open: r.open ? 1 : 0,
       me: me.m, out: me.out ? 1 : 0, host: me.oid === r.host ? 1 : 0,
       // 被请出去的人谁也看不到了（不在名单里，也不能再「想加」她）
       mem: r.mem.filter(function (x) { return !x.ban }).map(function (x) { return memView(r, x, now) }),
-      rd: r.rd || 0, n: r.n || 0, a: r.a || '', card: r.card || null, used: r.used || {},
-      me2: r.card && r.card.mode === 'metoo' ? (r.me2 || []) : [],
+      rd: r.rd || 0, n: r.n || 0, a: r.a || '', card: r.card || null, used: r.used || {}, pp: r.pp || {},
+      me2: r.card && (r.card.mode === 'metoo' || r.card.mode === 'say') ? (r.me2 || []) : [],
+      // 今晚悄悄留意谁：只有自己知道
+      eye: (r.eye && r.eye[me.m]) || '',
     }
     if (me.oid === r.host && r.qrf) v.qrf = r.qrf
+    var mode = r.card ? r.card.mode : ''
+    // 署名写一句，一起翻开：翻开以前只知道谁写好了
+    if (mode === 'wall') {
+      var mineW = '', doneW = []
+      r.ans.forEach(function (x) { if (x.m === me.m) mineW = x.t; doneW.push(x.m) })
+      var wl = { st: r.st, mine: mineW, done: doneW }
+      if (r.st === 'show') wl.list = r.ans.slice().sort(byI).map(function (x) { return { i: x.i, t: x.t, by: x.m, mine: x.m === me.m ? 1 : 0, rx: ((r.rx && r.rx[x.i]) || []).slice() } })
+      v.w = wl
+    }
+    // 每人选一个位置 / 选一位：揭晓以前只知道谁选好了
+    if (mode === 'line' || mode === 'vote') {
+      var pk = { st: r.st, done: Object.keys(r.pos || {}) }
+      if (r.pos && r.pos[me.m] !== undefined) pk.mine = r.pos[me.m]
+      if (r.st === 'show') pk.pos = copy(r.pos)
+      v.p = pk
+    }
+    // 两真一愿：哪件是愿望，揭晓以前只有写的人知道
+    if (mode === 'truths') {
+      var tv = { st: r.st, by: r.card.a, done: Object.keys(r.pos || {}) }
+      if (r.tr && (r.st !== 'write')) tv.s = r.tr.s.slice()
+      if (r.pos && r.pos[me.m] !== undefined) tv.mine = r.pos[me.m]
+      if (r.tr && (r.st === 'show' || me.m === r.card.a)) tv.w = r.tr.w
+      if (r.st === 'show') tv.pos = copy(r.pos)
+      v.tr = tv
+    }
     if (r.card && r.card.mode === 'write') {
       var mine = '', done = []
       r.ans.forEach(function (x) { if (x.m === me.m) mine = x.t; done.push(x.m) })
@@ -173,10 +224,15 @@ module.exports = function (h) {
       v.w = w
     }
     if (r.ph === 'end') {
-      var to = (r.to && r.to[me.m]) || [], mineG = {}
-      r.gv.forEach(function (g) { if (g.f === me.m) mineG[g.to] = g.t })
-      v.end = { st: r.st, to: to, mine: mineG, done: r.mem.filter(function (x) { return wroteAll(r, x.m) }).map(function (x) { return x.m }) }
-      if (r.st === 'show') v.end.got = r.gv.filter(function (g) { return g.to === me.m }).sort(byI).map(function (g) { return { i: g.i, t: g.t } })
+      var to = (r.to && r.to[me.m]) || [], mineG = {}, mineWd = {}
+      r.gv.forEach(function (g) { if (g.f === me.m) { mineG[g.to] = g.t; mineWd[g.to] = (g.w || []).slice() } })
+      v.end = { st: r.st, to: to, mine: mineG, words: mineWd, done: r.mem.filter(function (x) { return wroteAll(r, x.m) }).map(function (x) { return x.m }) }
+      // 翻开以后：写给我的话是署名的；eye = 这一位今晚一直在悄悄留意我（排在最前面）
+      if (r.st === 'show') {
+        v.end.got = r.gv.filter(function (g) { return g.to === me.m }).map(function (g) {
+          return { i: g.i, t: g.t, f: g.f, w: (g.w || []).slice(), eye: r.eye && r.eye[g.f] === me.m ? 1 : 0 }
+        }).sort(function (a, b) { return b.eye - a.eye || byI(a, b) })
+      }
     }
     var want = [], both = []
     ;(r.wt || []).forEach(function (w) { if (w.f === me.m) want.push(w.to) })
@@ -195,14 +251,32 @@ module.exports = function (h) {
     var host = null
     r.mem.forEach(function (x) { if (x.oid === r.host) host = x })
     return { ok: true, peek: 1, id: r._id, code: r.code, t: r.t || '', she: r.she ? 1 : 0, ph: r.ph, open: r.open ? 1 : 0,
-      full: active(r).length >= MAX_MEM ? 1 : 0, on: online(r, now).length, hostN: (host && host.n) || '', hostAv: (host && host.av) || '' }
+      full: active(r).length >= MAX_MEM ? 1 : 0, on: online(r, now).length, hostN: (host && host.n) || '', hostAv: (host && host.av) || '', hostC: hue(host && host.c, 0) }
   }
 
   // ---------- 自动往下走 ----------
-  // 匿名写：在线的人都写好了（至少两份），就翻开来猜；在线的人都猜完了，就揭晓
+  // 匿名写：在线的人都写好了（至少两份），就翻开来猜；在线的人都猜够了（每人三句，见 GUESS），就揭晓
   function settleWrite(r, now) {
-    if (!r.card || r.card.mode !== 'write') return
-    var on = online(r, now)
+    if (!r.card) return
+    var on = online(r, now), mode = r.card.mode
+    var picked = function (x) { return r.pos && r.pos[x.m] !== undefined }
+    // 署名写一句：在线的人都写好了就翻开
+    if (mode === 'wall') {
+      if (r.st === 'write' && r.ans.length && on.length && on.every(function (x) { return r.ans.some(function (a) { return a.m === x.m }) })) r.st = 'show'
+      return
+    }
+    // 光谱、选一位：在线的人都选好了就揭晓
+    if (mode === 'line' || mode === 'vote') {
+      if (r.st === 'pick' && on.length && on.every(picked)) r.st = 'show'
+      return
+    }
+    // 两真一愿：除了写的人，在线的都猜了就揭晓
+    if (mode === 'truths') {
+      var others = on.filter(function (x) { return x.m !== r.card.a })
+      if (r.st === 'pick' && others.length && others.every(picked)) r.st = 'show'
+      return
+    }
+    if (mode !== 'write') return
     if (r.st === 'write') {
       if (r.ans.length >= 2 && on.every(function (x) { return r.ans.some(function (a) { return a.m === x.m }) })) r.st = 'guess'
     } else if (r.st === 'guess') {
@@ -216,17 +290,51 @@ module.exports = function (h) {
     var need = online(r, now).filter(function (x) { return ((r.to && r.to[x.m]) || []).length })
     if (need.length && need.every(function (x) { return wroteAll(r, x.m) })) r.st = 'show'
   }
-  // 收尾分人：按进房的顺序围成一圈，每人写给后面两位（两个人就互相写，一个人没得写）
+  // 收尾分人：先是今晚悄悄留意的那一位（还在的话），再按进房的顺序往后补，每人写给两位（两个人就互相写，一个人没得写）
   function assign(r) {
     var list = active(r).map(function (x) { return x.m }), to = {}, n = list.length
     list.forEach(function (m, i) {
-      var t = []
-      for (var s = 1; s <= Math.min(2, n - 1); s++) t.push(list[(i + s) % n])
+      var t = [], e = r.eye && r.eye[m]
+      if (e && e !== m && list.indexOf(e) >= 0 && n > 1) t.push(e)
+      for (var s = 1; s <= n - 1 && t.length < Math.min(2, n - 1); s++) { var x = list[(i + s) % n]; if (t.indexOf(x) < 0) t.push(x) }
       to[m] = t
     })
     return to
   }
-  function clearCard(r) { r.card = null; r.ans = []; r.st = ''; r.gs = {}; r.me2 = [] }
+  // 悄悄留意：开始时按进房的顺序围成一圈，每人留意后面那一位（至少两个人）
+  function watchRing(r) {
+    var list = active(r).map(function (x) { return x.m }), eye = {}, n = list.length
+    if (n > 1) list.forEach(function (m, i) { eye[m] = list[(i + 1) % n] })
+    return eye
+  }
+  // 开始以后才进来的人：留意现在被留意得最少的那一位
+  function watchFor(r, m) {
+    var best = '', bestN = -1
+    active(r).forEach(function (x) {
+      if (x.m === m) return
+      var n = 0
+      Object.keys(r.eye || {}).forEach(function (k) { if (r.eye[k] === x.m && isActive(r, k)) n++ })
+      if (bestN < 0 || n < bestN) { best = x.m; bestN = n }
+    })
+    return best
+  }
+  // 两两分组：在线的人打乱了两个一组，单出来的那位并进最后一组；不到四个人就不分（大家一起聊）
+  function pairUp(r, now) {
+    var on = online(r, now).map(function (x) { return x.m }), pairs = []
+    if (on.length < 4) return pairs
+    for (var i = on.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)), t = on[i]; on[i] = on[j]; on[j] = t }
+    for (var k = 0; k + 1 < on.length; k += 2) pairs.push([on[k], on[k + 1]])
+    if (on.length % 2) pairs[pairs.length - 1].push(on[on.length - 1])
+    return pairs
+  }
+  // 两真一愿的三件事：都要有字，不能一样
+  function cleanThree(v) {
+    if (!Array.isArray(v) || v.length !== 3) return null
+    var out = v.map(function (x) { return line(x, TRUTH) })
+    if (!out[0] || !out[1] || !out[2] || out[0] === out[1] || out[0] === out[2] || out[1] === out[2]) return null
+    return out
+  }
+  function clearCard(r) { r.card = null; r.ans = []; r.st = ''; r.gs = {}; r.me2 = []; r.pos = {}; r.rx = {}; r.tr = null }
 
   // ---------- 每一步 ----------
   // 都是 (房间, 我, 参数, 现在, 我是不是开房的人) → 改房间；返回 fail(...) 不写，返回 { same: true } 什么都没变
@@ -236,6 +344,7 @@ module.exports = function (h) {
       if (!host) return fail('host')
       if (r.ph !== 'lobby') return { same: true }
       r.ph = 'play'; r.rd = 0; clearCard(r); r.a = me.m
+      r.eye = watchRing(r)
       return { ok: true }
     },
     // 抽下一张（「下一位」「换一张」）：开房的人，或者现在轮到的人。d.n = 手机上看到的是第几张，两个人同时按只算一次
@@ -248,17 +357,23 @@ module.exports = function (h) {
       var cur = r.card, a
       // 这一张谁来说：刚翻开第一张 = 轮到的人；上一张是「轮到谁说」= 下一位（「换一张」还是她）；
       // 上一张是大家一起的（匿名写、我也是）= 还是原来轮到的那位，不占一轮
+      // （两真一愿也是轮到的人来写，算她的一轮）
       if (!cur) a = r.a && isActive(r, r.a) ? r.a : nextAfter(r, '', now)
-      else if (cur.mode === 'say' && !d.skip) a = nextAfter(r, cur.a, now)
+      else if ((cur.mode === 'say' || cur.mode === 'truths') && !d.skip) a = nextAfter(r, cur.a, now)
       else a = isActive(r, cur.a) ? cur.a : nextAfter(r, cur.a, now)
       clearCard(r)
       r.card = { id: c.id, k: c.k, q: c.q, mode: c.mode, a: a, b: c.mode === 'say' ? partner(r, a, now) : '' }
+      if (c.x) r.card.x = c.x
+      if (c.mode === 'duet') r.card.pairs = pairUp(r, now)
       r.a = a
       r.n = (r.n || 0) + 1
-      if (c.mode === 'write') r.st = 'write'
+      if (c.mode === 'write' || c.mode === 'wall' || c.mode === 'truths') r.st = 'write'
+      else if (c.mode === 'line' || c.mode === 'vote') r.st = 'pick'
       var rk = RK[r.rd || 0]
       r.used = r.used || {}
       r.used[rk] = (r.used[rk] || []).filter(function (x) { return x !== c.id }).concat([c.id]).slice(-200)
+      // 这一幕的节奏走到第几格（哪一格出哪种玩法在手机上，见 src/store/deck.js 的 RHYTHM；「换一张」不往前走）
+      if (okInt(d.p, 0, 9999)) { r.pp = r.pp || {}; r.pp[rk] = d.p }
       return { ok: true }
     },
     // 换一轮（开房的人）。收尾时也可以回到游戏
@@ -277,12 +392,14 @@ module.exports = function (h) {
       if (r.ph !== 'play') return fail('phase')
       r.used = r.used || {}
       r.used[RK[r.rd || 0]] = []
+      r.pp = r.pp || {}
+      r.pp[RK[r.rd || 0]] = 0
       clearCard(r)
       return { ok: true }
     },
     // 匿名写：交上自己的答案（还没翻开以前可以改）
     answer: function (r, me, d, now) {
-      if (r.ph !== 'play' || !r.card || r.card.mode !== 'write') return fail('phase')
+      if (r.ph !== 'play' || !r.card || (r.card.mode !== 'write' && r.card.mode !== 'wall')) return fail('phase')
       if (Number(d.n) !== r.n) return fail('stale')
       if (r.st !== 'write') return fail('phase')
       var t = para(d.t, ANS)
@@ -298,10 +415,73 @@ module.exports = function (h) {
       if (Number(d.n) !== r.n && r.ph === 'play') return { same: true }
       if (!host && me.m !== r.a) return fail('turn')
       if (r.ph === 'end') { if (r.st !== 'write') return { same: true }; r.st = 'show'; return { ok: true } }
-      if (r.ph !== 'play' || !r.card || r.card.mode !== 'write') return fail('phase')
+      if (r.ph !== 'play' || !r.card) return fail('phase')
+      var mode = r.card.mode
+      if (mode === 'wall') {
+        if (r.st !== 'write') return { same: true }
+        if (!r.ans.length) return fail('empty')
+        r.st = 'show'
+        return { ok: true }
+      }
+      if (mode === 'line' || mode === 'vote') {
+        if (r.st !== 'pick') return { same: true }
+        if (!Object.keys(r.pos || {}).length) return fail('empty')
+        r.st = 'show'
+        return { ok: true }
+      }
+      if (mode === 'truths') {
+        if (r.st !== 'pick') return r.st === 'write' ? fail('empty') : { same: true }
+        r.st = 'show'
+        return { ok: true }
+      }
+      if (mode !== 'write') return fail('phase')
       if (r.st === 'write') { if (!r.ans.length) return fail('empty'); r.st = r.ans.length >= 2 ? 'guess' : 'show'; return { ok: true } }
       if (r.st === 'guess') { r.st = 'show'; return { ok: true } }
       return { same: true }
+    },
+    // 翻开以后，在别人写的那一句上点「想听」「我也是」「算我一个」（再点一下取消）
+    plus: function (r, me, d, now) {
+      if (r.ph !== 'play' || !r.card || r.card.mode !== 'wall' || r.st !== 'show') return fail('phase')
+      if (Number(d.n) !== r.n) return fail('stale')
+      if (!okI(d.i)) return fail('bad')
+      var a = null
+      r.ans.forEach(function (x) { if (x.i === d.i) a = x })
+      if (!a) return fail('bad')
+      if (a.m === me.m) return fail('own')
+      r.rx = r.rx || {}
+      var list = r.rx[d.i] || [], has = list.indexOf(me.m) >= 0, on = !!d.on
+      if (has === on) return { same: true }
+      r.rx[d.i] = on ? list.concat([me.m]) : list.filter(function (m) { return m !== me.m })
+      return { ok: true }
+    },
+    // 光谱选一个位置（1 到 5）、选一位、猜哪件是愿望（0 到 2）。揭晓以前可以改
+    pick: function (r, me, d, now) {
+      if (r.ph !== 'play' || !r.card) return fail('phase')
+      if (Number(d.n) !== r.n) return fail('stale')
+      var mode = r.card.mode, v = d.v
+      if (r.st !== 'pick') return fail('phase')
+      if (mode === 'line') { if (!okInt(v, 1, 5)) return fail('bad') }
+      else if (mode === 'vote') { if (!okM(v) || v === me.m || !isActive(r, v)) return fail('bad') }
+      else if (mode === 'truths') { if (me.m === r.card.a) return fail('own'); if (!okInt(v, 0, 2)) return fail('bad') }
+      else return fail('phase')
+      r.pos = r.pos || {}
+      if (r.pos[me.m] === v) return { same: true }
+      r.pos[me.m] = v
+      settleWrite(r, now)
+      return { ok: true }
+    },
+    // 两真一愿：轮到的人交上三件事，w = 第几件是愿望。交上去就开始猜，不能再改
+    truths: function (r, me, d, now) {
+      if (r.ph !== 'play' || !r.card || r.card.mode !== 'truths') return fail('phase')
+      if (Number(d.n) !== r.n) return fail('stale')
+      if (me.m !== r.card.a) return fail('turn')
+      if (r.st !== 'write') return fail('phase')
+      var s = cleanThree(d.s)
+      if (!s || !okInt(d.w, 0, 2)) return fail('bad', 'text')
+      r.tr = { s: s, w: d.w }
+      r.pos = {}
+      r.st = 'pick'
+      return { ok: true }
     },
     // 猜这一份是谁写的（自己写的不用猜）
     guess: function (r, me, d, now) {
@@ -320,10 +500,11 @@ module.exports = function (h) {
       settleWrite(r, now)
       return { ok: true }
     },
-    // 我也是（再点一下取消）
+    // 我也是；轮到别人说的时候是「有同感」（再点一下取消）
     metoo: function (r, me, d, now) {
-      if (r.ph !== 'play' || !r.card || r.card.mode !== 'metoo') return fail('phase')
+      if (r.ph !== 'play' || !r.card || (r.card.mode !== 'metoo' && r.card.mode !== 'say')) return fail('phase')
       if (Number(d.n) !== r.n) return fail('stale')
+      if (r.card.mode === 'say' && r.card.a === me.m) return fail('own')
       var has = r.me2.indexOf(me.m) >= 0, on = !!d.on
       if (has === on) return { same: true }
       r.me2 = on ? r.me2.concat([me.m]) : r.me2.filter(function (m) { return m !== me.m })
@@ -343,11 +524,11 @@ module.exports = function (h) {
       if (r.ph !== 'end' || r.st !== 'write') return fail('phase')
       var to = (r.to && r.to[me.m]) || []
       if (!okM(d.to) || to.indexOf(d.to) < 0) return fail('bad')
-      var t = para(d.t, GIFT)
+      var t = para(d.t, GIFT), w = cleanWords(d.w)
       if (!t) return fail('bad', 'text')
       var g = null
       r.gv.forEach(function (x) { if (x.f === me.m && x.to === d.to) g = x })
-      if (g) { if (g.t === t) return { same: true }; g.t = t } else r.gv.push({ i: rnd(8), f: me.m, to: d.to, t: t })
+      if (g) { if (g.t === t && (g.w || []).join() === w.join()) return { same: true }; g.t = t; g.w = w } else r.gv.push({ i: rnd(8), f: me.m, to: d.to, t: t, w: w })
       settleEnd(r, now)
       return { ok: true }
     },
@@ -418,8 +599,8 @@ module.exports = function (h) {
           var m = 'm' + rnd(3), seen = {}
           seen[m] = now
           var r = { _id: 'r' + rnd(12), code: code, pk: 'p' + rnd(16), rev: 1, at: now, born: now, host: cx.openid, t: t, she: d.she === false || d.she === 0 ? 0 : 1,
-            ph: 'lobby', open: true, mem: [{ m: m, oid: cx.openid, n: n, av: av, qr: qr, j: now }], seen: seen,
-            rd: 0, n: 0, a: m, card: null, ans: [], st: '', gs: {}, me2: [], used: {}, to: {}, gv: [], wt: [] }
+            ph: 'lobby', open: true, mem: [{ m: m, oid: cx.openid, n: n, av: av, qr: qr, c: hue(d.c, 0), j: now }], seen: seen,
+            rd: 0, n: 0, a: m, card: null, ans: [], st: '', gs: {}, me2: [], used: {}, to: {}, gv: [], wt: [], pos: {}, rx: {}, tr: null, eye: {}, pp: {} }
           return st.add(C_ROOM, r).then(function () {
             return pulse(st, r, 1)
           }).then(function () {
@@ -451,6 +632,7 @@ module.exports = function (h) {
     // 进房间（或者离开以后回来）。d = { id 或 code, n, av, qr }
     roomJoin: function (st, d, cx) {
       var n = line(d.n, NICK), av = fileOr(d.av, 'faces', undefined), qr = fileOr(d.qr, 'qrs', undefined)
+      var c = d.c === undefined ? undefined : hue(d.c, 0)
       if (av === null || qr === null) return Promise.resolve(fail('bad', 'file'))
       var now = cx.now
       var find = okRoom(d.id) ? Promise.resolve(d.id) : okCode(d.code) ? byCode(st, d.code, now).then(function (r) { return r ? r._id : '' }) : Promise.resolve('')
@@ -461,20 +643,23 @@ module.exports = function (h) {
         return mutateRoom(st, cx, id, function (r, me) {
           if (me && me.ban) return fail('kicked')
           if (me) {
-            if (!me.out && (!n || me.n === n) && (av === undefined || me.av === av) && (qr === undefined || me.qr === qr)) return { same: true }
+            if (!me.out && (!n || me.n === n) && (av === undefined || me.av === av) && (qr === undefined || me.qr === qr) && (c === undefined || me.c === c)) return { same: true }
             if (me.out && !r.open) return fail('locked')
             if (me.out && active(r).length >= MAX_MEM) return fail('full')
             me.out = 0
             if (n) me.n = n
             if (av !== undefined) me.av = av
             if (qr !== undefined) me.qr = qr
+            if (c !== undefined) me.c = c
           } else {
             if (!r.open) return fail('locked')
             if (active(r).length >= MAX_MEM) return fail('full')
             var m = ''
             for (var i = 0; i < 20 && (!m || byM(r, m)); i++) m = 'm' + rnd(3 + Math.floor(i / 5))
-            r.mem.push({ m: m, oid: cx.openid, n: n, av: av || '', qr: qr || '', j: now })
+            r.mem.push({ m: m, oid: cx.openid, n: n, av: av || '', qr: qr || '', c: c === undefined ? r.mem.length % HUES : c, j: now })
             me = r.mem[r.mem.length - 1]
+            // 游戏已经开始了：也给她分一位悄悄留意的人
+            if (r.ph !== 'lobby') { r.eye = r.eye || {}; var e = watchFor(r, m); if (e) r.eye[m] = e }
             // 第一次进来就让大家看到她在线
             r.seen = r.seen || {}
             r.seen[m] = now
@@ -503,16 +688,18 @@ module.exports = function (h) {
     roomMe: function (st, d, cx) {
       if (!okRoom(d.id)) return Promise.resolve(fail('bad'))
       var n = d.n === undefined ? undefined : line(d.n, NICK), av = fileOr(d.av, 'faces', undefined), qr = fileOr(d.qr, 'qrs', undefined)
+      var c = d.c === undefined ? undefined : hue(d.c, 0)
       if (av === null || qr === null) return Promise.resolve(fail('bad', 'file'))
       return checkText(cx, n || '', 1).then(function (pass) {
         if (!pass) return fail('text')
         return mutateRoom(st, cx, d.id, function (r, me) {
           if (!me) return fail('denied')
-          var same = (n === undefined || !n || me.n === n) && (av === undefined || me.av === av) && (qr === undefined || me.qr === qr)
+          var same = (n === undefined || !n || me.n === n) && (av === undefined || me.av === av) && (qr === undefined || me.qr === qr) && (c === undefined || me.c === c)
           if (same) return { same: true }
           if (n) me.n = n
           if (av !== undefined) me.av = av
           if (qr !== undefined) me.qr = qr
+          if (c !== undefined) me.c = c
           return { ok: true }
         })
       })
@@ -521,7 +708,7 @@ module.exports = function (h) {
     roomGo: function (st, d, cx) {
       if (!okRoom(d.id) || !OPS[d.op]) return Promise.resolve(fail('bad'))
       // 写的字先过内容安全检测（在改房间之前，撞车重来时不用再查）
-      var text = d.op === 'answer' ? para(d.t, ANS) : d.op === 'gift' ? para(d.t, GIFT) : ''
+      var text = d.op === 'answer' ? para(d.t, ANS) : d.op === 'gift' ? para(d.t, GIFT) : d.op === 'truths' ? (cleanThree(d.s) || []).join('\n') : ''
       return checkText(cx, text, 2).then(function (pass) {
         if (!pass) return fail('text')
         return mutateRoom(st, cx, d.id, function (r, me) {
@@ -569,5 +756,5 @@ module.exports = function (h) {
     }).then(function () {}, function () {})
   }
 
-  return { actions: actions, OPS: OPS, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, _: { assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view } }
+  return { actions: actions, OPS: OPS, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
 }

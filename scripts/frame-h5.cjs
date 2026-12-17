@@ -5,7 +5,8 @@
 //   app.html    应用本身，就是 uni 构建出来的 index.html
 //   index.html  入口。窄窗口（手机）里照常直接运行应用；
 //               宽窗口里不启动应用，而是把 app.html 放进一台画出来的手机里：
-//               顶上有状态栏，右上角有微信小程序都会带的胶囊按钮，和真机上看到的布局一致
+//               顶上有状态栏，右上角有微信小程序都会带的胶囊按钮，和真机上看到的布局一致。
+//               页面和真机一样铺到状态栏底下（状态栏是透明的，只有时间和图标），所以整屏的光是连着的
 const fs = require('fs')
 const path = require('path')
 
@@ -37,8 +38,6 @@ const KEEP_SCALE = 0.86
 const BEZEL = 9
 // 状态栏的高度；胶囊按钮的大小和位置按微信在 iPhone 上的数值
 const STATUS_H = 44
-// 状态栏往下多垫这么一点，压在页面底下：整台手机缩放后两块之间不会露出一条缝
-const SEAM = 2
 const CAPSULE_W = 87
 const CAPSULE_H = 32
 const CAPSULE_RIGHT = 7
@@ -49,10 +48,12 @@ const ROOM_X = 32
 // 页面顶部比这个亮度暗，状态栏和胶囊就换成浅色图标
 const DARK_BELOW = 140
 
-// app.html：告诉外层「我打开了」，之后随时报告页面最顶上是什么颜色，外层的状态栏跟着变
+// app.html：告诉外层「我打开了」，之后随时报告页面最顶上是什么颜色，外层状态栏的图标跟着换深浅。
+// 还告诉应用状态栏有多高（window.__wmTop）：页面铺到状态栏底下，顶上那一行自己往下让（见 src/store/ui.js 的 navBox）
 const report = `<script>
       (function () {
         if (window.parent === window) return
+        window.__wmTop = ${STATUS_H}
         function say(m) { try { window.parent.postMessage(m, '*') } catch (e) {} }
         say({ withMoon: 'ready' })
         var last = ''
@@ -81,21 +82,21 @@ const report = `<script>
 fs.writeFileSync(path.join(dir, 'app.html'), html.replace('  </head>', () => `    ${report}\n  </head>`))
 
 const stageStyle = `    <style>
-      .wm-stage { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #eceef1; }
+      .wm-stage { position: fixed; top: 0; right: 0; bottom: 0; left: 0; z-index: 2147483000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; background: #e9e5e0; }
       .wm-slot { position: relative; flex: none; }
-      .wm-phone { position: absolute; top: 0; left: 0; box-sizing: content-box; width: ${SCREEN_W}px; height: ${SCREEN_H_MAX}px; transform-origin: 0 0; border: ${BEZEL}px solid #16181d; border-radius: 38px; overflow: hidden; isolation: isolate; background: #16181d; color: #1b1b1b; box-shadow: 0 28px 64px rgba(18, 54, 90, .22), 0 2px 8px rgba(0, 0, 0, .2); }
+      .wm-phone { position: absolute; top: 0; left: 0; box-sizing: content-box; width: ${SCREEN_W}px; height: ${SCREEN_H_MAX}px; transform-origin: 0 0; border: ${BEZEL}px solid #17141a; border-radius: 38px; overflow: hidden; isolation: isolate; background: #17141a; color: #1b1b1b; box-shadow: 0 28px 64px rgba(48, 30, 36, .22), 0 2px 8px rgba(0, 0, 0, .2); }
       .wm-phone.wm-night { color: #ffffff; }
-      .wm-status { position: absolute; top: 0; left: 0; right: 0; height: ${STATUS_H + SEAM}px; box-sizing: border-box; padding: 6px 26px ${SEAM}px 32px; display: flex; align-items: center; justify-content: space-between; background: #ffffff; transition: background-color .2s; font: 600 15px/1 -apple-system, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif; letter-spacing: .01em; }
+      .wm-status { position: absolute; z-index: 1; top: 0; left: 0; right: 0; height: ${STATUS_H}px; box-sizing: border-box; padding: 6px 26px 0 32px; display: flex; align-items: center; justify-content: space-between; pointer-events: none; transition: color .3s; font: 600 15px/1 -apple-system, "SF Pro Text", "Helvetica Neue", "PingFang SC", sans-serif; letter-spacing: .01em; }
       .wm-status svg { display: block; fill: currentColor; }
       .wm-sys { display: flex; align-items: center; gap: 6px; }
-      .wm-phone iframe { position: absolute; top: ${STATUS_H}px; left: 0; display: block; width: 100%; height: calc(100% - ${STATUS_H}px); border: 0; background: #ffffff; }
-      .wm-capsule { position: absolute; top: ${CAPSULE_TOP}px; right: ${CAPSULE_RIGHT}px; box-sizing: border-box; width: ${CAPSULE_W}px; height: ${CAPSULE_H}px; display: flex; align-items: center; border: 1px solid rgba(0, 0, 0, .1); border-radius: ${CAPSULE_H / 2}px; background: rgba(255, 255, 255, .6); pointer-events: none; }
+      .wm-phone iframe { position: absolute; top: 0; left: 0; display: block; width: 100%; height: 100%; border: 0; background: #17121a; }
+      .wm-capsule { position: absolute; z-index: 1; top: ${CAPSULE_TOP}px; right: ${CAPSULE_RIGHT}px; box-sizing: border-box; width: ${CAPSULE_W}px; height: ${CAPSULE_H}px; display: flex; align-items: center; border: 1px solid rgba(0, 0, 0, .1); border-radius: ${CAPSULE_H / 2}px; background: rgba(255, 255, 255, .6); pointer-events: none; }
       .wm-capsule span { flex: 1; display: flex; align-items: center; justify-content: center; }
       .wm-capsule i { flex: none; width: 1px; height: 18px; background: rgba(0, 0, 0, .14); }
       .wm-capsule svg { display: block; fill: currentColor; }
       .wm-night .wm-capsule { border-color: rgba(255, 255, 255, .25); background: rgba(0, 0, 0, .15); }
       .wm-night .wm-capsule i { background: rgba(255, 255, 255, .3); }
-      .wm-cap { font: 600 11px/1 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; letter-spacing: .24em; color: #8d8d8d; }
+      .wm-cap { font: 500 11px/1 -apple-system, "PingFang SC", "Helvetica Neue", sans-serif; letter-spacing: .28em; padding-left: .28em; color: #9a918c; }
     </style>
 `
 
@@ -133,12 +134,12 @@ const stage = `    <script>
           var status = el('div', 'wm-status', '<span class="wm-time"></span><span class="wm-sys">${ICONS.signal}${ICONS.wifi}${ICONS.battery}</span>')
           status.setAttribute('aria-hidden', 'true')
           var frame = el('iframe')
-          frame.title = '得月 WITH MOON'
+          frame.title = 'WRMTHS'
           frame.src = './app.html' + (location.hash || '')
           var capsule = el('div', 'wm-capsule', '<span>${ICONS.more}</span><i></i><span>${ICONS.close}</span>')
           capsule.setAttribute('aria-hidden', 'true')
           var cap = el('div', 'wm-cap')
-          cap.textContent = 'WITH MOON · 手机预览'
+          cap.textContent = 'WRMTHS · 手机预览'
           phone.appendChild(status)
           phone.appendChild(frame)
           phone.appendChild(capsule)
@@ -176,10 +177,9 @@ const stage = `    <script>
             if (e.source !== frame.contentWindow || !e.data) return
             if (e.data.withMoon === 'ready') opened = true
             if (e.data.withMoon === 'tone' && /^\\d+,\\d+,\\d+$/.test(e.data.rgb)) {
-              // 状态栏接上页面顶部的颜色；页面是深色的时候图标换成浅色
+              // 页面是深色的时候，状态栏和胶囊的图标换成浅色
               var c = e.data.rgb.split(',')
-              status.style.backgroundColor = 'rgb(' + e.data.rgb + ')'
-              // 页面背后的底色也跟着换，缩放后页面边上那一线才不会露出白边
+              // 页面背后的底色也跟着换，缩放后页面边上那一线才不会露出别的颜色
               frame.style.backgroundColor = 'rgb(' + e.data.rgb + ')'
               var night = (c[0] * 299 + c[1] * 587 + c[2] * 114) / 1000 < ${DARK_BELOW}
               phone.className = night ? 'wm-phone wm-night' : 'wm-phone'

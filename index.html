@@ -4,18 +4,26 @@
     <meta charset="UTF-8" />
     <!-- 视口特意不设「铺到刘海和顶栏下面」的选项：演示放在别的应用里看时，页面不会被那个应用的顶栏盖住 -->
     <meta name="viewport" content="width=device-width, user-scalable=no, initial-scale=1.0, maximum-scale=1.0, minimum-scale=1.0" />
-    <title>得月 WITH MOON · 宁波原型</title>
-    <meta name="claude:search" content="得月 WITH MOON 的可点击手机原型：给艺术空间、咖啡店、书店、买手店、餐厅、酒吧这类独立小空间经营社群用的小程序演示。可以看夜色里的宁波地图、预约到访、报名活动、拆盲盒、拼自己的拼图，也可以切换成主理人查看预约和社群成员。界面是白底、深海军蓝、衬线标题和花体首字母，底部是悬浮胶囊导航；在电脑上打开时显示在一台手机外框里。A clickable mobile app prototype for independent spaces and their communities: map, bookings, events, tickets and a collectible puzzle.">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Serif+SC:wght@400;500&display=swap" rel="stylesheet">
+    <title>WRMTHS · 破冰</title>
+    <meta name="claude:search" content="WRMTHS 破冰游戏的网页预览：给第一次坐到一桌的朋友的朋友玩的卡牌游戏，三幕（初见、熟络、交心）加一段收尾，中英双语的原创题卡。网页里可以试「一台手机传着玩」；每人用自己手机的多人一桌要在微信小程序里打开。在电脑上打开时显示在一台画出来的手机里。A web preview of WRMTHS, an original bilingual icebreaker card game for a first dinner among friends of friends.">
     <style>
-      /* 窗口比手机宽时：内容收在一条 430px 的手机栏里，固定定位的东西也跟着收进去 */
+      /* 手机那么宽的窗口（电脑上画出来的那台手机里也是）：不画滚动条，照样能滚。免得电脑上的滚动条占掉一条宽度 */
+      @media (max-width: 430px) {
+        html { scrollbar-width: none; }
+        html::-webkit-scrollbar, body::-webkit-scrollbar { display: none; width: 0; height: 0; }
+      }
+      /* 窗口比手机宽时（没有用手机外框的时候）：内容收在中间一条 430px 的手机栏里，底下弹上来的纸也收进去；
+         整扇窗的底色和光是连着的（底色跟着这一页的光线走），看不出栏的边 */
       @media (min-width: 431px) {
-        html, body { background: #f5f5f5; }
-        uni-app, .uni-page-head, .uni-tabbar, .uni-tabbar-bottom, .uni-page-head-placeholder { max-width: 430px; margin-left: auto !important; margin-right: auto !important; left: 0 !important; right: 0 !important; }
-        uni-app { box-shadow: none; border-left: 1px solid #e3e3e3; border-right: 1px solid #e3e3e3; min-height: 100vh; }
-        .sheet, .bar, .pop, .ov { max-width: 430px; margin-left: auto; margin-right: auto; }
-        .fab { right: calc(50% - 215px + 36rpx) !important; }
+        /* 底色画在 html 上；body 自己不画（应用的样式会给它一个夜色的底，盖住下面那层跟着光线走的底色） */
+        html { background: #17121a; }
+        html body { background: transparent; }
+        uni-app { max-width: 430px; margin-left: auto !important; margin-right: auto !important; min-height: 100vh; }
+        .pg::before { content: ''; position: fixed; left: 0; top: 0; right: 0; bottom: 0; z-index: -1; background: var(--bg); transition: background-color 1.2s ease; pointer-events: none; }
+        .sheet { max-width: 430px; margin-left: auto; margin-right: auto; }
+        /* 顶上固定的那一行也收进中间那一栏。选择器前面带上 uni-app：应用自己的样式排在这一段后面，
+           只写 .nav 的话它的 left: 0 会盖过这里，这一行就被推到窗口左边外面去了 */
+        uni-app .nav { left: 50%; right: auto; width: 430px; margin-left: -215px; }
       }
     </style>
     <!--preload-links-->
