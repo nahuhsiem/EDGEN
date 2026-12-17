@@ -116,8 +116,8 @@ const wk = (d) => W[new Date(d + 'T00:00:00').getDay()]
 </script>
 
 <style>
-.tk { border: 1px solid #3a3a3a; padding: 40rpx; margin-top: 24rpx; }
-.tk-k { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; }
+.tk { border: 1px solid #4a3b3d; padding: 40rpx; margin-top: 24rpx; }
+.tk-k { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; }
 .tk-when { display: flex; align-items: center; gap: 28rpx; margin: 28rpx 0 8rpx; }
 .tk-d { font-size: 72rpx; font-weight: 300; line-height: 1; }
 .tk-cut { border-top: 1px dashed #c8c8c8; margin: 32rpx -40rpx; }

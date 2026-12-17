@@ -79,6 +79,6 @@ function send() {
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
-.x-k { font-size: 22rpx; color: #12365a; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
+.x-k { font-size: 22rpx; color: #a85a64; }
 </style>

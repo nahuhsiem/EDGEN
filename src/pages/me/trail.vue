@@ -61,7 +61,7 @@ const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
 .meter { gap: 16rpx; margin: 28rpx 0 8rpx; }
 .m-dot { width: 28rpx; height: 28rpx; border-radius: 50%; background: #e3e3e3; }
 .m-dot.lit { background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 16rpx rgba(201, 164, 106, .6); }
@@ -69,6 +69,6 @@ const toDex = () => uni.navigateTo({ url: '/pages/dex/index' })
 .m-n { font-size: 56rpx; margin-left: auto; }
 .m-of { font-size: 28rpx; color: #777777; }
 .trail { display: flex; gap: 16rpx; font-size: 24rpx; padding-top: 10rpx; }
-.next { background: #3a3a3a; color: #ffffff; margin: 48rpx -40rpx 0; padding: 40rpx; }
+.next { background: #4a3b3d; color: #ffffff; margin: 48rpx -40rpx 0; padding: 40rpx; }
 .next-go { color: #e9c98e; font-size: 26rpx; margin-top: 16rpx; }
 </style>

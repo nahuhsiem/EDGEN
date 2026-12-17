@@ -44,7 +44,7 @@ const when = computed(() => {
 </script>
 
 <style>
-.kc { border: 1px solid #3a3a3a; padding: 36rpx 36rpx 40rpx; background: var(--paper); }
+.kc { border: 1px solid #4a3b3d; padding: 36rpx 36rpx 40rpx; background: var(--paper); }
 .kc-ph { width: 100%; height: 0; padding-bottom: 100%; position: relative; background: var(--wall); overflow: hidden; }
 .kc-img, .kc-mbox { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
 .kc-mbox { display: flex; align-items: center; justify-content: center; }

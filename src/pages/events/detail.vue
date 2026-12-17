@@ -122,7 +122,7 @@
           <input class="input" v-model="myName" placeholder="名字" maxlength="20" />
         </view>
         <view v-if="ev.allowPlusOne" class="card between">
-          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
+          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#a85a64" />
         </view>
         <KpPick v-model="wantKp" :ev="ev" :plus-one="plusOne && !!ev.allowPlusOne" :full="willWait" />
         <view v-if="ev.ask && !started" class="card">
@@ -161,7 +161,7 @@
       <block v-else>
         <view v-if="blocked" class="banner">这是仅限社群成员的活动，加入社群后即可报名。</view>
         <view v-if="ev.allowPlusOne && !blocked" class="card between">
-          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#12365a" />
+          <text>带 1 位朋友（+1）</text><switch :checked="plusOne" @change="plusOne = $event.detail.value" color="#a85a64" />
         </view>
         <KpPick v-if="!blocked && state.role !== 'guest' && !past" v-model="wantKp" :ev="ev" :plus-one="plusOne && !!ev.allowPlusOne" :full="isFull" />
         <view v-if="ev.ask && !started && !blocked && state.role !== 'guest'" class="card">
@@ -391,7 +391,7 @@ onShareAppMessage((res) => {
 </script>
 
 <style>
-.ticket { text-align: center; border: 1px solid #3a3a3a; padding: 40rpx 32rpx; }
+.ticket { text-align: center; border: 1px solid #4a3b3d; padding: 40rpx 32rpx; }
 .code { font-size: 96rpx; letter-spacing: 12rpx; font-weight: 200; margin: 16rpx 0; }
 .ev-cover { width: calc(100% + 96rpx); margin: -16rpx -48rpx 0; height: 480rpx; display: block; background: var(--wall); }
 .wrap > .pv { margin-top: -16rpx; }

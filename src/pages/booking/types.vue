@@ -3,7 +3,7 @@
     <view v-if="isReal" class="muted" style="margin-bottom:24rpx">客人在你的主页上点「预约到访」，选项目、日子和时段。需要你确认的，在「邀约 · 预约」里确认或婉拒。这里改的都会自动保存。</view>
     <view class="sec" style="margin-top:0"><text class="sec-t">预约方式</text></view>
     <view class="card">
-      <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#12365a" /></view>
+      <view class="between"><view><view style="font-weight:600">预约制</view><view class="muted">打开后，主页会写明「预约制」，客人需要先预约再到店</view></view><switch :checked="state.space.appointmentOnly" @change="state.space.appointmentOnly = $event.detail.value" color="#a85a64" /></view>
       <view class="label" style="margin-top:20rpx">预约须知（客人预约时会看到）</view>
       <textarea class="textarea" style="height:180rpx" v-model="state.space.bookingNote" placeholder="比如：迟到 15 分钟时段顺延；忌口请写在备注" />
       <view class="label">{{ isReal ? '地址（客人能复制到地图里）' : '地址（导航用）' }}</view>
@@ -19,7 +19,7 @@
     <view v-for="bt in state.bookingTypes" :key="bt.id" class="card">
       <view class="between">
         <input class="name-in" v-model="bt.name" />
-        <switch :checked="bt.enabled" @change="bt.enabled = $event.detail.value" color="#12365a" />
+        <switch :checked="bt.enabled" @change="bt.enabled = $event.detail.value" color="#a85a64" />
       </view>
       <input class="muted desc-in" v-model="bt.desc" placeholder="一句话介绍" />
       <view class="grid">
@@ -34,8 +34,8 @@
       </view>
       <view class="label">时段（用逗号分开）</view>
       <input class="input" :value="bt.slots.join(', ')" @blur="setSlots(bt, $event.detail.value)" />
-      <view v-if="!isReal" class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#12365a" /></view>
-      <view class="between line"><text>需要我确认</text><switch :checked="bt.approval" @change="bt.approval = $event.detail.value" color="#12365a" /></view>
+      <view v-if="!isReal" class="between line"><text>仅限社群成员</text><switch :checked="bt.membersOnly" @change="bt.membersOnly = $event.detail.value" color="#a85a64" /></view>
+      <view class="between line"><text>需要我确认</text><switch :checked="bt.approval" @change="bt.approval = $event.detail.value" color="#a85a64" /></view>
     </view>
     <button class="btn ghost" @click="add">新增预约项目</button>
   </view>
@@ -65,7 +65,7 @@ const add = () => addBookingType(isReal.value
 <style>
 .days { display: flex; gap: 12rpx; }
 .day { flex: 1; text-align: center; padding: 16rpx 0; border: 1px solid #e3e3e3; border-radius: 0; color: #777777; }
-.day.on { background: #12365a; color: #ffffff; border-color: #12365a; }
+.day.on { background: #a85a64; color: #ffffff; border-color: #a85a64; }
 .name-in { font-size: 32rpx; font-weight: 600; flex: 1; height: 56rpx; }
 .desc-in { height: 48rpx; margin-bottom: 16rpx; }
 .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 0 24rpx; }

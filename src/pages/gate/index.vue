@@ -76,16 +76,16 @@ function back(s) { switchSpace(s.sid); uni.switchTab({ url: '/pages/home/index' 
 <style>
 .gate { min-height: 100vh; padding: calc(120rpx + env(safe-area-inset-top)) 64rpx 96rpx; background: #ffffff; box-sizing: border-box; }
 .top { font-size: 24rpx; letter-spacing: 4rpx; color: #777777; }
-.moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin: 120rpx 0 64rpx; }
-.t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #3a3a3a; margin-bottom: 40rpx; }
+.moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #4a3b3d; margin: 120rpx 0 64rpx; }
+.t { font-family: var(--f-title); font-weight: var(--w-title); font-size: 64rpx; color: #4a3b3d; margin-bottom: 40rpx; }
 .p { font-size: 28rpx; line-height: 1.9; color: #555555; margin-bottom: 20rpx; }
-.motto { font-size: 26rpx; color: #12365a; margin-top: 40rpx; }
-.sec-g { margin-top: 72rpx; border-top: 1px solid #3a3a3a; padding-top: 32rpx; }
+.motto { font-size: 26rpx; color: #a85a64; margin-top: 40rpx; }
+.sec-g { margin-top: 72rpx; border-top: 1px solid #4a3b3d; padding-top: 32rpx; }
 .sec-g + .sec-g { margin-top: 56rpx; }
 .g-k { font-size: 22rpx; letter-spacing: 2rpx; color: #777777; margin-bottom: 12rpx; }
 .g-p { font-size: 26rpx; line-height: 1.8; color: #555555; }
 .g-btn { margin-top: 28rpx; }
-.pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 30rpx; color: #3a3a3a; }
+.pick { display: flex; justify-content: space-between; padding: 28rpx 0; border-bottom: 1px solid #e3e3e3; font-size: 30rpx; color: #4a3b3d; }
 .pick-l { font-size: 24rpx; color: #777777; flex-shrink: 0; margin-left: 24rpx; white-space: nowrap; }
 .owner { margin-top: 40rpx; font-size: 24rpx; color: #777777; text-decoration: underline; }
 </style>

@@ -29,6 +29,6 @@ try {
 .nb { top: calc(7px + env(safe-area-inset-top)); max-width: 430px; margin: 0 auto; }
 /* #endif */
 .nb-b { pointer-events: auto; display: flex; align-items: center; width: 88rpx; min-width: 40px; height: 32px; padding-left: 12px; box-sizing: border-box; }
-.nb-i { width: 10px; height: 10px; border-left: 1.5px solid #3a3a3a; border-bottom: 1.5px solid #3a3a3a; transform: rotate(45deg); }
+.nb-i { width: 10px; height: 10px; border-left: 1.5px solid #4a3b3d; border-bottom: 1.5px solid #4a3b3d; transform: rotate(45deg); }
 .nb-dark .nb-i { border-color: #cfc4b5; }
 </style>

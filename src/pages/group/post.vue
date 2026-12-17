@@ -1,6 +1,6 @@
 <template>
   <view v-if="p" class="pp">
-    <swiper v-if="p.images.length" class="sw" :style="{ height: swH }" :indicator-dots="p.images.length > 1" indicator-active-color="#12365a">
+    <swiper v-if="p.images.length" class="sw" :style="{ height: swH }" :indicator-dots="p.images.length > 1" indicator-active-color="#a85a64">
       <swiper-item v-for="(im, i) in p.images" :key="i"><image class="sw-img" :src="pic(im, i)" mode="aspectFill" @error="imgFail(im.src)" /></swiper-item>
     </swiper>
     <view class="wrap" style="padding-top:28rpx">

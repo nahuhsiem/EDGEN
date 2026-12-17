@@ -75,7 +75,7 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 </script>
 
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
 .head { align-items: flex-end; margin: 12rpx 0 16rpx; }
 .n { font-size: 64rpx; }
 .of { font-size: 28rpx; color: #777777; }
@@ -85,18 +85,18 @@ const toMap = () => { state.mapGo = { mode: 'spaces' }; uni.switchTab({ url: '/p
 .c-no { font-size: 20rpx; color: #a8a8a8; letter-spacing: 2rpx; }
 .c-pc { width: 56rpx; height: 56rpx; margin: 4rpx 0 4rpx -8rpx; flex-shrink: 0; }
 .c-dot { flex-shrink: 0; width: 22rpx; height: 22rpx; border-radius: 50%; margin: 18rpx 0 14rpx; background: radial-gradient(circle at 38% 36%, #fff6e0, #e9c98e 60%, #c9a46a); box-shadow: 0 0 14rpx rgba(201, 164, 106, .6); }
-.c-name { font-family: var(--f-title); font-size: 28rpx; color: #3a3a3a; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.c-name { font-family: var(--f-title); font-size: 28rpx; color: #4a3b3d; display: block; max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .c-l { font-size: 20rpx; color: #777777; margin-top: 6rpx; }
-.c-q { font-family: var(--f-title); font-size: 48rpx; color: #3a3a3a; margin: 14rpx 0 4rpx; }
+.c-q { font-family: var(--f-title); font-size: 48rpx; color: #4a3b3d; margin: 14rpx 0 4rpx; }
 .c-q.dim { color: #d6d2cb; }
 .cell.unknown { background: #f5f5f5; }
-.cell.clue .c-q { color: #12365a; }
+.cell.clue .c-q { color: #a85a64; }
 .badges { display: flex; flex-wrap: wrap; gap: 32rpx 0; }
 .b { width: 33.333%; display: flex; flex-direction: column; align-items: center; }
 .b-ring { width: 72rpx; height: 72rpx; border-radius: 50%; border: 1px dashed #cfcac2; }
-.b.on .b-ring { border: 1px solid #12365a; background: radial-gradient(circle, #fff6e0, #e9c98e 70%); }
+.b.on .b-ring { border: 1px solid #a85a64; background: radial-gradient(circle, #fff6e0, #e9c98e 70%); }
 .b-t { font-size: 22rpx; color: #a8a8a8; margin-top: 12rpx; }
-.b.on .b-t { color: #3a3a3a; }
+.b.on .b-t { color: #4a3b3d; }
 .pop { position: fixed; inset: 0; background: rgba(28, 27, 25, .35); z-index: 30; display: flex; align-items: flex-end; }
 .pop-in { width: 100%; background: #ffffff; padding: 48rpx 40rpx calc(48rpx + env(safe-area-inset-bottom)); }
 .pop-t { font-family: var(--f-title); font-size: 48rpx; margin: 12rpx 0; }

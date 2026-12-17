@@ -7,7 +7,7 @@ export const KW = 1080
 const PAD = 84
 const SERIF = '"Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", serif'
 const SANS = '-apple-system, "PingFang SC", "Hiragino Sans GB", "Noto Sans SC", "Microsoft YaHei", sans-serif'
-const C = { paper: '#ffffff', ink: '#3a3a3a', stone: '#777777', line: '#e3e3e3', wall: '#f5f5f5', moon: '#12365a', lit: '#e6cf9c', dark: '#f1efea', rim: '#dcd8cf' }
+const C = { paper: '#ffffff', ink: '#4a3b3d', stone: '#777777', line: '#e3e3e3', wall: '#f5f5f5', moon: '#a85a64', lit: '#e6cf9c', dark: '#f1efea', rim: '#dcd8cf' }
 const W = ['周日', '周一', '周二', '周三', '周四', '周五', '周六']
 
 // 按宽度折行：中文一个字一个字地折，英文单词尽量不拆开

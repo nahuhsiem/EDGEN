@@ -40,7 +40,7 @@ function copy() {
 .ss-x { font-size: 48rpx; line-height: 1; color: #9a9a9a; padding: 0 8rpx; }
 .ss-card { width: 440rpx; margin: 32rpx auto 24rpx; padding: 24rpx 24rpx 16rpx; border: 1px solid #e3e3e3; border-radius: 12rpx; background: #ffffff; box-shadow: 0 8rpx 32rpx rgba(20, 30, 60, .08); }
 .ss-app { display: flex; align-items: center; font-size: 20rpx; color: #9a9a9a; }
-.ss-dot { width: 24rpx; height: 24rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin-right: 10rpx; box-sizing: border-box; }
+.ss-dot { width: 24rpx; height: 24rpx; border-radius: 50%; border: 1px solid #4a3b3d; margin-right: 10rpx; box-sizing: border-box; }
 .ss-title { font-size: 26rpx; line-height: 1.5; color: #1c1b19; margin: 10rpx 0 12rpx; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
 .ss-img { width: 100%; height: 314rpx; display: block; background: #f5f5f5; }
 .ss-shot { display: flex; align-items: center; justify-content: center; font-size: 22rpx; letter-spacing: 4rpx; color: #9a9a9a; }

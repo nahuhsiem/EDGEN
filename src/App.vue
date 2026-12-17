@@ -20,7 +20,7 @@ export default {
    5. 标签、筛选只用文字，选中加下划线
    ───────────────────────────────────────────── */
 page {
-  --paper: #ffffff; --ink: #3a3a3a; --wall: #f5f5f5; --stone: #777777; --line: #e3e3e3; --moon: #12365a;
+  --paper: #fbf6f1; --ink: #4a3b3d; --wall: #f4ebe4; --stone: #9a8a86; --line: #eadfd8; --moon: #a85a64;
   /* 跟 The Newt 一套：标题 Caslon（中文配宋体），正文 Nunito Sans（中文配苹方），列表首字母用花体 */
   --f-title: "WM Caslon", "Songti SC", "STSong", "Noto Serif SC", "Noto Serif CJK SC", "Source Han Serif SC", serif; --w-title: 400;
   --f-num: "WM Caslon", "Songti SC", "Noto Serif SC", serif; --w-num: 400; --en-style: normal; --en-case: uppercase;
@@ -85,14 +85,14 @@ body::after { animation: none !important; }
 .tag.ok::before, .tag.warn::before, .tag.moon::before { content: ''; display: inline-block; width: 10rpx; height: 10rpx; border-radius: 50%; background: currentColor; margin-right: 10rpx; vertical-align: middle; }
 
 /* 按钮 */
-.btn { background: var(--moon); color: var(--paper); border-radius: 0; font-size: 24rpx; padding: 0; line-height: 92rpx; text-align: center; letter-spacing: 10rpx; border: 1px solid var(--moon); font-weight: 600; font-family: var(--f-body); }
+.btn { background: var(--moon); color: #ffffff; border-radius: 999rpx; font-size: 24rpx; padding: 0; line-height: 92rpx; text-align: center; letter-spacing: 10rpx; border: 1px solid var(--moon); font-weight: 600; font-family: var(--f-body); }
 .btn::after { border: none; }
 .btn.ghost { background: transparent; color: var(--ink); border-color: var(--ink); }
 .btn.small { display: inline-block; margin: 0; flex-shrink: 0; line-height: 60rpx; padding: 0 32rpx; font-size: 24rpx; letter-spacing: 2rpx; }
 .btn.small.ghost { border-color: var(--line); }
 .btn[disabled], .btn.off { opacity: .25; }
 /* 按下去的样子：微信自带的是整块变浅灰，和深色按钮不搭，换成稍微变淡 */
-.btn.button-hover { background: var(--moon); color: var(--paper); opacity: .78; }
+.btn.button-hover { background: var(--moon); color: #ffffff; opacity: .78; }
 .btn.ghost.button-hover { background: transparent; color: var(--ink); opacity: .55; }
 .link-btn.button-hover { background: transparent; color: var(--moon); opacity: .55; }
 /* 长得像文字链接的按钮（转发要用 open-type，所以必须是 button） */

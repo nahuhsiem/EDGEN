@@ -135,10 +135,10 @@ const cancelMine = (b) => uni.showModal({ title: '取消这个预约？', cancel
 </script>
 
 <style>
-.remember { font-size: 22rpx; color: #12365a; margin-top: 4rpx; }
+.remember { font-size: 22rpx; color: #a85a64; margin-top: 4rpx; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
 .date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #ffffff; }
-.date.on { background: #12365a; color: #ffffff; }
+.date.on { background: #a85a64; color: #ffffff; }
 .date.closed { opacity: .45; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; font-weight: 600; }

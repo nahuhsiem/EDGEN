@@ -24,12 +24,12 @@
       <view class="label">封面照片（活动页顶上的大图）</view>
       <image v-if="f.cover" class="cover-prev" :src="f.cover" mode="aspectFill" />
       <view class="row" style="gap:36rpx;margin:12rpx 0 28rpx"><text class="link" @click="pick">{{ f.cover ? '换一张' : '选一张照片' }}</text><text v-if="f.cover" class="link" @click="dropCover">去掉</text></view>
-      <view v-if="!isReal" class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#12365a" /></view>
-      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#12365a" /></view>
+      <view v-if="!isReal" class="between" style="margin-bottom:16rpx"><text>仅限社群成员</text><switch :checked="f.membersOnly" @change="f.membersOnly = $event.detail.value" color="#a85a64" /></view>
+      <view class="between"><text>允许带 1 位朋友</text><switch :checked="f.allowPlusOne" @change="f.allowPlusOne = $event.detail.value" color="#a85a64" /></view>
     </view>
     <!-- 破冰卡（0.24 起）：活动当天，来的人在票上打开，抽卡互相问 -->
     <view class="card ice-set">
-      <view class="between"><text>活动当天放一副破冰卡</text><switch :checked="f.iceOn" @change="f.iceOn = $event.detail.value" color="#12365a" /></view>
+      <view class="between"><text>活动当天放一副破冰卡</text><switch :checked="f.iceOn" @change="f.iceOn = $event.detail.value" color="#a85a64" /></view>
       <block v-if="f.iceOn">
         <view class="muted ice-n">来的人在票上打开，每人抽一张，问身边还不熟的人。</view>
         <view class="label">最深玩到哪一轮</view>
@@ -45,7 +45,7 @@
     </view>
     <!-- 留念票（0.24 起）：普通票之外的另一种票，主理人定价钱、含什么、一共几张 -->
     <view class="card kp-set">
-      <view class="between"><text>另外提供留念票</text><switch :checked="f.kpOn" @change="f.kpOn = $event.detail.value" color="#12365a" /></view>
+      <view class="between"><text>另外提供留念票</text><switch :checked="f.kpOn" @change="f.kpOn = $event.detail.value" color="#a85a64" /></view>
       <block v-if="f.kpOn">
         <view class="muted kp-n">普通票照旧。朋友报名时选一种；一次报名最多一张留念票，带来的朋友按普通票。</view>
         <view class="label">留念票的价格</view>

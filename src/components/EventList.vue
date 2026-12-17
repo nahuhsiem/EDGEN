@@ -21,7 +21,7 @@
       <view class="ev-date en"><text class="ev-d">{{ e.date.slice(8) }}</text><text class="ev-m">{{ Number(e.date.slice(5, 7)) }}月</text></view>
       <view style="flex:1;min-width:0">
       <view class="between"><text class="h2">{{ e.title }}</text><text v-if="e.cancelled" class="tag">已取消</text><text v-else-if="past(e)" class="tag">已结束</text><text v-else-if="e.membersOnly" class="tag">仅社群成员</text></view>
-      <view v-if="e.hostedBy" class="muted" style="color:#12365a">{{ authorName(e.hostedBy) }} 借场地办</view>
+      <view v-if="e.hostedBy" class="muted" style="color:#a85a64">{{ authorName(e.hostedBy) }} 借场地办</view>
       <view class="muted">{{ e.time }} · {{ e.place }} · {{ e.price ? '¥' + e.price : '免费' }}</view>
       <view class="gap" />
       <view v-if="!isRemote" class="between">
@@ -54,7 +54,7 @@ const go = (url) => uni.navigateTo({ url })
 </script>
 
 <style>
-.invite-box { background: #3a3a3a; color: #ffffff; margin: 0 -40rpx 16rpx; padding: 32rpx 40rpx; }
+.invite-box { background: #4a3b3d; color: #ffffff; margin: 0 -40rpx 16rpx; padding: 32rpx 40rpx; }
 .recipe-bar { padding: 24rpx 0; font-size: 26rpx; color: #555555; }
 .el-head { padding: 24rpx 0 8rpx; }
 .el-k { font-size: 20rpx; color: var(--stone); }
@@ -66,5 +66,5 @@ const go = (url) => uni.navigateTo({ url })
 .ev-d { font-size: 72rpx; font-weight: 200; line-height: 1; letter-spacing: -2rpx; }
 .ev-m { font-size: 22rpx; color: #777777; margin-top: 8rpx; }
 .bar { flex: 1; height: 2rpx; background: #e3e3e3; overflow: hidden; }
-.bar-in { height: 100%; background: #12365a; }
+.bar-in { height: 100%; background: #a85a64; }
 </style>

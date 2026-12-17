@@ -34,5 +34,5 @@ const go = (t) => uni.switchTab({ url: t.url })
 .pill-i { width: 112rpx; display: flex; flex-direction: column; align-items: center; padding: 6rpx 0 2rpx; }
 .pill-ic { width: 44rpx; height: 44rpx; }
 .pill-t { font-size: 20rpx; line-height: 1.5; margin-top: 4rpx; color: #8d8d8d; letter-spacing: 1rpx; }
-.pill-i.on .pill-t { color: #12365a; }
+.pill-i.on .pill-t { color: #a85a64; }
 </style>

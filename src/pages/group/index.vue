@@ -123,22 +123,22 @@ const toYue = () => uni.switchTab({ url: '/pages/yue/index' })
 .weekly .link { color: #e9c98e; border-color: #e9c98e; }
 .topics { white-space: nowrap; margin-bottom: 20rpx; }
 .chip { display: inline-block; padding: 8rpx 0; margin-right: 40rpx; font-size: 26rpx; color: #777777; border-bottom: 1px solid transparent; }
-.chip.on { color: #3a3a3a; border-bottom-color: #3a3a3a; }
+.chip.on { color: #4a3b3d; border-bottom-color: #4a3b3d; }
 .owner-tools { margin-bottom: 20rpx; }
 .fall { display: flex; gap: 20rpx; align-items: flex-start; }
 .col { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 20rpx; }
 .pc { position: relative; background: transparent; overflow: hidden; padding-bottom: 12rpx; border-bottom: 1px solid #e3e3e3; }
 .pc.hid { opacity: .4; }
 .pc-img { width: 100%; display: block; background: #f5f5f5; }
-.pc-q { background: #f5f3ee; padding: 36rpx 24rpx 40rpx; font-size: 28rpx; line-height: 1.7; color: #3a3a3a; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
+.pc-q { background: #f5f3ee; padding: 36rpx 24rpx 40rpx; font-size: 28rpx; line-height: 1.7; color: #4a3b3d; display: -webkit-box; -webkit-line-clamp: 6; -webkit-box-orient: vertical; overflow: hidden; }
 .pc-body { padding: 16rpx 18rpx 18rpx; }
 .pc-t { font-size: 26rpx; line-height: 1.5; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; margin-bottom: 12rpx; }
 .pc-a { font-size: 22rpx; color: #777777; min-width: 0; }
-.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f5f5f5; color: #12365a; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
+.av { width: 36rpx; height: 36rpx; border-radius: 50%; background: #f5f5f5; color: #a85a64; font-size: 20rpx; display: flex; align-items: center; justify-content: center; margin-right: 8rpx; flex-shrink: 0; }
 .like { font-size: 22rpx; color: #777777; padding: 4rpx 0 4rpx 12rpx; }
 .like.on { color: #9b4a2f; }
 .pst { font-size: 20rpx; color: #777777; padding-left: 12rpx; white-space: nowrap; }
 .pst.no { color: #9b4a2f; }
-.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #ffffff; color: #3a3a3a; }
+.badge { position: absolute; left: 0; top: 0; font-size: 20rpx; letter-spacing: 2rpx; padding: 4rpx 12rpx; background: #ffffff; color: #4a3b3d; }
 .badge.hb { left: auto; right: 14rpx; }
 </style>

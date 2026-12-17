@@ -249,7 +249,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .lg.dim { background: #5a5046; }
 .lg.mine { border: 2px solid #f3ece1; }
 
-.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #ffffff; color: #3a3a3a; padding: 40rpx 40rpx calc(190rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
+.sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 20; background: #ffffff; color: #4a3b3d; padding: 40rpx 40rpx calc(190rpx + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: 0 -10rpx 40rpx rgba(0, 0, 0, .35); }
 .s-type { font-size: 20rpx; letter-spacing: 6rpx; color: #9a8f83; }
 .s-name { font-family: var(--f-title); font-size: 40rpx; margin: 8rpx 0 4rpx; }
 .s-dist { font-size: 24rpx; color: #9a8f83; }
@@ -258,7 +258,7 @@ const goMutual = () => uni.navigateTo({ url: '/pages/map/mutual' })
 .by { font-size: 22rpx; color: #b8925a; }
 .week { margin-top: 20rpx; padding-top: 20rpx; border-top: 1px solid #e6ded3; font-size: 26rpx; }
 .week-k { font-size: 20rpx; letter-spacing: 4rpx; color: #9a8f83; margin-right: 16rpx; }
-.btn.ghost.light { color: #3a3a3a; }
+.btn.ghost.light { color: #4a3b3d; }
 .q { width: 36rpx; height: 36rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 22rpx; text-align: center; line-height: 36rpx; }
 .lg-q { width: 28rpx; height: 28rpx; border: 1px dashed #c9a46a; border-radius: 50%; color: #e9c98e; font-size: 18rpx; text-align: center; line-height: 28rpx; margin-right: 12rpx; }
 .dex-link { font-size: 24rpx; color: #e9c98e; margin-top: 16rpx; }

@@ -87,11 +87,11 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 
 <style>
 .lit-line { display: flex; justify-content: space-between; margin-top: 16rpx; padding: 16rpx 0; border-top: 1px solid #e3e3e3; font-size: 24rpx; color: #555555; }
-.via-line { font-size: 22rpx; color: #12365a; margin-top: 4rpx; }
-.host-line { text-align: center; font-size: 24rpx; color: #12365a; margin: 40rpx 0 20rpx; }
+.via-line { font-size: 22rpx; color: #a85a64; margin-top: 4rpx; }
+.host-line { text-align: center; font-size: 24rpx; color: #a85a64; margin: 40rpx 0 20rpx; }
 .ce-head { margin: 8rpx 0 24rpx; }
-.ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; }
-.mine-box { background: #3a3a3a; color: #ffffff; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
+.ce-k { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; }
+.mine-box { background: #4a3b3d; color: #ffffff; margin: 0 -40rpx 24rpx; padding: 36rpx 40rpx; }
 .mine-k { font-size: 22rpx; color: #e9c98e; letter-spacing: 2rpx; }
 .mine-t { font-size: 44rpx; margin: 10rpx 0 6rpx; }
 .mine-s { font-size: 26rpx; color: #e3e3e3; }
@@ -101,7 +101,7 @@ const toMap = () => { state.mapGo = { mode: 'events' }; uni.switchTab({ url: '/p
 .ce.far { opacity: .5; }
 .ce-date { width: 80rpx; display: flex; flex-direction: column; align-items: center; flex-shrink: 0; }
 .ce-d { font-size: 52rpx; font-weight: 300; line-height: 1.1; }
-.x-k { font-size: 22rpx; color: #12365a; }
+.x-k { font-size: 22rpx; color: #a85a64; }
 .sealed-h { font-size: 22rpx; letter-spacing: 4rpx; color: #777777; margin: 48rpx 0 8rpx; padding-top: 28rpx; border-top: 1px solid #e3e3e3; }
 .ce.sealed .h2 { color: #555555; }
 .ce.sealed .ce-d { color: #c8c8c8; }

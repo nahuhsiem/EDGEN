@@ -46,7 +46,7 @@ const home = () => uni.switchTab({ url: '/pages/map/index' })
 <style>
 .op { min-height: 100vh; padding: calc(120rpx + env(safe-area-inset-top)) 64rpx 80rpx; background: #ffffff; box-sizing: border-box; }
 .op-k { font-size: 24rpx; letter-spacing: 4rpx; color: #777777; }
-.op-moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #3a3a3a; margin: 120rpx 0 64rpx; }
-.op-t { font-family: var(--f-title); font-size: 40rpx; line-height: 1.6; color: #3a3a3a; }
-.op-go { margin-top: 48rpx; font-size: 24rpx; color: #12365a; text-decoration: underline; }
+.op-moon { width: 120rpx; height: 120rpx; border-radius: 50%; border: 1px solid #4a3b3d; margin: 120rpx 0 64rpx; }
+.op-t { font-family: var(--f-title); font-size: 40rpx; line-height: 1.6; color: #4a3b3d; }
+.op-go { margin-top: 48rpx; font-size: 24rpx; color: #a85a64; text-decoration: underline; }
 </style>

@@ -131,17 +131,17 @@ async function submit() {
 
 <style>
 .notice { border: 1px solid #e3e3e3; padding: 24rpx 28rpx; margin: 8rpx 0 32rpx; }
-.notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #12365a; margin-bottom: 8rpx; }
+.notice-k { font-size: 20rpx; letter-spacing: 4rpx; color: #a85a64; margin-bottom: 8rpx; }
 .slot.flex { background: transparent; border: 1px dashed #b8a998; }
-.slot.flex.on { background: #12365a; border-color: #12365a; }
+.slot.flex.on { background: #a85a64; border-color: #a85a64; }
 .dates { white-space: nowrap; margin-bottom: 20rpx; }
 .date { display: inline-block; width: 96rpx; text-align: center; padding: 14rpx 0; margin-right: 12rpx; border-radius: 0; background: #ffffff; }
-.date.on { background: #12365a; color: #ffffff; }
+.date.on { background: #a85a64; color: #ffffff; }
 .date-w { font-size: 22rpx; }
 .date-d { font-size: 34rpx; font-weight: 600; }
 .slots { display: flex; flex-wrap: wrap; gap: 16rpx; margin-bottom: 24rpx; }
 .slot { width: calc((100% - 48rpx) / 4); background: #ffffff; border-radius: 0; text-align: center; padding: 14rpx 0; }
-.slot.on { background: #12365a; color: #ffffff; }
+.slot.on { background: #a85a64; color: #ffffff; }
 .slot.off { opacity: .35; }
 .slot-t { font-weight: 600; }
 .slot-l { font-size: 20rpx; opacity: .7; }

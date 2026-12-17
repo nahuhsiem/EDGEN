@@ -71,10 +71,10 @@ function agree(w) { agreeHost(h.value, w); toast('谈好了，活动已上线') 
 function decline(w) { declineHost(h.value, w) }
 </script>
 <style>
-.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #12365a; margin-top: 24rpx; }
+.kicker { font-size: 22rpx; letter-spacing: 4rpx; color: #a85a64; margin-top: 24rpx; }
 .split-bar { height: 12rpx; background: #e3e3e3; border-radius: 0; overflow: hidden; }
-.split-in { height: 100%; background: #12365a; }
+.split-in { height: 100%; background: #a85a64; }
 .big { font-size: 40rpx; font-weight: 300; }
-.done { background: #3a3a3a; color: #ffffff; margin: 32rpx -40rpx 0; padding: 36rpx 40rpx; }
+.done { background: #4a3b3d; color: #ffffff; margin: 32rpx -40rpx 0; padding: 36rpx 40rpx; }
 .log { padding: 20rpx 0; }
 </style>

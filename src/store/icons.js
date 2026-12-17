@@ -12,4 +12,4 @@ const P = {
   // 我的：圆里一个人
   me: (c) => `<circle cx="12" cy="12" r="10" fill="${c}"/><circle cx="12" cy="9.6" r="3.3" fill="#fff"/><path d="M5.9 18.6c1.3-2.6 3.6-4 6.1-4s4.8 1.4 6.1 4a8.2 8.2 0 0 1-12.2 0z" fill="#fff"/>`,
 }
-export const tabIcon = (k, on) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${P[k](on ? '#12365a' : '#8d8d8d')}</svg>`)
+export const tabIcon = (k, on) => svgUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24">${P[k](on ? '#a85a64' : '#8d8d8d')}</svg>`)

@@ -31,7 +31,7 @@ gap = `height:${sb + h}px`
 .tm { max-width: 430px; margin: 0 auto; padding-top: env(safe-area-inset-top); height: calc(46px + env(safe-area-inset-top)); }
 .tm-gap { height: calc(46px + env(safe-area-inset-top)); }
 /* #endif */
-.tm-w { font-family: var(--f-title); font-size: 25rpx; letter-spacing: .2em; color: #3a3a3a; }
+.tm-w { font-family: var(--f-title); font-size: 25rpx; letter-spacing: .2em; color: #4a3b3d; }
 .tm-cap { font-size: 33rpx; }
 .tm-dark { background: rgba(31, 27, 23, .96); }
 .tm-dark .tm-w { color: #f3ece1; }
