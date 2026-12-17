@@ -813,8 +813,9 @@ export function addMutual({ kind, text }) {
 export const spaceShort = (t) => (t === state.type ? state.space.name : TEMPLATES[t] ? TEMPLATES[t].space.name : '').replace(/（.*）/, '')
 export const collabById = (id) => state.collabs.find((c) => c.id === id)
 // 城市里所有能参加的活动：我这里的活动、联动活动、别的空间的活动；带上离「我」的距离
-export function cityEvents() {
-  const today = ymd(new Date())
+// all = 连过了日子的也要（只给票页找那一场用）
+export function cityEvents(all) {
+  const today = all ? '' : ymd(new Date())
   if (state.kind === 'own' || state.kind === 'remote') {
     // 真实空间：只有你进过的空间里的活动，没有示例
     // 主理人取消了的活动、已经不在得月上的空间，不算「能参加的活动」
@@ -843,6 +844,8 @@ export function cityEvents() {
     .map((x) => ({ ...x, near: x.km <= RADIUS_KM, access: accessOf(x) })).sort((a, b) => (a.date + a.time > b.date + b.time ? 1 : -1))
 }
 export const cityEventById = (id) => cityEvents().find((x) => x.id === id)
+// 票页用：过了日子的那一场也找得到（票开着过了半夜、签到过的人回来看欢迎和标本）
+export const ticketEventById = (id) => cityEventById(id) || cityEvents(true).find((x) => x.id === id)
 // 我看得见的活动（暗处的不显示）
 export const visibleEvents = () => cityEvents().filter((x) => x.access.level !== 'locked')
 // 看得见、但还没解锁的活动（只露标题和是哪一类空间）

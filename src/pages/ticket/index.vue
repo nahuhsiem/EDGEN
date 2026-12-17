@@ -8,7 +8,9 @@
         <view><view class="when-t" style="font-size:32rpx">{{ wk(x.date) }} {{ x.time }}</view><view class="muted">{{ x.placeName }}</view></view>
       </view>
       <view class="tk-cut"></view>
-      <block v-if="wait">
+      <!-- 过了日子、没签到（或还在候补）：不再给二维码 -->
+      <view v-if="over && !checked" class="h2" style="text-align:center">这一场已经过去了</view>
+      <block v-else-if="wait">
         <view class="h2" style="text-align:center">名额满了，你排在候补</view>
         <view class="muted" style="text-align:center;margin-top:12rpx">{{ holder }} · 有人取消会按顺序补上。补上以后，这里会变成入场票。</view>
       </block>
@@ -26,7 +28,7 @@
     <view v-if="kept" class="keep-l" @click="toKeep"><text class="keep-l-t">主理人送来一份月光标本</text><text class="link">打开看看</text></view>
     <!-- 活动当天：破冰卡的入口 -->
     <view v-if="iceToday" class="ice-l"><text class="link" @click="toIce">破冰卡</text><text class="muted ice-l-n">活动开始时，大家一起抽</text></view>
-    <view v-if="!checked" class="muted" style="text-align:center;margin-top:28rpx">{{ wait ? '它也在「我的」里，随时打开看有没有补上。' : '票也在「我的」里，随时打开。' }}</view>
+    <view v-if="!checked && !over" class="muted" style="text-align:center;margin-top:28rpx">{{ wait ? '它也在「我的」里，随时打开看有没有补上。' : '票也在「我的」里，随时打开。' }}</view>
   </view>
   <view v-else class="wrap"><view class="banner">找不到这张票。</view></view>
 </template>
@@ -34,7 +36,7 @@
 <script setup>
 import { ref, computed, watch } from 'vue'
 import { onLoad, onShow, onHide, onUnload } from '@dcloudio/uni-app'
-import { state, cityEventById, me, ticketCode, ticketReg, ticketHolder, iceEvent, ymd, eventById, hasStarted } from '../../store'
+import { state, ticketEventById, me, ticketCode, ticketReg, ticketHolder, iceEvent, ymd, eventById, hasStarted } from '../../store'
 import { iceOf } from '../../store/icebreak'
 import { pull, peekTicket } from '../../store/sync'
 import { myKeep, fetchMyKeep } from '../../store/keep'
@@ -42,7 +44,9 @@ import { qrSvg } from '../../store/qr'
 import Welcome from '../../components/Welcome.vue'
 const id = ref('')
 onLoad((q) => (id.value = q.id))
-const x = computed(() => cityEventById(id.value))
+const x = computed(() => ticketEventById(id.value))
+// 这一场的日子已经过了（票开着过了半夜，或者过几天再打开）
+const over = computed(() => !!x.value && x.value.date < ymd(new Date()))
 // 我在这场的那一行：是不是还排在候补、签到了没有
 const mine = computed(() => (x.value ? ticketReg(x.value) : null))
 const wait = computed(() => !!mine.value && mine.value.status === 'waitlist')
