@@ -58,7 +58,7 @@ node scripts/deck-check.mjs                               # 每张卡最多四�
 ## 上传和云函数
 
 ```bash
-MP_APPID=wx... MP_KEY=<上传密钥> VERSION=0.31.0 DESC="..." node scripts/upload-mp.cjs   # 上传开发版；DRY=1 只在本地试编译
+MP_APPID=wx... MP_KEY=<上传密钥> VERSION=0.31.1 DESC="..." node scripts/upload-mp.cjs   # 上传开发版；DRY=1 只在本地试编译
 MP_APPID=wx... MP_KEY=<上传密钥> WM_ENV=<云开发环境 ID> node scripts/deploy-cloud.cjs    # 部署云函数；CHECK=1 只看状态
 ```
 
