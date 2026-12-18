@@ -111,7 +111,7 @@
       <view class="main">
         <view v-if="face.date" class="lab ctr or-date in"><text class="num">{{ face.date }}</text></view>
         <view v-for="f in faces" :key="f.key" :class="['card', 'or-card', 'flip', f.date && 'dated']">
-          <view class="med"><view class="or-em" :style="f.vars"><view class="or-disc" /><view class="or-orb" /><view v-for="(s, i) in f.stars" :key="i" class="or-st" :style="s" /></view></view>
+          <view :class="['med', f.art && 'art']"><view :class="['or-em', f.art && 'art']" :style="f.vars"><view class="or-disc" /><block v-if="f.art"><view class="or-glow" /><image class="or-img" :src="f.art" mode="aspectFit" /></block><block v-else><view class="or-orb" /><view v-for="(s, i) in f.stars" :key="i" class="or-st" :style="s" /></block></view></view>
           <view class="to"><text v-if="f.who" class="n">{{ f.who }}</text><text>{{ f.lead }}</text></view>
           <view class="or-name">{{ f.zh }}</view>
           <view :class="['or-py', f.pyLong && 'st']"><text class="or-pyt">{{ f.py }}</text><text class="or-ene">{{ f.en }}</text></view>
@@ -129,6 +129,7 @@
         <view v-for="f in faces" :key="'s' + f.key" class="or-more">
           <view class="or-sec">
             <view class="lab ctr">The Story<text class="z">· {{ f.ta }}的故事</text></view>
+            <view v-if="f.art" class="or-big" :style="f.vars"><view class="or-glow" /><image class="or-bimg" :src="f.art" mode="aspectFit" /></view>
             <view class="slip or-quo"><view class="or-qt">{{ f.q }}</view><view class="or-qf">{{ f.src }}</view></view>
             <view class="or-tell">{{ f.t }}</view>
           </view>
@@ -183,7 +184,7 @@
         <view class="sm ctr in d1">点开一张，可以再看它的故事</view>
         <view class="rows or-rows in d2">
           <view v-for="(r, i) in round" :key="i" class="row" hover-class="lnk-h" @click="seeRound(i)">
-            <view class="or-mini" :style="r.vars"><view class="or-orb" /></view>
+            <view :class="['or-mini', r.art && 'art']" :style="r.vars"><image v-if="r.art" class="or-mimg" :src="r.art" mode="aspectFit" /><view v-else class="or-orb" /></view>
             <view class="a"><view class="or-rn nm">{{ r.n }}</view><view class="or-rc">{{ r.zh }}<text class="or-rt">{{ r.tag }}</text></view><view class="or-ra">{{ r.a }}</view></view>
             <view class="or-go" />
           </view>
@@ -208,7 +209,7 @@
             <view class="or-gh"><text class="num or-gd">{{ g.date }}</text><text v-if="g.names" class="or-gn nm">{{ g.names }}</text></view>
             <view class="rows or-rows2">
               <view v-for="d in g.draws" :key="d.key" class="row" hover-class="lnk-h" @click="seeLog(g.k, d.i)">
-                <view class="or-mini" :style="d.vars"><view class="or-orb" /></view>
+                <view :class="['or-mini', d.art && 'art']" :style="d.vars"><image v-if="d.art" class="or-mimg" :src="d.art" mode="aspectFit" /><view v-else class="or-orb" /></view>
                 <view class="a"><view v-if="d.n" class="or-rn nm">{{ d.n }}</view><view class="or-rc">{{ d.zh }}<text class="or-rt">{{ d.tag }}</text></view><view class="or-ra">{{ d.a }}</view><view v-if="d.note" class="or-rnote nm">{{ d.note }}</view></view>
                 <view class="or-go" />
               </view>
@@ -238,6 +239,7 @@
 import { ref, computed } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { SUITS, BY_ID } from '../../store/oracle-deck'
+import { artOf } from '../../store/oracle-art'
 import { O, NOTE_MAX, oCard, oWho, oNextWho, oAlive, oStart, oDeal, oPick, oNote, oNoteNow, oAgain, oNext, oGal, oUnpick, oEnd, drawAt, dropDraw } from '../../store/oracle'
 import { S, parseNames } from '../../store/icebreak'
 import { cardLines, enLines } from '../../store/type'
@@ -431,7 +433,7 @@ const faces = computed(() => {
   // 它代表的三样：短的排成一行，长的一样一行
   const sp = String(c.sp).split(/\s*·\s*/).filter(Boolean)
   return [{
-    key: mode.value + c.id + v + (w.at || ''), vars: orbVars(c),
+    key: mode.value + c.id + v + (w.at || ''), vars: orbVars(c), art: artOf(c.id),
     // 星一粒一粒亮起来（每粒晚一点）
     stars: ring(c.n).map((st, i) => st + ';animation-delay:' + (0.5 + i * 0.07).toFixed(2) + 's'),
     who: w.who, lead: day(w.who ? s.lead2 : s.lead), zh: c.zh, py: c.py, en: c.en, tag: c.tag, te: c.te,
@@ -460,7 +462,7 @@ function next() { haptic(); oNext(); restore() }
 function stopRound() { if (oGal()) { mode.value = 'gal'; top() } }
 
 // ----- 今晚这一桌 -----
-const round = computed(() => (O.cur ? O.cur.round : []).map((r) => { const c = BY_ID[r.id]; const m = c.ms[r.v] || c.ms[0]; return { n: r.n, id: r.id, vars: orbVars(c), zh: c.zh, tag: c.tag, a: m.a } }))
+const round = computed(() => (O.cur ? O.cur.round : []).map((r) => { const c = BY_ID[r.id]; const m = c.ms[r.v] || c.ms[0]; return { n: r.n, id: r.id, vars: orbVars(c), art: artOf(c.id), zh: c.zh, tag: c.tag, a: m.a } }))
 function seeRound(i) {
   const c = O.cur, r = c && c.round[i]
   const g = r ? O.log.find((x) => x.k === c.k) : null
@@ -473,7 +475,7 @@ function seeRound(i) {
 
 // ----- 收到过的信 -----
 const groups = computed(() => O.log.map((g) => {
-  const draws = g.draws.map((d, i) => { const c = BY_ID[d.id]; const m = c.ms[d.v] || c.ms[0]; return { key: g.k + '-' + i + d.id, i, vars: orbVars(c), zh: c.zh, tag: c.tag, a: m.a, n: g.m === 't' ? d.n : '', note: d.note } })
+  const draws = g.draws.map((d, i) => { const c = BY_ID[d.id]; const m = c.ms[d.v] || c.ms[0]; return { key: g.k + '-' + i + d.id, i, vars: orbVars(c), art: artOf(c.id), zh: c.zh, tag: c.tag, a: m.a, n: g.m === 't' ? d.n : '', note: d.note } })
   // 一个人抽的：新的在上面；一桌人的：照抽的顺序
   return { k: g.k, date: dateLine(new Date(g.at || 0)), names: g.m === 't' ? g.who.join('、') : '', draws: g.m === 't' ? draws : draws.reverse() }
 }))
@@ -575,6 +577,15 @@ onShareAppMessage(() => ({ title: 'WRMTHS · 山海来信', path: '/pages/oracle
 .or-disc { position: absolute; left: 0; top: 0; width: 100%; height: 100%; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
 .or-orb { border-radius: 50%; background: radial-gradient(circle at 33% 27%, rgba(255,252,244,.9) 0%, rgba(255,252,244,0) 30%), radial-gradient(circle at 28% 30%, rgba(var(--o1),1) 0%, rgba(var(--o1),0) 70%), radial-gradient(circle at 76% 76%, rgba(var(--o3),1) 0%, rgba(var(--o3),0) 72%), rgb(var(--o2)); box-shadow: inset 0 0 0 1px rgba(255,255,255,.16), 0 0 44rpx rgba(var(--o1),.28); }
 .or-em .or-orb { position: absolute; left: 15%; top: 15%; width: 70%; height: 70%; }
+.or-card .med.art { height: 300rpx; margin-top: -150rpx; }
+.or-em.art { width: 300rpx; height: 300rpx; }
+.or-glow { position: absolute; left: 6%; top: 6%; width: 88%; height: 88%; border-radius: 50%; background: radial-gradient(circle at 50% 46%, rgba(var(--o1),.26) 0%, rgba(var(--o2),.12) 42%, rgba(var(--o2),0) 70%); }
+.or-img { position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; animation: or-art 1.2s ease both; }
+.or-big { position: relative; width: 600rpx; height: 600rpx; margin: 20rpx auto 12rpx; }
+.or-bimg { position: absolute; left: 0; top: 0; width: 100%; height: 100%; }
+.or-mini.art { border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--line); }
+.or-mimg { position: absolute; left: 8%; top: 8%; width: 84%; height: 84%; }
+@keyframes or-art { from { opacity: 0; transform: scale(.96); } to { opacity: 1; transform: none; } }
 .or-st { position: absolute; width: 8rpx; height: 8rpx; margin: -4rpx 0 0 -4rpx; border-radius: 50%; background: #f1dcab; box-shadow: 0 0 12rpx 2rpx rgba(220,192,138,.75); animation: or-star .7s ease both; }
 @keyframes or-star { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: none; } }
 .or-card .to .n { margin-left: 0; }
@@ -632,5 +643,5 @@ onShareAppMessage(() => ({ title: 'WRMTHS · 山海来信', path: '/pages/oracle
 .or-gn { margin-left: 24rpx; font-size: 21rpx; color: var(--faint); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .or-rows2 { margin-top: 20rpx; }
 .or-ep { margin-top: 20rpx; }
-@media (prefers-reduced-motion: reduce) { .or-wk, .or-pw, .or-bkw, .or-st { animation: none !important; } }
+@media (prefers-reduced-motion: reduce) { .or-wk, .or-pw, .or-bkw, .or-st, .or-img { animation: none !important; } }
 </style>

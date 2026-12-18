@@ -9,3 +9,4 @@ private.*
 
 # 字体原件（太大，不进仓库；见 scripts/fonts.py）
 .fonts-src/
+tools/art/out/
