@@ -13,7 +13,7 @@ var C_EVENT = 'wm_events' // _id = sid + '.' + eid
 // 也只用了数据库里已经验证过的字符（字母、数字、点、横线）。
 // 它没有 sid 字段（用的是 bsid），所以按 sid 找一家空间的活动时不会把它当成一场活动。
 var BOOK_KEY = '..books'
-var VERSION = 6 // 4 = 0.26 多人破冰房间（room.js）；5 = 0.30 的新玩法；6 = 0.31 名字和写的话按宽度算长短
+var VERSION = 7 // 4 = 0.26 多人破冰房间（room.js）；5 = 0.30 的新玩法；6 = 0.31 名字和写的话按宽度算长短；7 = 0.32 主理人、档案、总后台（host.js）
 var MAX_REGS = 600
 var TRIES = 12 // 同一场活动的名单被别人先改了，最多重来这么多次
 var TYPES = ['gallery', 'cafe', 'restaurant', 'bookstore', 'boutique', 'bar']
@@ -378,6 +378,7 @@ Store.prototype.ensure = function () {
   var db = this.db
   var one = function (name) { return db.createCollection(name).then(function () {}, function () {}) }
   return one(C_SPACE).then(function () { return one(C_EVENT) }).then(function () { return one(room.C_ROOM) }).then(function () { return one(room.C_PULSE) })
+    .then(function () { return one(host.C_HOST) }).then(function () { return one(host.C_WISH) }).then(function () { return one(host.C_ARCH) })
 }
 
 // 读一场活动、改它、带着版本号写回去；撞车了就重读重来
@@ -1313,6 +1314,10 @@ var actions = {
 // 多人破冰房间（0.26 起）：规矩都在 room.js 里，这里只是把它的几种请求接进来
 var room = require('./room')({ str: str, fail: fail, checkText: checkText })
 Object.keys(room.actions).forEach(function (k) { actions[k] = room.actions[k] })
+// 主理人、想来下一局、档案、总后台（0.32 起）：规矩在 host.js
+var host = require('./host')({ str: str, fail: fail, checkText: checkText, room: room })
+Object.keys(host.actions).forEach(function (k) { actions[k] = host.actions[k] })
+room.setHooks({ canOpen: host.canOpen, archive: host.archive })
 
 // 客人改自己的一个预约：改完把我的预约和最新的名额带回去。空间不在了、预约不在了，都算办完（没什么可改的）
 function guestBook(st, d, cx, fn) {
@@ -1357,7 +1362,7 @@ function handle(event, cx) {
   // 除了打招呼和看一眼，别的都要知道是谁（微信会带上调用者的 openid；没有就是从控制台之类的地方来的）
   if (!cx.openid && !OPEN[event.action]) return Promise.resolve(fail('denied', 'who'))
   var st = new Store(cx.db)
-  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now(), files: cx.files || null, check: cx.check || null }) }
+  var run = function () { return fn(st, event, { openid: cx.openid || '', now: cx.now || Date.now(), files: cx.files || null, check: cx.check || null, bossKey: cx.bossKey || '' }) }
   // 头一次用的时候集合还不存在：建好再试一次
   return Promise.resolve().then(run).catch(function (e) {
     return st.ensure().then(run)
@@ -1366,5 +1371,5 @@ function handle(event, cx) {
   })
 }
 
-module.exports = { handle: handle, VERSION: VERSION, room: room, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, POST_KEY: POST_KEY, MAX_REGS: MAX_REGS, Store: Store,
+module.exports = { handle: handle, VERSION: VERSION, room: room, host: host, C_SPACE: C_SPACE, C_EVENT: C_EVENT, BOOK_KEY: BOOK_KEY, POST_KEY: POST_KEY, MAX_REGS: MAX_REGS, Store: Store,
   _rules: { seatsUsed: seatsUsed, place: place, settle: settle, freeCode: freeCode, cleanBook: cleanBook, slotUse: slotUse, useOf: useOf } }

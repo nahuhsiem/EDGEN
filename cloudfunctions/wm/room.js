@@ -17,6 +17,9 @@
 
 module.exports = function (h) {
   var str = h.str, fail = h.fail, checkText = h.checkText
+  // 0.32：主理人和档案在 host.js（能不能开局、局的档案），由 core.js 接上（setHooks）
+  var hooks = { canOpen: null, archive: null }
+  var LOG = 160 // 一局最多记这么多张卡（档案用，见 logEntry）
 
   var C_ROOM = 'wm_rooms' // _id = 房间编号（r 开头）
   var C_PULSE = 'wm_pulse' // _id = pk（p 开头），只有 { rev }
@@ -82,6 +85,8 @@ module.exports = function (h) {
   function isActive(r, m) { var x = byM(r, m); return !!x && !x.out }
   function active(r) { return r.mem.filter(function (x) { return !x.out }) }
   function online(r, now) { return r.mem.filter(function (x) { return isOn(r, x, now) }) }
+  // 主持这一局的人：开局的人和合办（0.32 起，最多三位）。他们能开始、抽卡、换幕、收尾、请人出去
+  function isHost(r, oid) { return !!oid && (oid === r.host || (r.co || []).indexOf(oid) >= 0) }
   function byI(a, b) { return a.i < b.i ? -1 : a.i > b.i ? 1 : 0 }
 
   // 下一位：按进房的先后轮（离开的跳过）；先找在线的，都不在线就给顺序上的下一位
@@ -135,7 +140,7 @@ module.exports = function (h) {
     }).then(function () {}, function () {}) // 只是为了快一点：写不上也不要紧，手机会照常来问
   }
   // 读一个房间、改它、带着版本号写回去；撞车了就重读重来。改完把「给我看的那一份」带回去
-  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt', 'pos', 'rx', 'tr', 'eye', 'pp']
+  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt', 'pos', 'rx', 'tr', 'eye', 'pp', 'co', 'log', 't1', 't2', 'cat']
   function mutateRoom(st, cx, id, fn) {
     var tries = 0
     function once() {
@@ -148,7 +153,13 @@ module.exports = function (h) {
         var patch = { at: cx.now }
         FIELDS.forEach(function (k) { patch[k] = r[k] === undefined ? null : r[k] })
         return st.swap(C_ROOM, id, r.rev, patch).then(function (won) {
-          if (won) { r.rev += 1; return pulse(st, r, r.rev).then(function () { return { r: r, me: meIn(r, cx.openid) } }) }
+          if (won) {
+            r.rev += 1
+            return pulse(st, r, r.rev).then(function () {
+              // 收尾以后的每一步都更新一下档案（写给彼此的话、想加她都在这时候）
+              if (r.ph === 'end' && hooks.archive) return hooks.archive(st, r).then(function () {}, function () {})
+            }).then(function () { return { r: r, me: meIn(r, cx.openid) } })
+          }
           tries += 1
           if (tries >= TRIES) return fail('busy')
           return new Promise(function (go) { setTimeout(go, 5 + Math.floor(Math.random() * 40 * tries)) }).then(once)
@@ -180,12 +191,12 @@ module.exports = function (h) {
     if (!to.length) return false
     return to.every(function (t) { return r.gv.some(function (g) { return g.f === m && g.to === t }) })
   }
-  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', c: hue(x.c, 0), on: isOn(r, x, now) ? 1 : 0, h: x.oid === r.host ? 1 : 0, out: x.out ? 1 : 0 } }
+  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', c: hue(x.c, 0), on: isOn(r, x, now) ? 1 : 0, h: isHost(r, x.oid) ? 1 : 0, out: x.out ? 1 : 0 } }
   function copy(o) { var out = {}; Object.keys(o || {}).forEach(function (k) { out[k] = o[k] }); return out }
   function view(r, me, now) {
     var v = {
       ok: true, id: r._id, code: r.code, pk: r.pk || '', rev: r.rev, t: r.t || '', she: r.she ? 1 : 0, ph: r.ph, open: r.open ? 1 : 0,
-      me: me.m, out: me.out ? 1 : 0, host: me.oid === r.host ? 1 : 0,
+      me: me.m, out: me.out ? 1 : 0, host: isHost(r, me.oid) ? 1 : 0,
       // 被请出去的人谁也看不到了（不在名单里，也不能再「想加」她）
       mem: r.mem.filter(function (x) { return !x.ban }).map(function (x) { return memView(r, x, now) }),
       rd: r.rd || 0, n: r.n || 0, a: r.a || '', card: r.card || null, used: r.used || {}, pp: r.pp || {},
@@ -193,7 +204,7 @@ module.exports = function (h) {
       // 今晚悄悄留意谁：只有自己知道
       eye: (r.eye && r.eye[me.m]) || '',
     }
-    if (me.oid === r.host && r.qrf) v.qrf = r.qrf
+    if (isHost(r, me.oid) && r.qrf) v.qrf = r.qrf
     var mode = r.card ? r.card.mode : ''
     // 署名写一句，一起翻开：翻开以前只知道谁写好了
     if (mode === 'wall') {
@@ -348,7 +359,23 @@ module.exports = function (h) {
     if (!out[0] || !out[1] || !out[2] || out[0] === out[1] || out[0] === out[2] || out[1] === out[2]) return null
     return out
   }
-  function clearCard(r) { r.card = null; r.ans = []; r.st = ''; r.gs = {}; r.me2 = []; r.pos = {}; r.rx = {}; r.tr = null }
+  // 档案里的一张卡：卡、谁说、谁有同感、大家写的（带作者）、选的、两真一愿、谁和谁一组、被换掉没有
+  function logEntry(r) {
+    var c = r.card, e = { rk: RK[r.rd || 0], id: c.id, k: c.k, q: c.q, a: c.a || '', b: c.b || '', at: r.cat || 0, st: r.st || '' }
+    if (c.x) e.x = c.x
+    if (c.skip) e.skip = 1
+    if (c.pairs) e.pairs = c.pairs
+    if ((r.me2 || []).length) e.me2 = r.me2.slice()
+    if ((r.ans || []).length) e.ans = r.ans.map(function (x) { return { i: x.i, m: x.m, t: x.t } })
+    if (r.pos && Object.keys(r.pos).length) e.pos = copy(r.pos)
+    if (r.rx && Object.keys(r.rx).length) e.rx = copy(r.rx)
+    if (r.gs && Object.keys(r.gs).length) e.gs = copy(r.gs)
+    if (r.tr) e.tr = { s: r.tr.s.slice(), w: r.tr.w }
+    return e
+  }
+  function clearCard(r) {
+    if (r.card) r.log = (r.log || []).concat([logEntry(r)]).slice(-LOG)
+    r.card = null; r.ans = []; r.st = ''; r.gs = {}; r.me2 = []; r.pos = {}; r.rx = {}; r.tr = null }
 
   // ---------- 每一步 ----------
   // 都是 (房间, 我, 参数, 现在, 我是不是开房的人) → 改房间；返回 fail(...) 不写，返回 { same: true } 什么都没变
@@ -358,6 +385,7 @@ module.exports = function (h) {
       if (!host) return fail('host')
       if (r.ph !== 'lobby') return { same: true }
       r.ph = 'play'; r.rd = 0; clearCard(r); r.a = me.m
+      r.t1 = now
       r.eye = watchRing(r)
       return { ok: true }
     },
@@ -375,7 +403,9 @@ module.exports = function (h) {
       if (!cur) a = r.a && isActive(r, r.a) ? r.a : nextAfter(r, '', now)
       else if ((cur.mode === 'say' || cur.mode === 'truths') && !d.skip) a = nextAfter(r, cur.a, now)
       else a = isActive(r, cur.a) ? cur.a : nextAfter(r, cur.a, now)
+      if (cur && d.skip) cur.skip = 1
       clearCard(r)
+      r.cat = now
       r.card = { id: c.id, k: c.k, q: c.q, mode: c.mode, a: a, b: c.mode === 'say' ? partner(r, a, now) : '' }
       if (c.x) r.card.x = c.x
       if (c.mode === 'duet') r.card.pairs = pairUp(r, now)
@@ -531,6 +561,7 @@ module.exports = function (h) {
       if (r.ph !== 'play') return fail('phase')
       clearCard(r)
       r.ph = 'end'; r.st = 'write'; r.to = assign(r); r.gv = []
+      r.t2 = now
       return { ok: true }
     },
     // 收尾：写给分到的人（一起翻开以前可以改）
@@ -559,7 +590,12 @@ module.exports = function (h) {
     leave: function (r, me, d, now, host) {
       if (me.out) return { same: true }
       me.out = 1
-      if (host) { var next = active(r)[0]; if (next) r.host = next.oid }
+      // 开局的人走了：先交给还在的合办，没有合办就交给最早进来、还在的那位
+      if (me.oid === r.host) {
+        var co = active(r).filter(function (x) { return (r.co || []).indexOf(x.oid) >= 0 })[0]
+        var next = co || active(r)[0]
+        if (next) { r.host = next.oid; r.co = (r.co || []).filter(function (o) { return o !== next.oid }) }
+      }
       settleWrite(r, now); settleEnd(r, now)
       return { ok: true }
     },
@@ -582,6 +618,18 @@ module.exports = function (h) {
       r.open = open
       return { ok: true }
     },
+    // 合办（0.32）：开局的人把房间里的一位设成一起主持（再点一下取消）。最多三位
+    co: function (r, me, d, now, host) {
+      if (!host) return fail('host')
+      var x = okM(d.m) ? byM(r, d.m) : null
+      if (!x || x.ban || x.oid === r.host) return fail('bad')
+      r.co = r.co || []
+      var has = r.co.indexOf(x.oid) >= 0, on = !!d.on
+      if (has === on) return { same: true }
+      if (on && r.co.length >= 3) return fail('full')
+      r.co = on ? r.co.concat([x.oid]) : r.co.filter(function (o) { return o !== x.oid })
+      return { ok: true }
+    },
     // 卡上写「她」还是「TA」
     she: function (r, me, d, now, host) {
       if (!host) return fail('host')
@@ -597,7 +645,9 @@ module.exports = function (h) {
     roomNew: function (st, d, cx) {
       var t = line(d.t, TITLE), n = line(d.n, NICK), av = fileOr(d.av, 'faces', ''), qr = fileOr(d.qr, 'qrs', '')
       if (av === null || qr === null) return Promise.resolve(fail('bad', 'file'))
-      return Promise.all([checkText(cx, t, 1), checkText(cx, n, 1)]).then(function (pass) {
+      // 0.32：有了总主理人以后，只有审核通过的主理人能开局
+      return Promise.all([checkText(cx, t, 1), checkText(cx, n, 1), hooks.canOpen ? hooks.canOpen(st, cx.openid) : true]).then(function (pass) {
+        if (!pass[2]) return fail('nohost')
         if (!pass[0] || !pass[1]) return fail('text')
         var now = cx.now, tries = 0
         function freeCode() {
@@ -728,7 +778,7 @@ module.exports = function (h) {
         return mutateRoom(st, cx, d.id, function (r, me) {
           if (!me) return fail('denied')
           if (me.out) return fail('out')
-          return OPS[d.op](r, me, d, cx.now, me.oid === r.host)
+          return OPS[d.op](r, me, d, cx.now, isHost(r, me.oid))
         })
       })
     },
@@ -739,7 +789,7 @@ module.exports = function (h) {
       var env = d.env === 'release' || d.env === 'develop' ? d.env : 'trial'
       return getRoom(st, d.id).then(function (r) {
         if (!alive(r, cx.now)) return fail('none')
-        if (r.host !== cx.openid) return fail('host')
+        if (!isHost(r, cx.openid)) return fail('host')
         if (r.qrf) return { ok: true, qrf: r.qrf }
         if (!cx.files || !cx.files.wxacode) return fail('off')
         return Promise.resolve().then(function () {
@@ -752,9 +802,10 @@ module.exports = function (h) {
     },
   }
 
-  // 删一个房间：记录、小记录、小程序码图片
+  // 删一个房间：记录、小记录、小程序码图片。玩过的局先存进档案（存不上就先不删，下次再来）
   function drop(st, cx, r) {
-    return st.removeWhere(C_ROOM, { _id: r._id }).then(function () {
+    var keep = hooks.archive && r.ph && r.ph !== 'lobby' ? hooks.archive(st, r) : Promise.resolve()
+    return keep.then(function () { return st.removeWhere(C_ROOM, { _id: r._id }) }).then(function () {
       return r.pk ? st.removeWhere(C_PULSE, { _id: r.pk }) : null
     }).then(function () {
       if (r.qrf && cx.files && cx.files.remove) return cx.files.remove([r.qrf])
@@ -770,5 +821,6 @@ module.exports = function (h) {
     }).then(function () {}, function () {})
   }
 
-  return { actions: actions, OPS: OPS, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
+  function setHooks(x) { Object.keys(x || {}).forEach(function (k) { hooks[k] = x[k] }) }
+  return { actions: actions, OPS: OPS, setHooks: setHooks, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { logEntry: logEntry, isHost: isHost, assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
 }

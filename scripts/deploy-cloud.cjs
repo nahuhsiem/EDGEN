@@ -28,6 +28,8 @@ const { MP_APPID, MP_KEY, WM_ENV, FN = 'wm', RUNTIME = 'Nodejs16.13', MEMORY = '
 const TIMEOUT = process.env.TIMEOUT || (SELFTEST ? '40' : '10')
 // 关自检时写成 0，而不是把这个变量拿掉：传一个空的变量表，云上会原样保留旧的 WM_SELFTEST=1（2026-12-16 实测）
 const VARS = [{ key: 'WM_SELFTEST', value: SELFTEST ? '1' : '0' }]
+// 0.32：总主理人认领用的口令（BOSS_KEY=…，至少 8 位）。只在认领以前需要；口令不进仓库
+if (process.env.BOSS_KEY) VARS.push({ key: 'WM_BOSS_KEY', value: process.env.BOSS_KEY })
 if (!MP_APPID || !MP_KEY) { console.error('缺少 MP_APPID 或 MP_KEY'); process.exit(1) }
 const fnPath = path.join(__dirname, '../cloudfunctions', FN)
 const projectPath = path.join(__dirname, '../dist/build/mp-weixin')
