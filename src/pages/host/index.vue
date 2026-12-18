@@ -21,6 +21,7 @@
           <view class="hs-go in d2">
             <view class="btn" hover-class="btn-h" @click="toRoom">开一局</view>
           </view>
+          <view v-if="!boss && app && app.pay" class="p ctr hs-pay in d2">你开的每一局，要总主理人点了通过才能开始。{{ fee }}</view>
           <view v-if="!(app && app.qr)" class="slip hs-warn in d2">
             <view class="t">还没有放你的微信二维码</view>
             <view class="ft">有人想来下一局时，你点「同意」，她就能扫你的二维码加你。先放一张吧。</view>
@@ -135,12 +136,14 @@
 import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
 import { hostMe, hostApply, wishSet, upQr, widthOf, when, failText, WISH_ST, NAME_LEN, CITY_LEN, SPACE_LEN, HOW_LEN } from '../../store/host'
+import { markIn } from '../../store/invite'
 import { pic } from '../../store/room'
 import { navBox, setTheme, haptic, warm } from '../../store/ui'
 const nav = navBox()
 // 也可能是从别处直接打开的第一页：先把「接着玩」那一套准备好（见 store/ui.js 的 warm）
 onLoad(() => warm())
 const loaded = ref(false), busy = ref(false), err = ref('')
+const fee = ref('')
 const app = ref(null), boss = ref(false), can = ref(false), inbox = ref([]), mine = ref([])
 const editing = ref(false), uploading = ref(false), sending = ref(false)
 const f = reactive({ n: '', city: '', sp: '', how: '', qr: '' })
@@ -150,8 +153,11 @@ const showForm = computed(() => editing.value || (!!app.value && app.value.st ==
 const qrSrc = computed(() => pic(f.qr))
 
 function fill(r) {
+  // 审核通过的主理人和总主理人：算被邀请过
+  if (r.boss || (r.app && r.app.st === 'ok')) markIn()
   app.value = r.app || null
   boss.value = !!r.boss
+  fee.value = r.fee || ''
   can.value = !!r.can
   inbox.value = r.inbox || []
   mine.value = r.mine || []
@@ -235,6 +241,7 @@ function home() { if (getCurrentPages().length > 1) uni.navigateBack(); else uni
 .hs-l { justify-content: flex-start; margin-top: 20rpx; }
 .hs-c { margin-top: 40rpx; }
 .hs-warn { margin-top: 40rpx; }
+.hs-pay { margin-top: 28rpx; }
 .hs-mine { margin-top: 32rpx; }
 .hs-over { color: var(--acc); margin-top: 8rpx; }
 .fld .sm + .inp, .fld .sm + .ta { margin-top: 4rpx; }

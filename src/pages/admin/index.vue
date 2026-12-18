@@ -64,15 +64,27 @@
       <block v-else>
         <view class="lab ctr ad-top">Back Office<text class="z">· 总后台</text></view>
         <view class="ad-tabs">
-          <text v-for="t in TABS" :key="t.k" :class="['pill', tab === t.k && 'on']" @click="pick(t.k)">{{ t.n }}{{ t.k === 'hosts' && waitN ? ' · ' + waitN : '' }}</text>
+          <text v-for="t in TABS" :key="t.k" :class="['pill', tab === t.k && 'on']" @click="pick(t.k)">{{ t.n }}{{ t.k === 'hosts' && waitN ? ' · ' + waitN : '' }}{{ t.k === 'rooms' && passN ? ' · ' + passN : '' }}</text>
         </view>
 
         <!-- 所有局 -->
         <block v-if="tab === 'rooms'">
+          <!-- 每场审核的主理人开的局：等她点通过才能开始 -->
+          <block v-if="home.wait && home.wait.length">
+            <view class="lab ad-sec">等你点通过</view>
+            <view v-for="r in home.wait" :key="'w' + r.id" class="slip">
+              <view class="t">{{ r.t || '没起名字的一局' }}<text class="tag">{{ r.pass === -1 ? '没通过' : '等审核' }}</text></view>
+              <view class="ft">{{ r.hostN || '—' }}{{ r.sp ? ' · ' + r.sp : '' }} · 开房 {{ when(r.born) }} · 现在 {{ r.people }} 人</view>
+              <view class="acts ad-l">
+                <text class="lnk" @click="passRoom(r, 1)">通过</text>
+                <text v-if="r.pass !== -1" class="lnk" @click="passRoom(r, 0)">不通过</text>
+              </view>
+            </view>
+          </block>
           <view class="sm ad-sum">一共 {{ home.roomsN }} 局（还在进行的和档案里的）</view>
           <view v-if="!home.rooms.length" class="p">还没有人开过局。</view>
           <view v-for="r in home.rooms" :key="r.id" class="slip" @click="openRoom(r.id)">
-            <view class="t">{{ r.t || '没起名字的一局' }}<text v-if="r.live" class="tag">进行中</text></view>
+            <view class="t">{{ r.t || '没起名字的一局' }}<text v-if="r.live" class="tag">{{ r.pass === 1 ? '进行中' : r.pass === 0 ? '等审核' : '没通过' }}</text></view>
             <view class="ft">{{ when(r.t1 || r.born) }} · {{ r.hostN || '—' }}{{ r.coN.length ? ' + ' + r.coN.join('、') : '' }}</view>
             <view class="ft">{{ r.people }} 人 · {{ r.cards }} 张卡 · {{ r.gifts }} 句写给彼此的话 · {{ r.both }} 对互相想加</view>
           </view>
@@ -80,9 +92,12 @@
 
         <!-- 主理人申请 -->
         <block v-else-if="tab === 'hosts'">
+          <view class="p ad-sum">通过的主理人默认免费：开了就能玩。改成「每场审核」的人，每开一局都要你在「所有局」里点通过才能开始（收费的，微信转给你）。</view>
+          <view class="fld ad-fee"><view class="sm">收费说明（每场审核的人开局时看到，可以不写）</view><input class="inp" :value="fee" maxlength="140" placeholder="比如：每场 99 元，微信转给 Mei" placeholder-class="ph" @input="(e) => (fee = val(e))" /></view>
+          <view v-if="fee !== feeSaved" class="acts ad-l"><text class="lnk" @click="saveFee">存好收费说明</text></view>
           <view v-if="!home.apps.length" class="p ad-sum">还没有人申请。</view>
           <view v-for="a in home.apps" :key="a.pid" class="slip">
-            <view class="t">{{ a.n }}<text class="tag">{{ APP_ST[a.st] }}</text></view>
+            <view class="t">{{ a.n }}<text class="tag">{{ APP_ST[a.st] }}{{ a.st === 'ok' ? ' · ' + (a.pay ? '每场审核' : '免费') : '' }}</text></view>
             <view class="ft">{{ [a.city, a.sp].filter(Boolean).join(' · ') || '没写城市和空间' }} · {{ when(a.at, false) }}</view>
             <view class="ad-ans">{{ a.how }}</view>
             <view class="ft">{{ a.qr ? '放了微信二维码' : '没放微信二维码' }} · 想来下一局 {{ a.wish }}（同意 {{ a.wishOk }}）</view>
@@ -91,6 +106,7 @@
               <text v-if="a.qr" class="lnk" @click="showQr[a.pid] = !showQr[a.pid]">{{ showQr[a.pid] ? '收起二维码' : '看二维码' }}</text>
               <text v-if="a.st !== 'ok'" class="lnk" @click="setHost(a, 'ok')">通过</text>
               <text v-if="a.st === 'wait'" class="lnk" @click="setHost(a, 'no')">先不</text>
+              <text v-if="a.st === 'ok'" class="lnk" @click="setHost(a, 'ok', a.pay ? 0 : 1)">{{ a.pay ? '改成免费' : '改成每场审核' }}</text>
               <text v-if="a.st === 'ok'" class="lnk" @click="setHost(a, 'off')">停用</text>
             </view>
           </view>
@@ -164,7 +180,7 @@
 // 云上判断是不是总主理人（cloudfunctions/wm/host.js）；第一次用口令认领。
 import { ref, reactive, computed } from 'vue'
 import { onLoad, onShow } from '@dcloudio/uni-app'
-import { adminHome, adminRoom, adminStats, adminExport, hostSet, bossClaim, when, mins, failText, kindName, APP_ST, WISH_ST, RK_NAME } from '../../store/host'
+import { adminHome, adminRoom, adminStats, adminExport, hostSet, roomPass, feeSet, bossClaim, when, mins, failText, kindName, APP_ST, WISH_ST, RK_NAME } from '../../store/host'
 import { pic } from '../../store/room'
 import { navBox, setTheme, haptic, warm } from '../../store/ui'
 const nav = navBox()
@@ -172,16 +188,18 @@ const nav = navBox()
 onLoad(() => warm())
 const TABS = [{ k: 'rooms', n: '所有局' }, { k: 'hosts', n: '主理人' }, { k: 'wish', n: '下一局' }, { k: 'stats', n: '数字' }, { k: 'out', n: '导出' }]
 const state = ref('load'), err = ref(''), tab = ref('rooms'), key = ref('')
-const home = ref({ rooms: [], roomsN: 0, apps: [], wishes: [] })
+const home = ref({ rooms: [], roomsN: 0, apps: [], wishes: [], wait: [], fee: '' })
+const fee = ref(''), feeSaved = ref('')
 const rm = ref(null), stats = ref(null), exporting = ref(false), link = ref('')
 const showQr = reactive({})
 const val = (e) => String((e && e.detail && e.detail.value) || '')
 const waitN = computed(() => home.value.apps.filter((a) => a.st === 'wait').length)
+const passN = computed(() => (home.value.wait || []).filter((r) => r.pass === 0).length)
 
 async function load() {
   state.value = 'load'
   const r = await adminHome()
-  if (r.ok) { home.value = r; state.value = 'home'; if (tab.value === 'stats') loadStats(); return }
+  if (r.ok) { home.value = r; fee.value = feeSaved.value = r.fee || ''; state.value = 'home'; if (tab.value === 'stats') loadStats(); return }
   if (r.code === 'denied') { state.value = 'claim'; return }
   err.value = failText(r); state.value = 'err'
 }
@@ -222,11 +240,27 @@ const acts = computed(() => {
   if (!r) return []
   return ['n', 'h', 'f'].map((rk) => ({ rk, name: RK_NAME[rk], list: r.cardsList.filter((c) => c.rk === rk) })).filter((g) => g.list.length)
 })
-async function setHost(a, st) {
+async function setHost(a, st, pay) {
   haptic()
-  const r = await hostSet(a.pid, st)
+  const r = await hostSet(a.pid, st, pay)
   if (!r.ok) return uni.showToast({ title: failText(r), icon: 'none' })
   a.st = r.st
+  a.pay = r.pay
+}
+async function passRoom(rm1, ok) {
+  haptic()
+  const r = await roomPass(rm1.id, ok)
+  if (!r.ok) return uni.showToast({ title: r.code === 'phase' ? '这一局已经开始了' : failText(r), icon: 'none' })
+  if (r.pass === 1) home.value.wait = home.value.wait.filter((x) => x.id !== rm1.id)
+  else rm1.pass = -1
+  const s = home.value.rooms.find((x) => x.id === rm1.id)
+  if (s) s.pass = r.pass
+  uni.showToast({ title: r.pass === 1 ? '通过了，主理人那边可以开始' : '没通过', icon: 'none' })
+}
+async function saveFee() {
+  const r = await feeSet(fee.value)
+  if (!r.ok) return uni.showToast({ title: failText(r), icon: 'none' })
+  fee.value = feeSaved.value = r.fee
 }
 async function doExport() {
   if (exporting.value) return
@@ -246,6 +280,8 @@ function back() {
 <style>
 .ad-top { margin-top: 64rpx; }
 .ad-go { margin-top: 48rpx; }
+.ad-sec { margin: 8rpx 0 12rpx; }
+.ad-fee { margin-bottom: 8rpx; }
 .ad-tabs { display: flex; flex-wrap: wrap; justify-content: center; margin-top: 28rpx; }
 .ad-tabs .pill { margin: 0 6rpx 16rpx; padding: 0 20rpx; }
 .ad-rows .row .a { font-size: 26rpx; margin: 0; }

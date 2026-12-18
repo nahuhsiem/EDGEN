@@ -1,0 +1,4 @@
+{
+  "desc": "WRMTHS 只接受邀请：不让微信搜索收录任何页面",
+  "rules": [{ "action": "disallow", "page": "*" }]
+}

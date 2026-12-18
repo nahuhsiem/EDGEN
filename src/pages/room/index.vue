@@ -46,7 +46,6 @@
           <text v-if="myPic" class="lnk" @click="noAvatar">不用头像</text>
         </view>
         <view class="fld in d3"><input class="inp c" :value="title" :maxlength="TITLE_ROOM" placeholder="这一局叫什么（可以不写）" placeholder-class="ph" confirm-type="done" @input="titleIn" /><view v-if="titleLong" class="sm ctr rm-warn">{{ TITLE_WARN }}</view></view>
-        <view class="chk c in d3" @click="she = !she"><view :class="['bx', she && 'on']" /><text>今晚都是女生（卡上写「她」）</text></view>
         <view class="sm ctr rm-ok in d3">{{ CONSENT }}开局就是同意。</view>
       </view>
       <view class="foot">
@@ -129,6 +128,12 @@
             </view>
           </view>
           <view class="p ctr rm-lp in d2"><view>朋友打开小程序，点「我有暗号」，</view><view>输入这六个数字就入席。</view></view>
+          <!-- 每场审核的主理人：等总主理人点通过（0.32） -->
+          <view v-if="v.host && v.pass !== 1" class="slip rm-pass in d3">
+            <view class="t">{{ v.pass === -1 ? '这一局没有通过' : '这一局在等审核' }}</view>
+            <view class="ft">{{ v.pass === -1 ? '可以私信总主理人问一下。' : '总主理人点了通过，这里就能开始；大家可以先入席。' }}</view>
+            <view v-if="v.fee && v.pass === 0" class="ft">{{ v.fee }}</view>
+          </view>
         </block>
 
         <!-- ───── 三幕 ───── -->
@@ -510,7 +515,6 @@
               <view v-if="v.ph === 'play'" class="it" @click="menuDo('again')"><text>这一幕从头再来</text><text class="r">翻过的卡重新洗进去</text></view>
             </block>
             <view class="it" @click="menuDo('lock')"><text>{{ v.open ? '锁上这一局' : '打开这一局' }}</text><text class="r">{{ v.open ? '新的人进不来' : '让新的人入席' }}</text></view>
-            <view class="it" @click="menuDo('she')"><text>{{ v.she ? '卡上改写「TA」' : '卡上改写「她」' }}</text><text class="r">{{ v.she ? '今晚不都是女生' : '今晚都是女生' }}</text></view>
             <view class="it" @click="openSheet('kick')"><text>在座的人</text><text class="r">{{ people.length }} 位</text></view>
           </block>
           <view class="it" @click="menuDo('leave')"><text>离开这一局</text><text class="r">用暗号还能回来</text></view>
@@ -529,6 +533,7 @@ import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/u
 import { ACTS, FINALE, PAINTER, KINDS, WORDS, WORDS_MAX, HUES, PALETTE, cardOf, kOf, cardText, cardTextEn, kindEn, poles, wordOf } from '../../store/deck'
 import { R, ME, roomOn, pic, cleanNick, setNick, setHue, setAvatar, dropAvatar, setQr, dropQr, follow, stop, enter, openRoom, peekRoom, joinRoom, saveMeInRoom, go, drawNext, roundLeft, cardsLeft, actDone, roomCodeImg, memOf, nameOf, inRoom, nextOf, units, roomy, tooLong, NICK_LEN, TITLE_LEN, ANS_LEN, GIFT_LEN, TRUTH_LEN, GUESS_MIN } from '../../store/room'
 import { markSeen } from '../../store/seen'
+import { markIn } from '../../store/invite'
 import { noteRoom, gameByKey, mineText } from '../../store/journal'
 import { wishNew, hostMe } from '../../store/host'
 import { saveKeep } from '../../store/keepimg'
@@ -778,6 +783,8 @@ const duetOver = computed(() => duetLeft.value <= 0)
 // 换了一张卡：写了一半的收起来；是「两两」就从现在开始数三分钟；轮到我了轻轻震一下
 watch(() => !!(w.value && w.value.st === 'guess'), (on) => { if (!on && sheet.value === 'guess') sheet.value = '' })
 watch(() => (v.value && v.value.card ? v.value.card.id : ''), (id) => { if (id) markSeen(id) }, { immediate: true })
+// 进过一局 = 被邀请过（首页从此什么都看得到，src/store/invite.js）
+watch(() => !!(v.value && !v.value.out), (yes) => { if (yes) markIn() }, { immediate: true })
 watch(() => (v.value ? v.value.id + ':' + v.value.n : ''), () => {
   draft.value = ''; editing.value = false; foc.value = ''
   tr.s = ['', '', '']; tr.w = -1
@@ -930,7 +937,7 @@ const both = computed(() => (v.value ? (v.value.both || []).map((b) => { const x
 const mainBtn = computed(() => {
   const x = v.value
   if (!x) return null
-  if (x.ph === 'lobby') return x.host ? { t: people.value.length > 1 ? '人到齐了，开始' : '开始', act: 'start' } : null
+  if (x.ph === 'lobby') return x.host ? { t: people.value.length > 1 ? '人到齐了，开始' : '开始', act: 'start', off: x.pass === 0 || x.pass === -1, why: x.pass === -1 ? '这一局没有通过' : '等总主理人点了通过才能开始' } : null
   if (x.ph === 'end') {
     if (!end.value || end.value.st !== 'write') return null
     if (curTo.value) return { t: curTo.value.done ? '改好了' : '写好了', act: 'gift', off: !giftOk.value, why: giftLong.value ? GIFT_WARN : '先写一句给' + ta.value }
@@ -1023,6 +1030,7 @@ function errText(r) {
   if (c === 'none') return '没找到这一局'
   if (c === 'kicked') return '进不了这一局'
   if (c === 'empty') return '还没有人写好'
+  if (c === 'pass') return '等总主理人点了通过才能开始'
   if (c === 'net' || c === 'off') return '连不上，等一下再试'
   return '没成功，再试一次'
 }
@@ -1208,6 +1216,7 @@ onShareAppMessage(() => {
 .rm-code { margin: 20rpx 0 22rpx; }
 .rm-cnt { letter-spacing: .16em; }
 .rm-lp { margin-top: 84rpx; }
+.rm-pass { margin-top: 40rpx; text-align: center; }
 /* 幕间 */
 .rm-actp { margin-top: 36rpx; }
 .rm-note { display: flex; align-items: center; justify-content: center; margin: 24rpx 0 -20rpx; padding: 20rpx 24rpx; font-family: var(--f-zh); font-size: 26rpx; letter-spacing: .14em; color: var(--acc); }

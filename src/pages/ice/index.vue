@@ -17,7 +17,12 @@
       </view>
       <view class="foot in d3">
         <!-- 有一局还没玩完：最上面的按钮是回去接着玩 -->
-        <block v-if="back">
+        <!-- 还没被邀请过：只有「我有暗号」（邀请制，src/store/invite.js） -->
+        <block v-if="!inv">
+          <view class="p ctr hm-inv">WRMTHS 只接受邀请。向带你来的人要六位暗号。</view>
+          <view class="btn" hover-class="btn-h" @click="openCode">我有暗号</view>
+        </block>
+        <block v-else-if="back">
           <view class="btn" hover-class="btn-h" @click="goBack">接着玩<view class="dot" /><text class="u">{{ back.t }}</text></view>
           <view class="btn ghost" hover-class="btn-h" @click="toRoom">开一局</view>
         </block>
@@ -25,7 +30,7 @@
           <view class="btn" hover-class="btn-h" @click="toRoom">开一局</view>
           <view class="btn ghost" hover-class="btn-h" @click="openCode">我有暗号</view>
         </block>
-        <view class="acts">
+        <view v-if="inv" class="acts">
           <text v-if="back" class="lnk" @click="openCode">我有暗号</text>
           <text v-else-if="lastR" class="lnk" @click="backRoom">回到刚才那一局</text>
           <text class="lnk" @click="toSolo">一台手机传着玩</text>
@@ -57,7 +62,6 @@
         <view v-if="preview.length" class="hm-pre">
           <view v-for="x in preview" :key="x.n" class="hm-pi"><view :class="['orb', 'c' + x.c]">{{ x.ini }}</view><text class="hm-pn">{{ x.n }}</text></view>
         </view>
-        <view class="chk c in d3" @click="she = !she"><view :class="['bx', she && 'on']" /><text>今晚都是女生（卡上写「她」）</text></view>
       </view>
       <view class="foot">
         <view class="btn" hover-class="btn-h" @click="begin">{{ fixing ? '改好了，接着玩' : '开始' }}</view>
@@ -142,6 +146,7 @@ import { cardLines, enLines, noteLines } from '../../store/type'
 import { S, parseNames, soloAlive, soloFresh, soloStart, soloNames, soloEnd, soloCard, soloWho, soloNext, soloPair, soloLeft, soloAny, soloOver, soloDraw, soloGo, soloAgain } from '../../store/icebreak'
 import { lastRoom, resumeRoom, roomOn } from '../../store/room'
 import { navBox, picVars, setTheme, haptic, ini, firstHome, VERSION } from '../../store/ui'
+import { invited } from '../../store/invite'
 
 const nav = navBox()
 const mode = ref('home') // home / setup / play
@@ -149,6 +154,7 @@ const lastR = ref(null), alive = ref(false), back = ref(null), fixing = ref(fals
 const codeOpen = ref(false), codeFocus = ref(false), codeIn = ref('')
 const namesIn = ref(''), she = ref(true), menuOpen = ref(false)
 const lightA = ref(true)
+const inv = ref(invited())
 
 onLoad((q) => {
   q = q || {}
@@ -156,12 +162,13 @@ onLoad((q) => {
   uni.hideShareMenu({})
   // #endif
   const first = firstHome()
-  if (q.one === '1') { mode.value = soloAlive() ? 'play' : 'setup'; return }
+  if (q.one === '1' && inv.value) { mode.value = soloAlive() ? 'play' : 'setup'; return }
   if (first) autoResume()
 })
 onShow(() => { look(); setTheme(theme.value, true) })
 // 还有没有没玩完的一局。多人的：半天以内进过、没有自己离开、也还没收完尾；一台手机的：半天以内翻过卡。两边都有，回最近的那一局
 function look() {
+  inv.value = invited()
   const r = roomOn() ? lastRoom() : null
   lastR.value = r
   alive.value = soloAlive()
@@ -270,6 +277,7 @@ onShareAppMessage(() => ({ title: 'WRMTHS · Find your people, not your follower
 .hm-hero { margin-top: 34rpx; font-family: var(--f-en); font-size: 62rpx; line-height: 1.24; letter-spacing: .005em; }
 .hm-s1, .hm-s2 { white-space: nowrap; }
 .hm-s2 { font-style: italic; }
+.hm-inv { margin-bottom: 28rpx; color: var(--soft); }
 .hm-en { margin-top: 36rpx; font-family: var(--f-en); font-style: italic; font-size: 25rpx; line-height: 1.5; letter-spacing: .03em; color: var(--soft); white-space: nowrap; }
 .hm-ver { margin-top: 20rpx; letter-spacing: .2em; opacity: .7; }
 .hm-ct { margin-top: 18rpx; }

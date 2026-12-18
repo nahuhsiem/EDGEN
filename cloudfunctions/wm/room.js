@@ -140,7 +140,7 @@ module.exports = function (h) {
     }).then(function () {}, function () {}) // 只是为了快一点：写不上也不要紧，手机会照常来问
   }
   // 读一个房间、改它、带着版本号写回去；撞车了就重读重来。改完把「给我看的那一份」带回去
-  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt', 'pos', 'rx', 'tr', 'eye', 'pp', 'co', 'log', 't1', 't2', 'cat']
+  var FIELDS = ['t', 'she', 'ph', 'open', 'host', 'mem', 'rd', 'n', 'a', 'card', 'ans', 'st', 'gs', 'me2', 'used', 'to', 'gv', 'wt', 'pos', 'rx', 'tr', 'eye', 'pp', 'co', 'log', 't1', 't2', 'cat', 'pass']
   function mutateRoom(st, cx, id, fn) {
     var tries = 0
     function once() {
@@ -171,6 +171,16 @@ module.exports = function (h) {
       return x.me ? view(x.r, x.me, cx.now) : fail('denied')
     })
   }
+  // 总主理人审核一局（host.js roomPass 用；权限在那边查）。v = 1 通过 / -1 不通过
+  function setPass(st, cx, id, v) {
+    return mutateRoom(st, cx, id, function (r) {
+      if (r.pass !== 0 && r.pass !== -1 && r.pass !== 1) return fail('free') // 不用审核的局
+      if (r.pass === v) return { same: true }
+      if (r.ph !== 'lobby') return fail('phase')
+      r.pass = v
+      return { ok: true }
+    }).then(function (x) { return x && x.ok === false && x.code !== 'denied' ? x : { ok: true, id: id, pass: v } })
+  }
   // 「我还在」：只改 seen 里自己那一格（数据库会合并，不碰别人的、也不改版本号）
   function beat(st, r, m, now) {
     if (now - ((r.seen && r.seen[m]) || 0) < BEAT) return Promise.resolve()
@@ -199,6 +209,8 @@ module.exports = function (h) {
       me: me.m, out: me.out ? 1 : 0, host: isHost(r, me.oid) ? 1 : 0,
       // 开局（按「开始」）的时间：留念卡上写（0.32）
       t1: r.t1 || 0,
+      // 审核（0.32）：1 = 可以开始，0 = 等总主理人审核，-1 = 没通过；fee = 总主理人写的收费说明（只给主持的人）
+      pass: r.pass === 0 || r.pass === -1 ? r.pass : 1,
       // 被请出去的人谁也看不到了（不在名单里，也不能再「想加」她）
       mem: r.mem.filter(function (x) { return !x.ban }).map(function (x) { return memView(r, x, now) }),
       rd: r.rd || 0, n: r.n || 0, a: r.a || '', card: r.card || null, used: r.used || {}, pp: r.pp || {},
@@ -207,6 +219,7 @@ module.exports = function (h) {
       eye: (r.eye && r.eye[me.m]) || '',
     }
     if (isHost(r, me.oid) && r.qrf) v.qrf = r.qrf
+    if (isHost(r, me.oid) && v.pass !== 1) v.fee = r.fee || ''
     var mode = r.card ? r.card.mode : ''
     // 署名写一句，一起翻开：翻开以前只知道谁写好了
     if (mode === 'wall') {
@@ -386,6 +399,8 @@ module.exports = function (h) {
     start: function (r, me, d, now, host) {
       if (!host) return fail('host')
       if (r.ph !== 'lobby') return { same: true }
+      // 0.32：主理人开的局要总主理人审核通过（按场收费，微信转给她）才能开始；0 = 等审核，-1 = 没通过
+      if (r.pass === 0 || r.pass === -1) return fail('pass')
       r.ph = 'play'; r.rd = 0; clearCard(r); r.a = me.m
       r.t1 = now
       r.eye = watchRing(r)
@@ -650,6 +665,8 @@ module.exports = function (h) {
       // 0.32：有了总主理人以后，只有审核通过的主理人能开局
       return Promise.all([checkText(cx, t, 1), checkText(cx, n, 1), hooks.canOpen ? hooks.canOpen(st, cx.openid) : true]).then(function (pass) {
         if (!pass[2]) return fail('nohost')
+        // canOpen 回 true（谁都能开 / 总主理人自己 / 自检）或 { pass: 0, fee }（主理人：这一局要等审核）
+        var gate = pass[2] === true ? null : pass[2]
         if (!pass[0] || !pass[1]) return fail('text')
         var now = cx.now, tries = 0
         function freeCode() {
@@ -667,6 +684,7 @@ module.exports = function (h) {
           var r = { _id: 'r' + rnd(12), code: code, pk: 'p' + rnd(16), rev: 1, at: now, born: now, host: cx.openid, t: t, she: d.she === false || d.she === 0 ? 0 : 1,
             ph: 'lobby', open: true, mem: [{ m: m, oid: cx.openid, n: n, av: av, qr: qr, c: hue(d.c, 0), j: now }], seen: seen,
             rd: 0, n: 0, a: m, card: null, ans: [], st: '', gs: {}, me2: [], used: {}, to: {}, gv: [], wt: [], pos: {}, rx: {}, tr: null, eye: {}, pp: {} }
+          if (gate) { r.pass = 0; r.fee = gate.fee || '' }
           return st.add(C_ROOM, r).then(function () {
             return pulse(st, r, 1)
           }).then(function () {
@@ -824,5 +842,5 @@ module.exports = function (h) {
   }
 
   function setHooks(x) { Object.keys(x || {}).forEach(function (k) { hooks[k] = x[k] }) }
-  return { actions: actions, OPS: OPS, setHooks: setHooks, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { line: line, para: para, logEntry: logEntry, isHost: isHost, assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
+  return { actions: actions, OPS: OPS, setHooks: setHooks, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, setPass: setPass, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { line: line, para: para, logEntry: logEntry, isHost: isHost, assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
 }

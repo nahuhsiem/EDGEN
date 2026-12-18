@@ -18,7 +18,7 @@ module.exports = function (h) {
   var C_ARCH = 'wm_arch' // _id = 房间编号
   var BOSS = 'boss'
   var MAX_BOSS = 3
-  var NAME = 12, CITY = 12, SPACE = 24, HOW = 120, WISH = 60
+  var NAME = 12, CITY = 12, SPACE = 24, HOW = 120, WISH = 60, FEE = 60
   var ST = ['wait', 'ok', 'no', 'off'] // 申请：等审核、通过、先不、停用
   var LOG_MAX = 160
 
@@ -33,16 +33,20 @@ module.exports = function (h) {
   function settle(p) { return p.then(function () {}, function () {}) }
 
   // ---------- 读 ----------
+  function bossDoc(st) { return st.get(C_HOST, BOSS).then(function (b) { return b || null }, function () { return null }) }
   function bossOf(st) { return st.get(C_HOST, BOSS).then(function (b) { return (b && b.oids) || [] }, function () { return [] }) }
   function isBoss(st, oid) { return bossOf(st).then(function (l) { return !!oid && l.indexOf(oid) >= 0 }) }
   function appOf(st, oid) { return st.get(C_HOST, hid(oid)).then(function (a) { return a || null }, function () { return null }) }
-  // 能不能开局：还没有总主理人 = 谁都能开；有了 = 总主理人和审核通过的主理人
+  // 能不能开局：还没有总主理人 = 谁都能开；有了 = 总主理人和审核通过的主理人。
+  // 回 true = 开了就能玩；{ pass: 0, fee } = 主理人开的局，每一场要总主理人审核通过（Mei 按场收费，微信转给她）才能开始；false = 不能开
   function canOpen(st, oid) {
     // 真实环境自检（selftest.js）用的假 openid 都以 zz- 开头；微信给的 openid 不会这样开头，手机也改不了自己的 openid
     if (/^zz-/.test(oid)) return Promise.resolve(true)
-    return bossOf(st).then(function (b) {
+    return bossDoc(st).then(function (bd) {
+      var b = (bd && bd.oids) || []
       if (!b.length || b.indexOf(oid) >= 0) return true
-      return appOf(st, oid).then(function (a) { return !!a && a.st === 'ok' })
+      // 主理人有两种（总主理人在后台给每个人定）：pay = 0 免费（朋友），开了就能玩；pay = 1 每一场要总主理人点通过（收费的，微信转给她）
+      return appOf(st, oid).then(function (a) { return !!a && a.st === 'ok' ? (a.pay ? { pass: 0, fee: bd.fee || '' } : true) : false })
     })
   }
   function allApps(st) { return st.list(C_HOST, {}).then(function (l) { return l.filter(function (x) { return x._id !== BOSS }) }, function () { return [] }) }
@@ -52,7 +56,7 @@ module.exports = function (h) {
   // 一局的档案：房间里的一切，除了 wm_pulse 的编号和小程序码。log = 抽过的每一张卡和卡下的回答（见 room.js 的 logCard）
   function archOf(r) {
     return {
-      t: r.t || '', born: r.born || 0, t1: r.t1 || 0, t2: r.t2 || 0, last: r.at || 0, code: r.code || '',
+      t: r.t || '', born: r.born || 0, pass: r.pass === 0 || r.pass === -1 ? r.pass : 1, t1: r.t1 || 0, t2: r.t2 || 0, last: r.at || 0, code: r.code || '',
       host: r.host || '', co: (r.co || []).slice(), she: r.she ? 1 : 0, ph: r.ph || '', st: r.st || '', rd: r.rd || 0, n: r.n || 0,
       mem: (r.mem || []).map(function (x) { return { m: x.m, oid: x.oid, n: x.n || '', c: x.c || 0, j: x.j || 0, out: x.out ? 1 : 0, ban: x.ban ? 1 : 0 } }),
       log: (r.log || []).concat(r.card ? [room._.logEntry(r)] : []).slice(-LOG_MAX),
@@ -76,7 +80,7 @@ module.exports = function (h) {
   // ---------- 给手机看的 ----------
   function appView(a) {
     if (!a) return null
-    return { pid: a.pid, n: a.n || '', city: a.city || '', sp: a.sp || '', how: a.how || '', qr: a.qr || '', st: a.st, at: a.at || 0, up: a.up || 0 }
+    return { pid: a.pid, n: a.n || '', city: a.city || '', sp: a.sp || '', how: a.how || '', qr: a.qr || '', st: a.st, pay: a.pay ? 1 : 0, at: a.at || 0, up: a.up || 0 }
   }
   function wishForHost(w) { return { id: w._id, n: w.n || '', t: w.t || '', rt: w.rt || '', rb: w.rb || 0, st: w.st, at: w.at || 0 } }
   // 想来的人看到的：同意了才有主理人的二维码
@@ -92,7 +96,7 @@ module.exports = function (h) {
     var nameOf = function (oid) { var x = mem.filter(function (y) { return y.oid === oid })[0]; return x ? x.n : '' }
     var wt = a.wt || [], both = 0
     wt.forEach(function (w) { if (wt.some(function (v) { return v.f === w.to && v.to === w.f })) both++ })
-    return { id: a._id, t: a.t || '', born: a.born || 0, t1: a.t1 || 0, t2: a.t2 || 0, last: a.last || a.at || 0, live: live ? 1 : 0, ph: a.ph || '',
+    return { id: a._id, t: a.t || '', born: a.born || 0, pass: a.pass === 0 || a.pass === -1 ? a.pass : 1, t1: a.t1 || 0, t2: a.t2 || 0, last: a.last || a.at || 0, live: live ? 1 : 0, ph: a.ph || '',
       hostN: nameOf(a.host), coN: (a.co || []).map(nameOf), people: mem.filter(function (x) { return !x.ban }).length,
       cards: (a.log || []).length, gifts: (a.gv || []).length, both: both / 2 }
   }
@@ -187,8 +191,8 @@ module.exports = function (h) {
   var actions = {
     // 主理人这一页：我的申请、我能不能开局、我是不是总主理人、想来我下一局的人、我想去的局
     hostMe: function (st, d, cx) {
-      return Promise.all([bossOf(st), appOf(st, cx.openid), list(st, C_WISH, { oid: cx.openid })]).then(function (x) {
-        var boss = x[0], app = x[1], mine = x[2]
+      return Promise.all([bossDoc(st), appOf(st, cx.openid), list(st, C_WISH, { oid: cx.openid })]).then(function (x) {
+        var bd = x[0], boss = (bd && bd.oids) || [], app = x[1], mine = x[2]
         var me = boss.indexOf(cx.openid) >= 0
         var host = me || (app && app.st === 'ok')
         var byIds = {}
@@ -202,7 +206,7 @@ module.exports = function (h) {
           return forMe.then(function (inbox) {
             inbox.sort(function (a, b) { return (a.st === 'wait' ? 0 : 1) - (b.st === 'wait' ? 0 : 1) || b.at - a.at })
             mine.sort(function (a, b) { return b.at - a.at })
-            return { ok: true, boss: me ? 1 : 0, gate: boss.length ? 1 : 0, can: (!boss.length || host) ? 1 : 0, app: appView(app),
+            return { ok: true, boss: me ? 1 : 0, gate: boss.length ? 1 : 0, fee: (bd && bd.fee) || '', can: (!boss.length || host) ? 1 : 0, app: appView(app),
               inbox: inbox.slice(0, 200).map(wishForHost), mine: mine.slice(0, 50).map(function (w) { return wishForMe(w, function (o) { return qr[o] }) }) }
           })
         })
@@ -279,14 +283,21 @@ module.exports = function (h) {
     // ---------- 总后台（只有总主理人） ----------
     adminHome: function (st, d, cx) {
       return onlyBoss(st, cx, function () {
-        return Promise.all([allApps(st), list(st, C_WISH, {}), allRooms(st, cx.now)]).then(function (x) {
-          var apps = x[0], wishes = x[1], all = x[2]
+        return Promise.all([allApps(st), list(st, C_WISH, {}), allRooms(st, cx.now), bossDoc(st)]).then(function (x) {
+          var apps = x[0], wishes = x[1], all = x[2], bd = x[3]
           apps.sort(function (a, b) { return (a.st === 'wait' ? 0 : 1) - (b.st === 'wait' ? 0 : 1) || b.at - a.at })
           var briefs = all.live.map(function (r) { return roomBrief(Object.assign({ _id: r._id }, archOf(r)), true) })
             .concat(all.arch.filter(function (a) { return all.liveIds.indexOf(a._id) < 0 }).map(function (a) { return roomBrief(a, false) }))
           briefs.sort(function (a, b) { return b.born - a.born })
           var hostWish = function (oid) { var ws = wishes.filter(function (w) { return (w.hosts || []).indexOf(oid) >= 0 }); return { n: ws.length, ok: ws.filter(function (w) { return w.st === 'ok' }).length } }
-          return { ok: true,
+          // 等审核的局：主理人开了、还在大厅、还没被通过的（进行中的才算）
+          var wait = all.live.filter(function (r) { return r.ph === 'lobby' && (r.pass === 0 || r.pass === -1) }).map(function (r) {
+            var b = roomBrief(Object.assign({ _id: r._id }, archOf(r)), true)
+            var app = apps.filter(function (a) { return a.oid === r.host })[0]
+            b.hostN = (app && app.n) || b.hostN; b.sp = (app && app.sp) || ''; b.city = (app && app.city) || ''
+            return b
+          }).sort(function (a, b) { return (a.pass === 0 ? 0 : 1) - (b.pass === 0 ? 0 : 1) || b.born - a.born })
+          return { ok: true, fee: (bd && bd.fee) || '', wait: wait,
             apps: apps.map(function (a) { var v = appView(a); var hw = hostWish(a.oid); v.wish = hw.n; v.wishOk = hw.ok; return v }),
             rooms: briefs.slice(0, Number(d.limit) > 0 ? Math.min(Number(d.limit), 300) : 60), roomsN: briefs.length,
             wishes: wishes.sort(function (a, b) { return b.at - a.at }).slice(0, 100).map(function (w) { var o = wishForHost(w); o.hn = w.hn || ''; return o }),
@@ -295,14 +306,29 @@ module.exports = function (h) {
       })
     },
     // 审核主理人。d = { pid, st: ok / no / off }
+    // d.pay（可以不带）：0 = 免费，开局不用审核；1 = 每一场都要总主理人点通过。新通过的人默认免费
     hostSet: function (st, d, cx) {
       if (!okPid(d.pid) || ST.indexOf(d.st) < 0) return Promise.resolve(fail('bad'))
+      var set = { st: d.st, dec: cx.now }
+      if (d.pay === 0 || d.pay === 1 || d.pay === true || d.pay === false) set.pay = d.pay ? 1 : 0
       return onlyBoss(st, cx, function () {
         return allApps(st).then(function (apps) {
           var a = apps.filter(function (x) { return x.pid === d.pid })[0]
           if (!a) return fail('none')
-          return st.patch(C_HOST, a._id, { st: d.st, dec: cx.now }).then(function () { return { ok: true, pid: a.pid, st: d.st } })
+          return st.patch(C_HOST, a._id, set).then(function () { return { ok: true, pid: a.pid, st: d.st, pay: set.pay === undefined ? (a.pay ? 1 : 0) : set.pay } })
         })
+      })
+    },
+    // 审核一局。d = { id, ok: 1 通过 / 0 不通过 }（钱是微信转给总主理人的，这里只记通过没有）
+    roomPass: function (st, d, cx) {
+      if (!okRoom(d.id)) return Promise.resolve(fail('bad'))
+      return onlyBoss(st, cx, function () { return room.setPass(st, cx, d.id, d.ok ? 1 : -1) })
+    },
+    // 收费说明（主理人开局时看到，比如「每场 99 元，微信转给 Mei」）。d = { t }，可以写空
+    feeSet: function (st, d, cx) {
+      var t = line(d.t, FEE)
+      return onlyBoss(st, cx, function () {
+        return st.patch(C_HOST, BOSS, { fee: t }).then(function () { return { ok: true, fee: t } })
       })
     },
     // 一局的全部。d = { id }

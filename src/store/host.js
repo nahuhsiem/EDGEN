@@ -17,7 +17,9 @@ export const adminHome = () => call('adminHome', { limit: 300 }, 20000)
 export const adminRoom = (id) => call('adminRoom', { id }, 20000)
 export const adminStats = () => call('adminStats', {}, 20000)
 export const adminExport = () => call('adminExport', {}, 30000)
-export const hostSet = (pid, st) => call('hostSet', { pid, st })
+export const hostSet = (pid, st, pay) => call('hostSet', pay === 0 || pay === 1 ? { pid, st, pay } : { pid, st })
+export const roomPass = (id, ok) => call('roomPass', { id, ok: ok ? 1 : 0 })
+export const feeSet = (t) => call('feeSet', { t: t || '' })
 
 const fid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 const extOf = (p) => (/\.png(\?|$)/i.test(String(p)) ? 'png' : 'jpg')
@@ -51,5 +53,5 @@ export const kindName = (k) => KIND_NAME[k] || k
 // 失败的说法
 export function failText(r) {
   const c = (r && r.code) || 'net'
-  return ({ net: '网络不太好，再试一次', off: '要在微信里打开', denied: '没有权限', text: '有字没通过检测，换个说法', bad: '有一项没填好', none: '找不到了', noqr: '先在主理人资料里放上你的微信二维码', own: '这是你自己主持的局', full: '已经满了', nohost: '要先成为主理人' })[c] || '没成功，再试一次'
+  return ({ net: '网络不太好，再试一次', off: '要在微信里打开', denied: '没有权限', text: '有字没通过检测，换个说法', bad: '有一项没填好', none: '找不到了', noqr: '先在主理人资料里放上你的微信二维码', own: '这是你自己主持的局', full: '已经满了', nohost: '要先成为主理人', pass: '这一局要等总主理人点通过' })[c] || '没成功，再试一次'
 }
