@@ -36,18 +36,22 @@ export const KINDS = {
   dare: { code: 'da', mode: 'say', name: '小冒险', en: 'Little Dare', hint: '不想做也没关系：喝一口，换一张。' },
   heart: { code: 'he', mode: 'say', name: '心里话', en: 'Heart to Heart', hint: '慢慢说。大家只听，不评价。' },
   gift: { code: 'gi', mode: 'say', name: '送给{ta}', en: 'For Her', hint: '看着{ta}说。' },
+  // 0.31：问问她。发到云上还是 me（wire）：云函数不用跟着改，旧版本的手机也认得
+  ask: { code: 'as', mode: 'say', wire: 'me', name: '问问{ta}', en: 'Ask Her', hint: '慢慢问，好好听。不想答，可以不答。' },
   // 大家一起
-  word: { code: 'wd', mode: 'wall', name: '一个词', en: 'One Word', how: '每人写一个词，一起翻开。', after: '从最让你好奇的那个词开始，请{ta}说一句。', plus: '想听', max: 8, ph: '一个词' },
+  word: { code: 'wd', mode: 'wall', name: '一个词', en: 'One Word', how: '每人写一个词，一起翻开。', after: '从最让你好奇的那个词开始，请{ta}说一句。', plus: '想听', max: 12, ph: '点这里，写一个词' },
   metoo: { code: 'mt', mode: 'metoo', name: '我也是', en: 'Me Too', how: '是的话，点一下。', after: '点了的人里，谁愿意讲一个？' },
   vote: { code: 'vo', mode: 'vote', name: '第一印象', en: 'First Impressions', how: '每人悄悄选一位，一起揭晓。', after: '被选到最多的人说说：是真的吗？' },
   nod: { code: 'no', mode: 'vote', name: '选一位', en: 'One Name', how: '每人悄悄选一位，一起揭晓。', after: '被选到的人，听一听就好。' },
   truths: { code: 'tr', mode: 'truths', name: '两真一愿', en: 'Two Truths, One Wish', how: '大家来猜：哪一件是愿望？', after: '请{a}讲讲那两件真的，还有这个愿望。' },
   line: { code: 'ln', mode: 'line', name: '光谱', en: 'Spectrum', how: '每人选一个位置，一起揭晓。', after: '站在两头的人，各说一句为什么。' },
-  atlas: { code: 'at', mode: 'wall', name: '地图', en: 'Atlas', how: '每人写一个地方，一起翻开。', after: '「想听」最多的那个地方，先讲。', plus: '想听', max: 16, ph: '一个地方' },
+  // 0.31：调色盘（艺术疗愈里开场常用的「选一种颜色」）。云上就是一张光谱卡（wire），五种颜色 = 五个位置，从暖到冷
+  hue: { code: 'hu', mode: 'line', wire: 'line', name: '调色盘', en: 'Palette', how: '每人选一种颜色，一起揭晓。', after: '每一种颜色，请一位说说：为什么是它。' },
+  atlas: { code: 'at', mode: 'wall', name: '地图', en: 'Atlas', how: '每人写一个地方，一起翻开。', after: '「想听」最多的那个地方，先讲。', plus: '想听', max: 16, ph: '点这里，写一个地方' },
   write: { code: 'wr', mode: 'write', name: '匿名写', en: 'Anonymous', how: '写一句交上去，不显示名字。都写好了，一起猜是谁写的。', after: '写的人愿意的话，多说两句。' },
-  only: { code: 'on', mode: 'wall', name: '只有我', en: 'Only Me', how: '写好一起翻开。别人也做过，就点「我也是」。', after: '没人点「我也是」的，就是真的只有你。讲讲看。', plus: '我也是', max: 30, ph: '我……' },
+  only: { code: 'on', mode: 'wall', name: '只有我', en: 'Only Me', how: '写好一起翻开。别人也做过，就点「我也是」。', after: '没人点「我也是」的，就是真的只有你。讲讲看。', plus: '我也是', max: 40, ph: '点这里写：我……' },
   duet: { code: 'du', mode: 'duet', name: '两两', en: 'Duet', how: '两个人一组，三分钟。', after: '回到桌上：每人用一句话，介绍刚才的{ta}。', afterDeep: '回到桌上。刚才听到的，留在两个人之间。' },
-  pact: { code: 'pa', mode: 'wall', name: '约定', en: 'Pact', how: '写好一起翻开。想一起的，点「算我一个」。', after: '有人「算我一个」的，现在就约个时间。', plus: '算我一个', max: 30, ph: '我想……' },
+  pact: { code: 'pa', mode: 'wall', name: '约定', en: 'Pact', how: '写好一起翻开。想一起的，点「算我一个」。', after: '有人「算我一个」的，现在就约个时间。', plus: '算我一个', max: 40, ph: '点这里写：我想……' },
 }
 export const SAY_KINDS = Object.keys(KINDS).filter((k) => KINDS[k].mode === 'say')
 
@@ -63,7 +67,7 @@ const D = {
     ['guess', '猜猜{b}最拿手的一道菜，或者最常点的外卖。', "Guess {b}'s signature dish, or most-ordered takeout."],
     ['guess', '猜猜{b}做过的第一份工作是什么？越离谱越好。', "Guess {b}'s very first job. The wilder the better."],
     ['guess', '猜猜{b}会说几种语言？哪一种是吵架用的？', 'Guess how many languages {b} speaks, and which one is for arguing.'],
-    ['me', '你的名字（或者英文名）是怎么来的？', 'How did you get your name, or the one you go by?'],
+    ['me^', '你的名字（或者英文名）是怎么来的？', 'How did you get your name, or the one you go by?'],
     ['me', '最近一次笑到停不下来，是因为什么？', "The last time you laughed until you couldn't stop?"],
     ['me', '你住过的地方里，哪个房间你最想念？', "Of all the places you've lived, which room do you miss most?"],
     ['me', '说一笔你花得最值的小钱。', 'The best small money you ever spent.'],
@@ -73,14 +77,14 @@ const D = {
     ['me', '你做过最说走就走的一件事？', "The most spontaneous thing you've ever done."],
     ['me', '你在朋友里通常是哪个角色：组局的、订餐厅的、迟到的，还是负责笑的？', 'In your friend group, are you the planner, the one who books, the late one, or the one who laughs?'],
     ['me', '说一个你坚持了很多年、没什么道理的小习惯。', "A small habit you've kept for years for no good reason."],
-    ['me', '你今天是怎么坐到这一桌的？说说你和带你来的那个人。', 'How did you end up at this table? Tell us about you and whoever brought you.'],
-    ['me', '如果今晚必须为这一桌点一首歌，你点哪首？', 'If you had to put on one song for this table tonight, which one?'],
+    ['me^', '你今天是怎么坐到这一桌的？说说你和带你来的那个人。', 'How did you end up at this table? Tell us about you and whoever brought you.'],
+    ['me$', '如果今晚必须为这一桌点一首歌，你点哪首？', 'If you had to put on one song for this table tonight, which one?'],
     ['all', '数到三，一起指向最可能明天就飞去另一个国家的人。被指最多的，说说上一次。', "On three, point at whoever's most likely to fly to another country tomorrow. Most-pointed tells us about the last time."],
     ['all', '从轮到的人开始，每人报出自己住过的所有城市，看谁和谁重叠了。', "Starting with whoever's turn it is, name every city you've lived in. See who overlaps."],
-    ['all', '一分钟内，找出这一桌所有人都有的一个共同点，越冷门越好。', 'In one minute, find one thing everyone here has in common. The more obscure the better.'],
+    ['all$', '一分钟内，找出这一桌所有人都有的一个共同点，越冷门越好。', 'In one minute, find one thing everyone here has in common. The more obscure the better.'],
     ['all', '每人轮流说一件「我从来没有……」，做过的人举杯喝一口。', 'Take turns: "I have never..." Anyone who has, takes a sip.'],
-    ['all', '每人给右手边的人倒一点喝的，然后一起举杯，用各自会的语言说「干杯」。', 'Pour for the person on your right, then toast in every language you know.'],
-    ['all', '数到三，一起指向最会挑餐厅的人。下一次的局，{ta}来选。', 'On three, point at whoever picks the best restaurants. Next time, that person chooses.'],
+    ['all^', '每人给右手边的人倒一点喝的，然后一起举杯，用各自会的语言说「干杯」。', 'Pour for the person on your right, then toast in every language you know.'],
+    ['all$', '数到三，一起指向最会挑餐厅的人。下一次的局，{ta}来选。', 'On three, point at whoever picks the best restaurants. Next time, that person chooses.'],
     ['dare', '把相册里最近一张「没发出去」的照片给大家看，说说为什么没发。', "Show the most recent photo you didn't post, and say why."],
     ['dare', '用你会的另一种语言（或者方言），说一句你最喜欢的话，再翻译。', 'Say your favourite line in another language or dialect, then translate.'],
     ['dare', '模仿一下你妈妈（或者老板）给你发语音的样子。', 'Do an impression of your mum (or your boss) leaving you a voice message.'],
@@ -92,9 +96,9 @@ const D = {
     ['gift', '凭直觉，送{b}一个{ta}可能会喜欢的地方：一座城市、一家店都行。', 'On instinct, recommend {b} one place: a city, a shop, anything.'],
     ['gift', '猜一个{b}的隐藏技能，再请{ta}说说对不对。', 'Guess a hidden talent of {b}, then ask if you got it right.'],
     // 大家一起
-    ['word', '用一个词，说说此刻的自己。', 'One word for how you arrive tonight.'],
-    ['word', '用一个词，形容你的这一周。', 'One word for your week.'],
-    ['metoo', '我今天出门前，至少换过一次衣服。', 'I changed outfits at least once before coming tonight.'],
+    ['word^', '用一个词，说说此刻的自己。', 'One word for how you arrive tonight.'],
+    ['word^', '用一个词，形容你的这一周。', 'One word for your week.'],
+    ['metoo^', '我今天出门前，至少换过一次衣服。', 'I changed outfits at least once before coming tonight.'],
     ['metoo', '我一个人去看过电影。', "I've gone to the movies alone."],
     ['metoo', '我会给家里的植物、车或者行李箱起名字。', 'I name my plants, my car or my suitcase.'],
     ['metoo', '我在不会说当地语言的地方，迷过路。', "I've been lost somewhere I couldn't speak the language."],
@@ -102,7 +106,7 @@ const D = {
     ['metoo', '我搬过五次以上的家。', "I've moved more than five times."],
     ['metoo', '我曾经为了一顿饭，专门去一座城市。', "I've travelled to a city just for a meal."],
     ['metoo', '我有一个家里人不知道的小爱好。', "I have a hobby my family doesn't know about."],
-    ['metoo', '我来之前，其实有一点点紧张。', 'I was a little nervous before coming.'],
+    ['metoo^', '我来之前，其实有一点点紧张。', 'I was a little nervous before coming.'],
     ['metoo', '飞机起飞的时候，我会偷偷许愿。', 'I make a secret wish when the plane takes off.'],
     ['metoo', '我在凌晨四点的机场或者车站等过车。', "I've waited at an airport or station at 4 a.m."],
     ['metoo', '我至今留着一张很多年前的票根。', 'I still keep a ticket stub from years ago.'],
@@ -115,25 +119,88 @@ const D = {
     ['truths', '写三件关于你的事：两件真的，一件是你希望是真的。', 'Three things about you: two true, one you wish were true.'],
     ['truths', '旅途版：三件你在路上做过的事。两件真的，一件是你还想做的。', "Travel edition: three things you've done on the road. Two true, one still on your list."],
     ['line', '旅行的时候，你是哪一种？', 'When you travel, which are you?', '做好攻略|落地再说', 'Plan everything|Figure it out there'],
-    ['line', '周五晚上，你更想要哪一种？', 'Friday night: which do you want more?', '一桌人的局|一个人的沙发', 'A full table|My own sofa'],
-    ['line', '认识新朋友的时候，你通常是？', 'Meeting new people, you usually...', '先开口的|等别人开口的', 'Speak first|Wait'],
+    ['line^', '周五晚上，你更想要哪一种？', 'Friday night: which do you want more?', '一桌人的局|一个人的沙发', 'A full table|My own sofa'],
+    ['line^', '认识新朋友的时候，你通常是？', 'Meeting new people, you usually...', '先开口的|等别人开口的', 'Speak first|Wait'],
     ['line', '点菜的时候，你是？', 'When you order...', '永远点那一道|每次都试新的', 'Always the same dish|Something new every time'],
     ['write', '你小时候最想成为什么？', 'What did you want to be as a kid?'],
     ['write', '你相册里最近的一张照片，拍的是什么？', 'The most recent photo in your camera roll: what is it?'],
     ['write', '你做过最离谱的一份工，或者一件差事，是什么？', "The most ridiculous job or errand you've ever done."],
     ['write', '如果明天突然多出一整天，你第一件事做什么？', "If tomorrow came with a free extra day, what's the first thing you'd do?"],
     ['write', '你最常被别人误会成哪一种人？', 'What do people most often mistake you for?'],
-    ['only', '写一件事：你觉得在座只有你做过。', 'Write one thing you think only you, at this table, have done.'],    ['duet', '互相猜：早起还是熬夜，咖啡还是茶，做计划还是说走就走？', 'Guess about each other: early bird or night owl, coffee or tea, planner or just-go?'],
+    ['only', '写一件事：你觉得在座只有你做过。', 'Write one thing you think only you, at this table, have done.'],
+    ['duet', '互相猜：早起还是熬夜，咖啡还是茶，做计划还是说走就走？', 'Guess about each other: early bird or night owl, coffee or tea, planner or just-go?'],
     ['duet', '各挑一张手机里最近拍的、愿意给人看的照片，讲讲它背后的事。', "Each pick a recent photo on your phone you're happy to show, and tell the story behind it."],
     ['duet', '各用一分钟介绍自己，但是不许提工作。', 'One minute each to introduce yourself. No mentioning work.'],
     ['duet', '一起找出：一件你们都受不了的小事，和一样都偷偷喜欢的东西。', 'Find together: one small thing you both can\'t stand, and one thing you both secretly love.'],
+    // ── 0.31 加的：从艺术疗愈里取材（颜色、意象、物件、感官、被看见），还有「问问她」和「调色盘」。轮到谁说的在前 ──
+    ['guess', '猜猜{b}的家里，哪一种颜色最多？', "Guess the colour there's most of in {b}'s home."],
+    ['guess', '猜猜{b}如果去学一门手艺，会选什么：陶艺、花艺、木工，还是调酒？', 'Guess the craft {b} would take up: pottery, flowers, woodwork, or cocktails?'],
+    ['guess', '猜猜{b}的相册里，哪一种照片最多：人、食物、天空，还是截图？', "Guess what fills {b}'s camera roll: people, food, skies, or screenshots?"],
+    ['guess', '猜猜{b}早上醒来，做的第一件事是什么？', 'Guess the first thing {b} does after waking up.'],
+    ['guess', '猜猜{b}上学的时候，最喜欢哪一门课？', "Guess {b}'s favourite subject at school."],
+    ['guess', '猜猜{b}会为了什么，排一个小时的队？', 'Guess what {b} would queue an hour for.'],
+    ['me', '你小时候的房间是什么样的？墙上有什么？', 'What was your childhood bedroom like? What was on the walls?'],
+    ['me', '哪一种颜色，你小时候不喜欢，现在很喜欢？', 'A colour you disliked as a kid and love now.'],
+    ['me', '你身上（或者包里）哪一样东西，跟了你最久？', 'What on you, or in your bag, has been with you the longest?'],
+    ['me', '说一件让你站着看了很久的作品：一幅画、一栋楼、一部电影都算。', 'A work you stood in front of for a long time: a painting, a building, a film.'],
+    ['me', '最近一次让你觉得「真好看」的东西是什么？', 'The last thing that made you think: how beautiful.'],
+    ['me', '如果给你一面空墙，你会挂什么？', 'Given one empty wall, what would you hang?'],
+    ['me', '你的手，最会做的一件事是什么？', 'What are your hands best at?'],
+    ['all^', '环顾四周：每人说一样这个房间里，你觉得好看的东西。', 'Look around: each name one thing in this room you find beautiful right now.'],
+    ['all', '每人用手机拍一张此刻的桌面，不许摆。放在一起看：哪一张最像今晚？', 'Each take one unposed photo of the table right now. Side by side: which one feels most like tonight?'],
+    ['all', '从轮到的人开始，一人说一种颜色，凑出今晚这一桌的调色盘。', "Starting with whoever's turn it is, each add one colour to build this table's palette."],
+    ['all$', '一起给今晚这一桌起个名字，像给一个展览起名字。', "Together, name this table, the way you'd title an exhibition."],
+    ['dare', '用十秒钟，在餐巾纸（或者手机）上画{b}。画得越不像越好。', 'Ten seconds to draw {b}, on a napkin or your phone. The less accurate the better.'],
+    ['dare', '翻出相册里一张最像「此刻的你」的照片，给大家看。', 'Find the photo in your camera roll that feels most like you right now, and show us.'],
+    ['dare', '闭上眼睛十秒钟，然后说出你听到的三种声音。', 'Close your eyes for ten seconds, then name three sounds you heard.'],
+    ['gift', '送{b}一种颜色。说说为什么是它。', 'Give {b} a colour, and say why.'],
+    ['gift', '如果{b}是一种天气，你觉得是什么？', 'If {b} were weather, what would it be?'],
+    ['gift', '凭第一印象，给{b}配一首歌，或者一种歌。', 'On first impression, pair {b} with a song, or a kind of song.'],
+    ['ask', '问{b}一个问题：你一进门就想问的那个。', "Ask {b} the thing you've wanted to ask since you walked in."],
+    ['ask', '问{b}：最近什么事，让你一想到就开心？', "Ask {b}: what's making you happy lately, just thinking of it?"],
+    ['ask', '请{b}问你一个问题，什么都可以。你来答。', 'Invite {b} to ask you one question, anything at all. You answer.'],
+    ['ask', '问{b}：你今天过得怎么样？要听真的版本。', 'Ask {b}: how was your day? The real version.'],
+    // 大家一起
+    ['hue^', '选一种颜色，代表此刻的你。', 'Pick the colour of how you arrive tonight.'],
+    ['hue^', '你的这一周，是哪一种颜色？', 'What colour has your week been?'],
+    ['word^', '如果此刻的心情是一种天气，是什么？', 'If your mood right now were weather, what would it be?'],
+    ['word', '用一种味道，形容你的今天。', 'One flavour for your day.'],
+    ['word', '如果你是一种材质，会是什么？丝、陶、玻璃、羊毛、木头……', 'If you were a material: silk, clay, glass, wool, wood... which?'],
+    ['word^', '一天里，你最喜欢哪一段光？', 'Which light of the day is yours?'],
+    ['word', '用一种声音，形容你住的城市。', 'One sound for the city you live in.'],
+    ['metoo', '我小时候很爱画画，后来不知道什么时候停了。', 'I loved drawing as a kid, and somewhere along the way I stopped.'],
+    ['metoo', '我会因为一家店的灯光好看，就走进去。', "I've walked into a place just because the light was beautiful."],
+    ['metoo', '我手机里，有一个只给自己看的相册。', "There's an album on my phone that's only for me."],
+    ['metoo', '我一个人在美术馆，待过一整个下午。', "I've spent a whole afternoon alone in a museum."],
+    ['metoo', '闻到某种味道，我会一下子回到小时候。', 'A certain smell can take me straight back to childhood.'],
+    ['metoo', '我曾经因为一首歌，在路上停下来。', 'A song has stopped me in the street.'],
+    ['metoo', '在某座城市里，我有一个只属于自己的角落。', "In some city, there's a corner that's only mine."],
+    ['vote', '凭第一印象：谁小时候的房间，墙上贴得最满？', 'First impression: whose childhood bedroom walls were the most covered?'],
+    ['vote', '凭第一印象：谁最可能站在一幅画前面，看到掉眼泪？', "First impression: who'd be moved to tears in front of a painting?"],
+    ['vote', '凭第一印象：谁的家里，颜色最多？', 'First impression: whose home has the most colour?'],
+    ['vote$', '凭第一印象：谁最可能记住今晚每个人说过的话？', "First impression: who'll remember everything that was said tonight?"],
+    ['vote', '凭第一印象：谁会把一趟旅行，拍成一部好看的小电影？', "First impression: who'd turn a trip into a beautiful little film?"],
+    ['line', '逛美术馆的时候，你是？', 'In a museum, you...', '一件一件慢慢看|直奔最想看的那件', 'See every piece slowly|Head straight for the one'],
+    ['line', '你的书桌更像？', 'Your desk is more...', '空空的|满满的', 'Bare|Gloriously full'],
+    ['line', '有人拿出相机的时候，你更常是？', 'When a camera comes out, you are...', '拍的那个|被拍的那个', 'Behind it|In front of it'],
+    ['line', '你喜欢的颜色，更靠近哪一边？', 'Your colours lean...', '黑白灰|越鲜艳越好', 'Black, white, grey|The brighter the better'],
+    ['write', '你小时候最常画的东西是什么？', 'What did you draw most as a child?'],
+    ['write', '开会或者打电话的时候，你会在纸上乱画什么？', 'What do you doodle during meetings or calls?'],
+    ['write', '如果把你的今天画成一幅画，画的名字叫什么？', "If today were a painting, what's its title?"],
+    ['write', '你家里最舍不得扔的一样东西是什么？', "The one thing at home you can't throw away."],
+    ['only', '写一样东西：你觉得在座只有你在收藏。', 'Write something you think only you, at this table, collect.'],
+    ['only', '写一个地方：你觉得在座只有你去过。', 'Write a place you think only you, at this table, have been.'],
+    ['truths', '物件版：三样你拥有的东西。两样真的，一样是你一直想要的。', "Objects edition: three things you own. Two true, one you've always wanted."],
+    ['duet', '各送对方一种颜色，再说为什么是它。', 'Give each other a colour, and say why that one.'],
+    ['duet', '各拿出身上的一样小东西，讲讲它是怎么来的。', 'Each take out one small thing you have on you, and tell where it came from.'],
+    ['duet', '互相猜：对方的家是什么样的？各猜三个细节，再对答案。', "Guess each other's home: three details each, then compare notes."],
   ],
   // ───────────── II 熟络 · Golden Hour ─────────────
   h: [
-    ['me', '哪座城市，把你变成了另一个人？', 'Which city turned you into someone else?'],
+    ['me^', '哪座城市，把你变成了另一个人？', 'Which city turned you into someone else?'],
     ['me', '说一件你这两年彻底改变了看法的事。', "Something you've completely changed your mind about in the last two years."],
     ['me', '你做过最「不划算」、但一点也不后悔的决定是什么？', "The least sensible decision you've never regretted."],
-    ['me', '你在做什么的时候，会完全忘了时间？', 'What makes you lose track of time?'],
+    ['me^', '你在做什么的时候，会完全忘了时间？', 'What makes you lose track of time?'],
     ['me', '说一次你一个人在外面，突然觉得「我可以」的时刻。', 'A moment, out there on your own, when you suddenly thought: I can do this.'],
     ['me', '你现在做的事，和十八岁的你想的一样吗？', 'Is what you do now anything like what you imagined at eighteen?'],
     ['me', '你最近在悄悄努力的一件事是什么？', 'What are you quietly working on right now?'],
@@ -152,10 +219,10 @@ const D = {
     ['guess', '猜猜{b}心情不好的时候，会去哪里待着？', 'Guess where {b} goes when the day has gone wrong.'],
     ['guess', '猜猜{b}最想重新过一遍的是哪一年？', 'Guess the year {b} would live all over again.'],
     ['guess', '猜猜{b}上一次哭，是因为感动、生气，还是一部电影？', "Guess {b}'s last cry: moved, furious, or a film?"],
-    ['all', '每人说一样最近让自己变好一点的东西：一本书、一个习惯、一个人，都行。', "Each name one thing that's made you a little better lately: a book, a habit, a person."],
+    ['all^', '每人说一样最近让自己变好一点的东西：一本书、一个习惯、一个人，都行。', "Each name one thing that's made you a little better lately: a book, a habit, a person."],
     ['all', '数到三，一起指向最可能哪天突然开一家自己的店的人。{ta}想开什么？', "On three, point at whoever's most likely to open a place of their own one day. What would it be?"],
     ['all', '每人说一个自己踩过的坑，免费送给大家当经验。', 'Each share one mistake you paid for, free of charge to the table.'],
-    ['all', '一起决定：如果这一桌合开一家店，卖什么，叫什么名字？', "Decide together: if this table opened a shop, what would it sell and what's it called?"],
+    ['all$', '一起决定：如果这一桌合开一家店，卖什么，叫什么名字？', "Decide together: if this table opened a shop, what would it sell and what's it called?"],
     ['all', '每人推荐一样「小众但真的好」的东西：一家店、一个播客、一条路线。', 'Each recommend something niche but truly good: a shop, a podcast, a route.'],
     ['dare', '翻出手机里你最喜欢的一张自己拍的照片，讲讲那一天。', 'Find your favourite photo you took yourself, and tell us about that day.'],
     ['dare', '现在就给一个很久没联系的朋友发一句：「突然想到你」。', 'Right now, text a friend you haven\'t spoken to in ages: "Just thought of you."'],
@@ -166,19 +233,19 @@ const D = {
     ['heart', '这几年，你学会了对什么说「不」？', 'What have you learned to say no to?'],
     ['heart', '你身上有哪一点，是从妈妈或者外婆那里来的？', 'What in you came from your mother or your grandmother?'],
     ['heart', '你对「野心」这个词，是什么感觉？', 'How do you feel about the word "ambition"?'],
-    ['gift', '告诉{b}：{ta}今晚说的哪句话，你记住了。', "Tell {b} which line from tonight you'll remember."],
+    ['gift$', '告诉{b}：{ta}今晚说的哪句话，你记住了。', "Tell {b} which line from tonight you'll remember."],
     ['gift', '说说{b}身上，你想偷学的一点。', "Name something about {b} you'd like to steal."],
     ['gift', '如果{b}开一家店，你觉得会是什么样的？描述给{ta}听。', 'If {b} opened a shop, what would it be? Describe it.'],
     ['gift', '给{b}推荐一样东西，并说说为什么觉得适合{ta}。', 'Recommend {b} one thing, and say why it fits.'],
     // 大家一起
-    ['line', '做决定的时候，你更靠近哪一边？', 'When you decide, where do you stand?', '想清楚再动|先动了再说', 'Think it through|Leap first'],
-    ['line', '对你来说，「家」更像是？', '"Home", for you, is more...', '一个地方|几个人', 'A place|A few people'],
+    ['line^', '做决定的时候，你更靠近哪一边？', 'When you decide, where do you stand?', '想清楚再动|先动了再说', 'Think it through|Leap first'],
+    ['line^', '对你来说，「家」更像是？', '"Home", for you, is more...', '一个地方|几个人', 'A place|A few people'],
     ['line', '工作在你生活里的位置？', 'Where does work sit in your life?', '只是工作|就是我', "Just a job|It's who I am"],
     ['line', '遇到很喜欢的城市，你会？', 'When you fall for a city...', '搬去住一阵|记在心里就好', 'Move there for a while|Keep it as a memory'],
     ['line', '钱对你来说，更像是？', 'Money, to you, is more...', '安全感|自由', 'Safety|Freedom'],
-    ['atlas', '一个你想再回去住一个月的地方。', "A place you'd go back to for a month."],
+    ['atlas^', '一个你想再回去住一个月的地方。', "A place you'd go back to for a month."],
     ['atlas', '一个改变过你的地方。', 'A place that changed you.'],
-    ['atlas', '你心里的下一个目的地。', 'The next destination on your mind.'],
+    ['atlas^', '你心里的下一个目的地。', 'The next destination on your mind.'],
     ['atlas', '一个不是家乡、却最像家的地方。', "A place that feels like home but isn't your hometown."],
     ['write', '你最近一次被陌生人温暖到，是因为什么？', "The last time a stranger's kindness got to you."],
     ['write', '你做过最勇敢的一个小决定是什么？', "The bravest small decision you've made."],
@@ -186,19 +253,19 @@ const D = {
     ['write', '如果可以马上学会一样本事，你选什么？', 'If you could master one skill instantly, what would it be?'],
     ['write', '你理想中，一个普通的星期二是怎么过的？', 'Your ideal ordinary Tuesday.'],
     ['write', '一句你很想对二十岁的自己说的话。', "One line you'd say to yourself at twenty."],
-    ['metoo', '我一个人旅行过。', "I've travelled alone."],
+    ['metoo^', '我一个人旅行过。', "I've travelled alone."],
     ['metoo', '我辞过一份别人眼里「很好」的工作。', "I've quit a job everyone else thought was great."],
     ['metoo', '我在一个谁也不认识的城市，从头开始过。', "I've started over in a city where I knew no one."],
     ['metoo', '我为自己做过一个家里人不太理解的决定。', "I've made a choice my family didn't quite understand."],
     ['metoo', '我有一位认识十年以上的朋友。', 'I have a friend of more than ten years.'],
     ['metoo', '我自己创过业，或者认真想过。', "I've started something of my own, or seriously thought about it."],
-    ['metoo', '我最近开始学一样新东西。', "I've recently started learning something new."],
+    ['metoo^', '我最近开始学一样新东西。', "I've recently started learning something new."],
     ['metoo', '我很容易被小事感动到哭。', 'Small things make me cry easily.'],
     ['metoo', '在朋友里，我常常是听别人说话的那个。', "Among friends, I'm usually the listener."],
     ['metoo', '有过一段时间，我不知道下一步往哪走。', "There was a time I didn't know what came next."],
     ['nod', '现在看：在座谁最可能第一个出书？', "Now that we've talked: who'll be the first to publish a book?"],
-    ['nod', '谁最可能把今晚这一桌人，变成一个长期的局？', "Who's most likely to turn this table into a regular thing?"],
-    ['nod', '你最想听谁，讲一整晚{ta}的故事？', 'Whose stories would you listen to all night?'],
+    ['nod$', '谁最可能把今晚这一桌人，变成一个长期的局？', "Who's most likely to turn this table into a regular thing?"],
+    ['nod$', '你最想听谁，讲一整晚{ta}的故事？', 'Whose stories would you listen to all night?'],
     ['nod', '遇到麻烦的时候，你觉得在座打给谁最靠谱？', 'In a crisis, who here would you call?'],
     ['truths', '工作版：三件你做过的事。两件真的，一件是你希望自己做过的。', "Work edition: three things you've done. Two true, one you wish you had."],
     ['truths', '童年版：三件你小时候的事。两件真的，一件是你希望发生过的。', 'Childhood edition: three things from when you were little. Two true, one you wish had happened.'],
@@ -208,6 +275,71 @@ const D = {
     ['duet', '各讲一座住过的城市：它教会了你什么？', "Each name a city you've lived in. What did it teach you?"],
     ['duet', '互相问：「你现在最想学会的一件事是什么？」再问一句：是什么拦着你？', 'Ask each other: "What do you most want to learn right now?" Then ask: what\'s stopping you?'],
     ['only', '写一个你的冷门本事：你觉得在座只有你会。', 'A niche skill you think only you, at this table, have.'],
+    // ── 0.31 加的：从艺术疗愈里取材（颜色、意象、物件、感官、被看见），还有「问问她」和「调色盘」。轮到谁说的在前 ──
+    ['me', '说一件你一直带在身边的旧东西。它为什么还在？', 'An old thing you still carry with you. Why is it still here?'],
+    ['me', '如果把你这几年画成一幅画，画面上最大的那一块是什么？', 'If the last few years were a painting, what takes up most of the canvas?'],
+    ['me', '你是在哪里，第一次觉得「我属于这里」？', 'Where did you first feel: I belong here?'],
+    ['me', '你的家里，哪个角落最像你？', 'Which corner of your home is most you?'],
+    ['me', '说一个你亲手布置过、很喜欢的空间。', 'A space you set up yourself and loved.'],
+    ['me', '有没有一本书、一部电影、一幅画或者一首歌，改变过你的一个决定？', 'Has a book, film, painting or song ever changed a decision of yours?'],
+    ['me', '你做事的「手感」是跟谁学的？', 'Who taught you the feel of doing things well?'],
+    ['me', '说一样别人觉得普通、你却觉得很美的东西。', 'Something others find ordinary and you find beautiful.'],
+    ['me', '这几年，哪一件事，你做得越来越像自己？', 'What have you been making more and more your own?'],
+    ['guess', '猜猜{b}如果办一个展览，主题会是什么？', 'Guess the theme, if {b} curated an exhibition.'],
+    ['guess', '猜猜{b}的家里，最显眼的一样东西是什么？', "Guess the most striking object in {b}'s home."],
+    ['guess', '猜猜{b}一个人待着的时候，是在充电，还是在耗电？', 'Guess whether time alone charges {b} up or wears {ta} down.'],
+    ['guess', '猜猜{b}最近一次冲动消费，买的是什么？', "Guess {b}'s latest impulse buy."],
+    ['guess', '猜猜{b}做决定的时候，听心里的，还是听表格的？', 'Guess how {b} decides: by gut, or by spreadsheet?'],
+    ['all', '每人说一个最近看到、还留在心里的画面：一部电影、一张照片、路上的一幕。', 'Each share an image still with you: from a film, a photo, something seen on the street.'],
+    ['all', '每人说一样自己做的、想让大家尝一尝（或者看一看）的东西。', "Each name one thing you make that you'd love this table to taste, or see."],
+    ['all$', '每人说一句：「我以前以为……，现在觉得……」', 'One each: "I used to think... Now I think..."'],
+    ['dare', '翻出一张你自己拍的、最想放大挂在墙上的照片。', "Find the photo you took yourself that you'd most like to print large and hang."],
+    ['dare', '用手比划出你现在生活的形状。大家猜猜是什么意思。', 'Shape your life right now with your hands. Let the table guess what it means.'],
+    ['dare', '把你最近听得最多的一首歌，放十五秒给大家听。', 'Play us fifteen seconds of your most-played song lately.'],
+    ['heart', '什么东西，会让你觉得自己被好好照顾着？', 'What makes you feel looked after?'],
+    ['heart', '你上一次为自己做一件「没用但开心」的事，是什么？', 'The last useless, joyful thing you did just for yourself.'],
+    ['heart', '哪一段日子，现在回头看，你觉得那时的自己很了不起？', 'Which stretch of your life do you look back on and think: I was remarkable?'],
+    ['heart', '你想把哪一种颜色，多放一点到生活里？它代表什么？', 'Which colour do you want more of in your life? What does it stand for?'],
+    ['gift', '如果{b}是一幅画，它会挂在什么样的房间里？', 'If {b} were a painting, what kind of room would it hang in?'],
+    ['gift', '听了{b}今晚说的，送{ta}一个画面：一个地方、一种光、一样东西。', 'From what {b} has said tonight, give {ta} an image: a place, a light, an object.'],
+    ['gift', '给{b}的下一年，起一个标题。', "Give {b}'s next year a title."],
+    ['ask', '问{b}一个你真的想知道答案的问题。', 'Ask {b} a question you truly want the answer to.'],
+    ['ask', '问{b}：最近什么事，最占你的心？然后只听，不出主意。', "Ask {b}: what's taking up most of your heart lately? Then just listen. No advice."],
+    ['ask', '问{b}：你现在做的事里，最舍不得放下的是哪一部分？', 'Ask {b}: which part of what you do could you never give up?'],
+    ['ask', '请{b}问你一个你大概很少被问到的问题。', 'Invite {b} to ask you something you are probably rarely asked.'],
+    // 大家一起
+    ['hue^', '你现在做的事，是什么颜色？', 'What colour is the work you do now?'],
+    ['hue', '你长大的那个家，是什么颜色？', 'What colour was the home you grew up in?'],
+    ['atlas', '一个你走进去，就会慢下来的地方。', 'A place that slows you down the moment you walk in.'],
+    ['atlas', '一个你想带在座某个人去的地方。', "A place you'd take someone at this table."],
+    ['atlas', '你心里那个「安全的地方」：真的、想象的都行。', 'Your safe place: real or imagined.'],
+    ['atlas', '一个你迷过路、却很庆幸迷了路的地方。', 'A place where you got lost, and were glad you did.'],
+    ['line', '把你的这一年画成一条河，现在这一段是？', 'If this year were a river, this stretch is...', '急流|开阔的水面', 'Rapids|Open water'],
+    ['line', '做东西的时候，你更像？', 'When you make things, you...', '想好了再动手|做着做着才知道', 'Plan, then make|Find out by making'],
+    ['line', '你的生活，现在更需要？', 'Right now, your life needs more...', '多一点留白|多一点颜色', 'Blank space|Colour'],
+    ['line', '对你来说，一件事什么时候算做完？', 'A piece of work is finished when...', '到了期限|自己觉得对了', 'The deadline says so|It finally feels right'],
+    ['write', '如果办一个关于你的小展览，只放三样东西，是哪三样？', 'A tiny exhibition about you, three objects only. Which three?'],
+    ['write', '给你的这一年起一个标题，像给一幅画起名字。', "Title your year, the way you'd title a painting."],
+    ['write', '一件你搬了很多次家，都没扔的东西。', 'The one thing that survived every move.'],
+    ['write', '如果用一样东西（不是人）来代表你，会是什么？', 'If one object, not a person, stood for you, what would it be?'],
+    ['write', '别人第一眼看不出来的你，是什么样的？', "What's the you that people don't see at first glance?"],
+    ['metoo', '我做过一样东西，只是因为想做，没有任何用处。', "I've made something for no reason other than wanting to."],
+    ['metoo', '我有一个地方，心里乱的时候就会去。', "There's a place I go when my head is noisy."],
+    ['metoo', '我留着一样东西，是因为送它的那个人。', 'I keep something because of who gave it to me.'],
+    ['metoo', '我在一座陌生的城市，突然觉得「我可以住在这里」。', "In a strange city, I've suddenly thought: I could live here."],
+    ['metoo', '我曾经被一件作品说中，好像它认识我。', 'A work of art has read me as if it knew me.'],
+    ['metoo', '我现在的生活，是十年前的我想象不到的。', "My life now is something I couldn't have imagined ten years ago."],
+    ['metoo', '我有一个想了很久、还没动手的创作。', "There's something I've long wanted to make and haven't started."],
+    ['nod', '如果要一起做一件作品，你最想和在座的谁搭档？', 'If you had to make something together, who here would you pair with?'],
+    ['nod', '你觉得在座谁的家，最像一个小美术馆？', 'Whose home, you suspect, is a small museum?'],
+    ['nod', '听到现在，你最想借谁的生活，过上一天？', 'So far, whose life would you most like to borrow for a day?'],
+    ['truths', '地方版：三个你住过的地方。两个真的，一个是你想去住的。', "Places edition: three places you've lived. Two true, one where you'd like to."],
+    ['duet', '各讲一样随身带了很久的东西，还有它背后的人。', 'Each describe an object you keep close, and the person behind it.'],
+    ['duet', '互相问：「你最近在做什么东西？」做饭、写字、装修都算。', 'Ask each other: "What are you making lately?" Cooking, writing, a home: it all counts.'],
+    ['duet', '各讲一个画面：它让你觉得「这就是我想过的生活」。', 'Each describe one image that says: this is the life I want.'],
+    ['duet', '各讲一个你的转折点。对方只问：那之前的你是什么样？', 'Each share a turning point. The other asks only: who were you before it?'],
+    ['only', '写一份工作：你觉得在座只有你做过。', 'A job you think only you, at this table, have done.'],
+    ['only', '写一个你的小怪癖：你觉得在座只有你有。', 'A quirk you think only you, at this table, have.'],
   ],
   // ───────────── III 交心 · Candlelight ─────────────
   f: [
@@ -231,9 +363,9 @@ const D = {
     ['heart', '有一件你相信、身边很多人却不信的事吗？', "Something you believe that many around you don't."],
     ['heart', '你做的事，最初是为了谁？现在呢？', 'Who did you first do it for? And now?'],
     ['heart', '如果不是钱，你最希望别人投资你的是什么？', 'If not money, what do you most wish someone would invest in you?'],
-    ['heart', '你上一次真正休息，是什么时候？', 'When did you last truly rest?'],
+    ['heart^', '你上一次真正休息，是什么时候？', 'When did you last truly rest?'],
     ['me', '十年后的一个普通早晨，你希望自己在哪里醒来？', 'An ordinary morning ten years from now: where do you hope to wake up?'],
-    ['me', '你觉得自己最温柔的时候，是在做什么？', 'When are you at your gentlest?'],
+    ['me^', '你觉得自己最温柔的时候，是在做什么？', 'When are you at your gentlest?'],
     ['me', '如果可以把一句话挂在床头，会是哪句？', 'One sentence to hang above your bed.'],
     ['me', '如果明年你只能把一件事做成，你选哪件？', 'If only one thing could succeed next year, which would you choose?'],
     ['guess', '猜猜{b}最不愿意将就的一件事是什么？', 'Guess the one thing {b} refuses to compromise on.'],
@@ -243,12 +375,12 @@ const D = {
     ['gift', '告诉{b}，{ta}身上哪一点让你觉得很安心。', 'Tell {b} what it is about {ta} that puts you at ease.'],
     ['gift', '对{b}说一句，你希望十八岁的{ta}能听到的话。', 'Tell {b} what you wish someone had said to {ta} at eighteen.'],
     ['gift', '想一想{b}今晚的样子，送{ta}一个词，再说为什么。', 'Picture {b} tonight. Give {ta} one word, and the reason.'],
-    ['gift', '说一句今晚你听到、会记很久的话。是谁说的？', "A line you heard tonight that you'll keep. Who said it?"],
+    ['gift$', '说一句今晚你听到、会记很久的话。是谁说的？', "A line you heard tonight that you'll keep. Who said it?"],
     ['gift', '告诉{b}：你希望{ta}永远不要改掉的一点。', 'Tell {b} the one thing you hope never changes.'],
     ['all', '每人说一件今晚以后，想和这里某个人一起做的事。', "Each name one thing you'd like to do with someone here, after tonight."],
-    ['all', '一起安静三十秒，听听这个房间。然后每人说一个此刻的感受。', 'Thirty seconds of quiet. Listen to the room. Then each say one feeling.'],
-    ['all', '一起举杯：每人对左手边的人说一声谢谢，再说为什么。', 'Raise a glass: thank the person on your left, and say why.'],
-    ['all', '大家轮流说完这句话：「今晚我没想到的是……」', 'Finish the sentence, one by one: "What I didn\'t expect tonight was..."'],
+    ['all^', '一起安静三十秒，听听这个房间。然后每人说一个此刻的感受。', 'Thirty seconds of quiet. Listen to the room. Then each say one feeling.'],
+    ['all$', '一起举杯：每人对左手边的人说一声谢谢，再说为什么。', 'Raise a glass: thank the person on your left, and say why.'],
+    ['all$', '大家轮流说完这句话：「今晚我没想到的是……」', 'Finish the sentence, one by one: "What I didn\'t expect tonight was..."'],
     ['dare', '看着{b}的眼睛十秒钟，不说话。然后各说一个词。', "Hold {b}'s gaze for ten seconds, in silence. Then each say one word."],
     ['dare', '现在就给妈妈（或者一个很重要的人）发一句平时不太会说的话。', "Right now, send your mum (or someone who matters) a line you don't usually say."],
     // 大家一起
@@ -259,8 +391,8 @@ const D = {
     ['metoo', '我害怕过，自己选的路是错的。', "I've been afraid I chose the wrong path."],
     ['metoo', '在异乡的某个夜晚，我特别想家。', 'There was a night, far away, when I ached for home.'],
     ['metoo', '我很久没有好好休息了。', "I haven't properly rested in a long time."],
-    ['metoo', '今晚，我比来之前放松了一点。', "I'm more at ease now than when I arrived."],
-    ['metoo', '今晚以后，我想再见到这里的某个人。', "There's someone here I'd like to see again."],
+    ['metoo^', '今晚，我比来之前放松了一点。', "I'm more at ease now than when I arrived."],
+    ['metoo$', '今晚以后，我想再见到这里的某个人。', "There's someone here I'd like to see again."],
     ['metoo', '我为现在的自己，感到一点骄傲。', "I'm a little proud of who I am now."],
     ['write', '你最近在慢慢学着放下的，是什么？', 'What are you slowly learning to let go of?'],
     ['write', '你最近一次对自己说「辛苦了」，是因为什么？', 'The last time you told yourself: well done for getting through that.'],
@@ -268,32 +400,104 @@ const D = {
     ['write', '你心里一直想做、还没开始的那件事是什么？', 'The thing you keep meaning to begin.'],
     ['write', '你希望十年后的朋友们，怎么形容你？', 'How do you hope your friends describe you in ten years?'],
     ['write', '此刻，你最感谢的一个人是谁？不用写名字，写{ta}是你的谁。', 'Who are you most grateful for right now? No name; just who they are to you.'],
-    ['line', '现在的你，更需要哪一个？', 'Right now, which do you need more?', '被理解|被支持', 'To be understood|To be backed'],
+    ['line^', '现在的你，更需要哪一个？', 'Right now, which do you need more?', '被理解|被支持', 'To be understood|To be backed'],
     ['line', '面对很想要的东西，你通常？', 'When you want something badly...', '大声说出来|悄悄去做', 'Say it out loud|Go get it quietly'],
-    ['line', '这一年，你过得更像？', 'This year has felt more like...', '在赶路|在生活', 'Running|Living'],
+    ['line^', '这一年，你过得更像？', 'This year has felt more like...', '在赶路|在生活', 'Running|Living'],
     ['duet', '各讲一个让你睡不着的念头。对方只听，最后说：「我听到的是……」', 'Share a thought that keeps you up. The other only listens, then says: "What I heard was..."'],
     ['duet', '互相说一件「我一直希望有人问我」的事。', "Tell each other the thing you've always wanted someone to ask about."],
     ['duet', '各讲一个你做过、别人不太理解、但你不后悔的决定。', "Each share a decision others didn't understand, and you don't regret."],
     ['duet', '互相问：「最近，你最想被肯定的是哪一点？」然后认真地说给{ta}听。', 'Ask each other: "What would you most like to be recognised for lately?" Then tell {ta}, and mean it.'],
     ['duet', '各讲一件你正在悄悄努力、还没告诉几个人的事。', "Each share something you're quietly working toward that few people know about."],
-    ['nod', '今晚谁说的话，最打动你？', 'Whose words moved you most tonight?'],
-    ['nod', '今晚你最想继续聊下去的人是谁？', 'Who would you most like to keep talking to?'],
+    ['nod$', '今晚谁说的话，最打动你？', 'Whose words moved you most tonight?'],
+    ['nod$', '今晚你最想继续聊下去的人是谁？', 'Who would you most like to keep talking to?'],
     ['pact', '写一件接下来三十天里，你想做成的小事。', 'One small thing you want to make happen in the next thirty days.'],
     ['pact', '写一个你想去、还缺个伴的地方或者活动。', "A place or a plan that's still missing a companion."],
-    ['word', '用一个词，带走今晚。', 'One word to take home from tonight.'],
+    ['word$', '用一个词，带走今晚。', 'One word to take home from tonight.'],
+    // ── 0.31 加的：从艺术疗愈里取材（颜色、意象、物件、感官、被看见），还有「问问她」和「调色盘」。轮到谁说的在前 ──
+    ['heart', '你身上哪一道「裂缝」，后来成了你最喜欢的地方？', 'Which crack in you became a part you like?'],
+    ['heart', '如果你的心是一个房间，现在里面是什么样子？', 'If your heart were a room, what does it look like right now?'],
+    ['heart', '你给别人看的那一面，和留给自己的那一面，最大的不同是什么？', "What's the biggest difference between the side you show and the side you keep?"],
+    ['heart', '有什么是你一直带着、其实可以放下的？', 'What are you still carrying that you could put down?'],
+    ['heart', '小时候的你，要是看到现在的你，最开心的会是什么？', 'What would the child you were be happiest to see in you now?'],
+    ['heart', '你最想被人看见的，是哪一面？', 'Which side of you do you most want to be seen?'],
+    ['heart', '什么时候，你会觉得「这样就已经很好了」？', 'When do you feel: this, just this, is enough?'],
+    ['heart', '你的「根」在哪里？是什么一直在底下撑着你？', 'Where are your roots? What holds you up from underneath?'],
+    ['heart', '你想给哪一段过去的自己，一个拥抱？', 'Which past version of you would you like to hug?'],
+    ['heart', '最近一次觉得被理解，是因为对方做了什么？', 'The last time you felt understood: what did that person do?'],
+    ['me', '如果把你的人生办成一个回顾展，现在这个展厅叫什么？', "If your life were a retrospective, what's the room we're standing in called?"],
+    ['me', '你想让十年后的自己，记住现在的什么？', 'What do you want yourself in ten years to remember about now?'],
+    ['me', '什么样的夜晚，会让你觉得「活着真好」？', "What kind of evening makes you think: it's good to be alive?"],
+    ['guess', '猜猜{b}最近最需要的是什么：休息、冒险、陪伴，还是一个答案？', 'Guess what {b} needs most lately: rest, adventure, company, or an answer?'],
+    ['guess', '猜猜{b}最想被人看见的，是哪一面。', 'Guess which side of {b} most wants to be seen.'],
+    ['guess', '猜猜{b}对自己最严格的，是哪一点。', 'Guess the thing {b} is hardest on {ta}self about.'],
+    ['gift', '看着{b}，说完这句话：「今晚，我看见你……」', 'Look at {b} and finish: "Tonight, I saw you..."'],
+    ['gift', '告诉{b}：你觉得{ta}比自己以为的，更……', 'Tell {b}: "I think you are more... than you believe."'],
+    ['gift', '听了一晚上，说说你觉得{b}最在乎的是什么。', 'After a whole evening of listening: say what you think {b} cares about most.'],
+    ['gift', '送{b}一个画面，当作给{ta}接下来一年的祝福。', 'Give {b} an image, as a wish for the year ahead.'],
+    ['gift', '告诉{b}：{ta}今晚让你想起了谁，或者想起了什么。', 'Tell {b} who, or what, you were reminded of tonight, listening to {ta}.'],
+    ['gift', '对{b}说一句，你觉得{ta}现在最需要听到的话。', 'Say to {b} the words you think would do {ta} the most good right now.'],
+    ['all$', '每人说一句：「今晚我想带走的是……，想留下的是……」', 'One each: "Tonight I take with me... and I leave behind..."'],
+    ['all$', '每人说一件今晚才知道的、关于在座某个人的事。', 'Each share one thing you only learned tonight, about someone here.'],
+    ['all', '一起闭上眼睛一分钟。睁开以后，每人说一个刚才出现的画面。', 'Close your eyes together for one minute. Then each share an image that came.'],
+    ['all$', '每人送今晚的自己一个词。', 'Each give yourself one word for tonight.'],
+    ['dare', '给一年后的自己留一条消息：发定时的，或者写进备忘录。只写一句。', 'Leave yourself a message for a year from now: schedule it, or put it in your notes. One line only.'],
+    ['dare', '给大家看一张你最喜欢的、自己的照片，说说那天的你。', 'Show us your favourite photo of yourself, and tell us who you were that day.'],
+    ['ask', '问{b}一个你觉得很少有人问{ta}的问题。', 'Ask {b} a question you think people rarely ask {ta}.'],
+    ['ask', '问{b}：最近，是什么在给你力气？', "Ask {b}: what's been giving you strength lately?"],
+    ['ask', '问{b}：这一年，你最想让人知道的一件事是什么？', "Ask {b}: what's the one thing about this year you most want someone to know?"],
+    ['ask', '请{b}问你一个问题：{ta}今晚一直想问、没好意思问的。', 'Invite {b} to ask you the question that has gone politely unasked all night.'],
+    ['ask', '问{b}：今晚以前和今晚以后，你对我的印象有什么不一样？', 'Ask {b}: how has your picture of me changed, from before tonight to now?'],
+    // 大家一起
+    ['hue^', '你希望接下来的一年，是什么颜色？', 'What colour do you hope the coming year will be?'],
+    ['hue$', '今晚这一桌，在你心里是什么颜色？', "What colour is tonight's table, to you?"],
+    ['metoo', '我有一件事，很想重新来一次。', "There's something I'd love another go at."],
+    ['metoo', '我有时候，会想念以前的某一个自己。', 'Sometimes I miss an earlier version of me.'],
+    ['metoo', '我很难开口请别人帮忙。', 'I find it hard to ask for help.'],
+    ['metoo', '今晚有一句别人说的话，说到了我心里。', 'Something someone said tonight landed right in me.'],
+    ['metoo', '有一个人，我很久没联系了，却常常想起。', "There's someone I haven't spoken to in ages and often think of."],
+    ['metoo^', '我正在学着，对自己温柔一点。', "I'm learning to be gentler with myself."],
+    ['write', '一句你很想听到、却还没有人对你说的话。', 'A sentence you long to hear that no one has said yet.'],
+    ['write', '一件摔碎过、又被你一点一点补好的事。', 'Something in your life that broke, and that you mended piece by piece.'],
+    ['write', '把此刻的心情放进一个容器：它是什么样的？', 'If you put what you feel right now into a container, what kind would it be?'],
+    ['write', '给一年后的自己，留一句话。', 'Leave one line for yourself, a year from now.'],
+    ['write', '今晚，你想把什么留在这张桌上，不带回家？', 'What would you like to leave on this table tonight, and not take home?'],
+    ['line', '难过的时候，你更想要？', "When you're sad, you'd rather...", '有人陪着|自己待一会儿', 'Have company|Be alone a while'],
+    ['line', '现在的你，更像在？', "Right now, you're more...", '播种|收获', 'Sowing|Harvesting'],
+    ['line', '别人看到的你，和你自己知道的你，离得有多远？', 'The you that others see and the you that you know are...', '几乎一样|隔着一层', 'Nearly the same|A layer apart'],
+    ['duet', '各说一句：「我希望别人看见我的……」对方回答：「我看见了。」', 'Each finish: "I wish people saw my..." The other answers: "I see it."'],
+    ['duet', '各讲一件你正在慢慢放下的事。对方只听，不安慰。', "Each share something you're slowly letting go of. The other only listens."],
+    ['duet', '互相问：「你最近需要什么？」只听，然后说一声谢谢。', 'Ask each other: "What do you need lately?" Listen, then say thank you.'],
+    ['duet', '各讲一个你至今感谢的人，和{ta}做过的一件小事。', "Each tell of someone you're still grateful to, and one small thing they did."],
+    ['nod', '今晚谁让你想到：「我想多认识{ta}一点」？', 'Who made you think tonight: I would like to know {ta} better?'],
+    ['nod', '你觉得今晚，谁最该听到一句「你已经做得很好了」？', 'Who here most deserves to hear: you are already doing so well?'],
+    ['nod', '如果明天要去做一件有点怕的事，你想带上在座的谁？', 'If you had to do something scary tomorrow, who here would you bring?'],
+    ['pact', '写一件小事：你想教给在座的人。', "One small thing you'd love to teach someone at this table."],
+    ['pact', '写一个展、一部电影或者一个地方：你想和这一桌人一起去。', "A show, a film or a place you'd like to see with people from this table."],
+    ['pact', '写一件你一个人不太敢、有人陪就会去做的事。', "Something you wouldn't quite dare alone, and would with company."],
+    ['word$', '给今晚起一个标题，像给一幅画起名字。', "Title tonight, the way you'd title a painting."],
+    ['word^', '用一个词，说说你现在最需要的东西。', 'One word for what you need most right now.'],
+    ['word$', '用一个词，形容今晚这一桌人。', 'One word for the people at this table tonight.'],
+    ['word', '送一年后的自己一个词。', 'One word for yourself, a year from now.'],
+    ['atlas', '一个你想老了以后住的地方。', "A place where you'd like to grow old."],
+    ['atlas', '一个你想带妈妈（或者一个很重要的人）去的地方。', "A place you'd like to take your mother, or someone who matters."],
   ],
 }
 
 // 每张卡有固定的编号：幕的字母 + 种类的两个字母 + 这一类里的第几张，比如 nme03、fwr02。只往后加，不改前面的顺序
+// 种类后面的记号：* = 只在全女生的局里出；^ = 适合做这一幕的第一张；$ = 留到这一幕的最后一张（不在中间出）
 export const DECK = {}
 export const BY_ID = {}
 Object.keys(D).forEach((rk) => {
   const count = {}
   DECK[rk] = D[rk].map(([kk, q, e, x, xe]) => {
-    const k = kk.replace('*', '')
+    const k = kk.replace(/[*^$]/g, '')
     count[k] = (count[k] || 0) + 1
     const c = { id: rk + KINDS[k].code + String(count[k]).padStart(2, '0'), k, q, e, mode: KINDS[k].mode }
-    if (kk !== k) c.she = 1
+    if (kk.includes('*')) c.she = 1
+    if (kk.includes('^')) c.open = 1
+    if (kk.includes('$')) c.close = 1
+    // 调色盘在云上是一张光谱卡：两头写「暖｜冷」（旧版本的手机看到的就是一条从暖到冷的线）
+    if (k === 'hue') { x = '暖|冷'; xe = 'Warm|Cool' }
     if (x) { c.x = x; c.xe = xe || '' }
     BY_ID[c.id] = c
     return c
@@ -307,26 +511,218 @@ Object.keys(DECK).forEach((rk) => { CARDS[rk] = DECK[rk].filter(isSay) })
 export const roomDeck = (rk) => DECK[rk] || []
 // 按编号找卡。别的版本发来、这里没有的卡：照云上记的字显示
 export const cardOf = (c) => (c && BY_ID[c.id]) || c || null
+// 这张卡是哪一种。云上记的是发过去的那个名字（问问她记成 me，调色盘记成 line），所以先按编号在这副牌里找
+export const kOf = (c) => (c && BY_ID[c.id] ? BY_ID[c.id].k : (c && c.k) || 'me')
+// 发到云上用的种类名
+export const wireKind = (k) => (KINDS[k] && KINDS[k].wire) || k
+// 调色盘的五种颜色，从暖到冷：i 就是云上光谱的五个位置（颜色本身在 App.vue 的 .sw1 … .sw5）
+export const PALETTE = [
+  { i: 1, zh: '赤陶', en: 'Terracotta' }, { i: 2, zh: '蜜金', en: 'Honey' }, { i: 3, zh: '苔绿', en: 'Moss' },
+  { i: 4, zh: '雾蓝', en: 'Mist' }, { i: 5, zh: '暮紫', en: 'Dusk' },
+]
 
+export const BIG_TABLE = 7
+// 人少的时候不合适的玩法：两两要四个人以上，选一位、猜是谁要三个人以上
+const NEED = { duet: 4, vote: 3, nod: 3, write: 3, truths: 3 }
+
+// ───────────── 抽卡（0.31）：一幕十张，每一局的次序都不一样 ─────────────
+// 一幕抽十张就到头（可以「再来十张」）。这十张怎么排：
+//   第 1 张：大家一起动一下（带 ^ 的卡里挑一种玩法）；第 10 张：收场的卡（带 $ 的）；
+//   中间八张：六个人以内，四张轮到谁说 + 四张大家一起（不会连着三张都是说的）；
+//             七个人以上，三张轮到谁说（不连着）+ 五张大家一起，两两至少一张。
+//   大家一起的那几张出哪几种玩法：按这一幕的份量抽（MIX），同一种一轮里不超过上限，不连着出。
+// 这个排法是用房间的编号算出来的（不是手机上的随机数）：同一局里谁来抽，排法都一样；换一局就换一种排法。
+// 具体哪一张卡，才是抽卡的那台手机随机定的：先出这台手机上没见过的。
+export const ACT_LEN = 10
+// [种类, 份量（整数，越大越常出）, 一轮十张里最多几张]
+const MIX = {
+  n: [['hue', 5, 1], ['word', 6, 1], ['metoo', 6, 2], ['vote', 6, 1], ['line', 5, 1], ['write', 5, 1], ['truths', 3, 1], ['only', 3, 1], ['duet', 4, 1]],
+  h: [['line', 6, 1], ['atlas', 6, 1], ['write', 6, 1], ['metoo', 5, 2], ['nod', 4, 1], ['truths', 3, 1], ['duet', 5, 1], ['only', 3, 1], ['hue', 4, 1]],
+  f: [['metoo', 6, 2], ['write', 6, 1], ['line', 4, 1], ['duet', 6, 1], ['nod', 4, 1], ['pact', 4, 1], ['word', 5, 1], ['hue', 4, 1], ['atlas', 2, 1]],
+}
+// 放在一幕后半段更合适的玩法（要先聊过一阵才选得出人、才约得起来）
+const LATE = { n: [], h: ['nod'], f: ['nod', 'pact'] }
+// 轮到谁说的那几类，每一幕各占多大的份量
+const SAY_MIX = {
+  n: { guess: 6, me: 6, all: 3, dare: 3, gift: 4, ask: 4 },
+  h: { me: 6, guess: 4, heart: 4, gift: 4, ask: 5, all: 2, dare: 2 },
+  f: { heart: 8, gift: 6, ask: 5, me: 3, guess: 3, all: 2, dare: 1 },
+}
+// 一小段字 → 一个 32 位的数（只用整数运算，在哪台手机上算都一样）
+function h32(s) {
+  let h = 2166136261
+  for (let i = 0; i < s.length; i++) { h ^= s.charCodeAt(i); h = Math.imul(h, 16777619) }
+  h ^= h >>> 15; h = Math.imul(h, 2246822507); h ^= h >>> 13; h = Math.imul(h, 3266489909); h ^= h >>> 16
+  return h >>> 0
+}
+// 份量 w 的一类抽 w 个数、取大的：份量越大，排在前面的机会越大（取第 j 大的，是这一类的第 j+1 张票）
+function ticket(key, w, j) {
+  const a = []
+  for (let i = 0; i < w; i++) a.push(h32(key + '|' + i))
+  a.sort((x, y) => y - x)
+  return j < a.length ? a[j] : 0
+}
+// 中间八格哪几格是轮到谁说的：都列出来，按房间挑一种
+const SKELETONS = { small: [], big: [] }
+for (let m = 0; m < 256; m++) {
+  const b = []
+  for (let i = 0; i < 8; i++) b.push((m >> i) & 1) // 1 = 轮到谁说
+  const says = b.reduce((x, y) => x + y, 0), str = 'g' + b.map((x) => (x ? 's' : 'g')).join('')
+  if (says === 4 && !str.includes('sss') && !str.includes('gggg')) SKELETONS.small.push(b)
+  if (says === 3 && !str.includes('ss') && !b[7]) SKELETONS.big.push(b)
+}
+// 这一幕的第 block 轮十张怎么排：返回十格，每格是 'say'、'close'（收场的卡）或者一种大家一起的玩法
+// seed = 房间的编号；people = 在场几个人
+export function recipeOf(rk, block, people, seed) {
+  const mix = MIX[rk] || MIX.n
+  const n = Number(people) || 99, big = n >= BIG_TABLE
+  const base = String(seed || '') + '|' + rk + '|' + block
+  const allow = (k) => !(NEED[k] > n)
+  // 开场出哪一种玩法：有 ^ 卡的那几种里挑，^ 卡多的机会大
+  let open = ''
+  if (block === 0) {
+    let best = -1
+    mix.forEach(([k]) => {
+      const cnt = (DECK[rk] || []).filter((c) => c.k === k && c.open).length
+      if (!cnt || !allow(k)) return
+      const v = ticket(base + '|open|' + k, cnt, 0)
+      if (v > best) { best = v; open = k }
+    })
+  }
+  // 中间的票：每种玩法最多 cap 张（开场用掉的算一张）；人多的一桌两两多一张、而且一定有一张
+  const tickets = []
+  mix.forEach(([k, w, cap]) => {
+    if (!allow(k)) return
+    const duet = k === 'duet' && big
+    const top = duet ? 2 : cap, ww = duet ? 8 : w
+    for (let j = k === open ? 1 : 0; j < top; j++) tickets.push({ k, v: duet && j === 0 ? 4294967296 : ticket(base + '|' + k, Math.max(ww, top), j) })
+  })
+  tickets.sort((a, b) => b.v - a.v)
+  const sk = SKELETONS[big ? 'big' : 'small']
+  const shape = sk[h32(base + '|shape|' + (big ? 'b' : 's')) % sk.length]
+  const need = shape.filter((x) => !x).length + (open ? 0 : 1)
+  const chosen = tickets.slice(0, need).map((t) => t.k)
+  // 排个次序：先按房间打乱，后半段的玩法放到后面，同一种不挨着
+  const ord = chosen.map((k, i) => ({ k, v: h32(base + '|ord|' + k + '|' + i) + (LATE[rk].includes(k) ? 4294967296 : 0) })).sort((a, b) => a.v - b.v).map((x) => x.k)
+  const out = []
+  let last = open
+  const take = () => {
+    if (!ord.length) return 'say'
+    let i = ord.findIndex((k) => k !== last)
+    if (i < 0) i = 0
+    last = ord[i]
+    return ord.splice(i, 1)[0]
+  }
+  out.push(open || take())
+  shape.forEach((s) => { if (s) { out.push('say') } else out.push(take()) })
+  // 同一种玩法挨在一起了（最后只剩两张「我也是」的时候会）：和别的格子换一下，换完两边都不挨着才算
+  const clash = (i) => i > 0 && i < 9 && out[i] !== 'say' && (out[i] === out[i - 1] || (i < 8 && out[i] === out[i + 1]))
+  const early = (k, i) => LATE[rk].includes(k) && i < 3
+  for (let i = 1; i < 9; i++) {
+    if (!clash(i)) continue
+    for (let j = 1; j < 9; j++) {
+      const a = out[i], b = out[j]
+      if (j === i || b === 'say' || b === a || early(a, j) || early(b, i)) continue
+      out[i] = b; out[j] = a
+      if (!clash(i) && !clash(j) && !clash(i - 1) && !clash(i + 1) && !clash(j - 1) && !clash(j + 1)) break
+      out[i] = a; out[j] = b
+    }
+  }
+  out.push('close')
+  return out
+}
+// 按份量挑一张轮到谁说的：先定哪一类，再定哪一张，一个随机数走完（测试里把随机数固定住，就能定住抽到哪张）
+function sayPick(rk, list, rnd, last, fresh) {
+  const diff = list.filter((c) => c.k !== last)
+  const L = diff.length ? diff : list
+  const by = {}
+  L.forEach((c) => { (by[c.k] = by[c.k] || []).push(c) })
+  const ks = Object.keys(by), W = ks.map((k) => (SAY_MIX[rk] && SAY_MIX[rk][k]) || 1)
+  let x = Math.max(0, Math.min(0.999999, rnd())) * W.reduce((a, b) => a + b, 0)
+  for (let i = 0; i < ks.length; i++) {
+    if (x < W[i] || i === ks.length - 1) { const cs = fresh(by[ks[i]]); return cs[Math.min(cs.length - 1, Math.floor((x / W[i]) * cs.length))] }
+    x -= W[i]
+  }
+  return L[0]
+}
+// 抽下一张（抽卡的那台手机来定，云上记下来，大家看到的是同一张）。
+// used = 这一幕抽过的编号；o.p = 这一幕走到第几格（云上记着，见 room.js 的 pp；没有就按抽过几张算）；
+// o.say = 「不想答，换一张」：还是她来说，给她换一张轮到谁说的，不往前走；
+// o.people = 在场几个人；o.last = 上一张的种类（同一种尽量不连着来）；o.she === false = 不是全女生的局；
+// o.seed = 房间的编号（十张怎么排由它定）；o.seen = 这台手机上见过的卡（一个 Set，先出没见过的）；
+// o.classic = 0.30 的老排法（一张固定的节奏表，一幕不限十张；只有测试在用）。
+// 返回 { card, p }：p 是抽完以后该记到第几格。都抽完了返回 null。一幕十张到没到，是 room.js 里看 p 定的，这里只管抽
+export function planDraw(rk, used, rnd = Math.random, o = {}) {
+  if (o.classic) return planClassic(rk, used, rnd, o)
+  const gone = new Set(Array.isArray(used) ? used : [])
+  const people = Number(o.people) || 99
+  const ok = (c) => !gone.has(c.id) && !(NEED[c.k] > people) && !(c.she && o.she === false)
+  const all = (DECK[rk] || []).filter(ok)
+  if (!all.length) return null
+  const fresh = (list) => { if (!o.seen || !o.seen.size) return list; const f = list.filter((c) => !o.seen.has(c.id)); return f.length ? f : list }
+  const one = (list) => { const L = fresh(list); return L[Math.min(L.length - 1, Math.floor(rnd() * L.length))] }
+  const p0 = Number.isInteger(o.p) && o.p >= 0 ? o.p : gone.size
+  const slot = p0 % ACT_LEN, block = Math.floor(p0 / ACT_LEN)
+  // 收场的卡留给最后一格；别的格子实在没卡了才动它
+  const mid = all.filter((c) => !c.close)
+  const says = mid.filter(isSay)
+  const saysAny = says.length ? says : all.filter(isSay)
+  if (o.say && saysAny.length) return { card: sayPick(rk, saysAny, rnd, o.last, fresh), p: p0 }
+  const done = (card) => ({ card, p: p0 + 1 })
+  const recipe = recipeOf(rk, block, o.people, o.seed)
+  const want = recipe[slot]
+  if (want === 'close') {
+    const cl = all.filter((c) => c.close)
+    const diff = cl.filter((c) => c.k !== o.last)
+    if (cl.length) return done(one(diff.length ? diff : cl))
+  }
+  if (slot === 0 && block === 0 && want !== 'say') {
+    const op = all.filter((c) => c.open && isGroup(c))
+    const mine = op.filter((c) => c.k === want)
+    if (mine.length) return done(one(mine))
+    if (op.length) return done(one(op))
+  }
+  const ofKind = (k) => mid.filter((c) => c.k === k)
+  if (want !== 'say' && want !== 'close' && ofKind(want).length) return done(one(ofKind(want)))
+  if (want === 'say' && says.length) return done(sayPick(rk, says, rnd, o.last, fresh))
+  // 这一格的玩法抽完了（或者人不够）：收场那一格、人少的一桌先换成轮到谁说的；别的换一种还有卡的玩法
+  if ((want === 'close' || !(Number(o.people) >= BIG_TABLE)) && o.last && !SAY_KINDS.includes(o.last) && says.length) return done(sayPick(rk, says, rnd, o.last, fresh))
+  const order = (MIX[rk] || []).map(([k, w]) => ({ k, v: ticket(String(o.seed || '') + '|' + rk + '|' + block + '|sub|' + slot + '|' + k, w, 0) })).sort((a, b) => b.v - a.v).map((x) => x.k)
+  const sub = order.find((k) => k !== o.last && ofKind(k).length) || order.find((k) => ofKind(k).length)
+  if (sub && !(want === 'say' && saysAny.length && !says.length)) return done(one(ofKind(sub)))
+  if (saysAny.length) return done(sayPick(rk, saysAny, rnd, o.last, fresh))
+  return done(one(all))
+}
+// 一台手机传着玩（只有轮到谁说的卡）：n = 这一幕翻过几张。第一张挑开场的，第十张挑收场的，别的按份量
+export function planSolo(rk, used, rnd = Math.random, o = {}) {
+  const gone = new Set(Array.isArray(used) ? used : [])
+  const all = (CARDS[rk] || []).filter((c) => !gone.has(c.id) && !(c.she && o.she === false))
+  if (!all.length) return null
+  const fresh = (list) => { if (!o.seen || !o.seen.size) return list; const f = list.filter((c) => !o.seen.has(c.id)); return f.length ? f : list }
+  const one = (list) => { const L = fresh(list); return L[Math.min(L.length - 1, Math.floor(rnd() * L.length))] }
+  const n = Number.isInteger(o.n) && o.n >= 0 ? o.n : gone.size
+  const slot = n % ACT_LEN
+  const mid = all.filter((c) => !c.close)
+  if (o.swap) return sayPick(rk, mid.length ? mid : all, rnd, o.last, fresh)
+  if (slot === ACT_LEN - 1) { const cl = all.filter((c) => c.close); if (cl.length) return one(cl) }
+  if (n === 0) { const op = all.filter((c) => c.open); if (op.length) return one(op) }
+  return sayPick(rk, mid.length ? mid : all, rnd, o.last, fresh)
+}
+
+// ───────────── 0.30 的老排法：一张固定的节奏表。只有测试在用（它们要按固定的次序一张一张对） ─────────────
 // 一幕里先后的节奏：say = 轮到谁谁来说（哪一类随机，尽量不和上一张同类），别的是指定的玩法。走完一遍从 again 那一格接着转。
-// 第一幕开场先让每个人都动一下（一个词、我也是），再开始点名。
 const RHYTHM = {
   n: { seq: ['word', 'metoo', 'say', 'say', 'vote', 'say', 'metoo', 'say', 'truths', 'say', 'line', 'say', 'write', 'say', 'metoo', 'say', 'truths', 'say', 'only', 'say', 'vote', 'say', 'line', 'say'], again: 1 },
   h: { seq: ['line', 'say', 'say', 'atlas', 'say', 'duet', 'say', 'write', 'say', 'truths', 'say', 'metoo', 'say', 'nod', 'say', 'duet', 'say', 'only', 'say', 'line', 'say', 'atlas', 'say', 'write', 'say', 'metoo', 'say'], again: 0 },
   f: { seq: ['metoo', 'say', 'say', 'write', 'say', 'say', 'duet', 'say', 'line', 'say', 'metoo', 'say', 'write', 'say', 'nod', 'say', 'pact', 'say', 'say', 'word'], again: 0 },
 }
-// 七个人以上的一桌（十个人坐一桌的晚饭）：一个一个轮着说，每个人要等很久，一桌人也很难只听一个人。
-// 所以换一套节奏：大家同时动手的、两个人一组的多出来（两两那三分钟里每个人都在说话），轮到谁说的少一些、不连着来；
-// 两真一愿（一个人写、别人等）一幕只来一次。
+// 七个人以上的一桌：大家同时动手的、两个人一组的多，轮到谁说的少一些、不连着来
 const RHYTHM_BIG = {
   n: { seq: ['word', 'metoo', 'duet', 'say', 'vote', 'metoo', 'say', 'line', 'truths', 'say', 'write', 'duet', 'say', 'only', 'vote', 'say', 'metoo', 'line', 'say', 'duet', 'write', 'say'], again: 1 },
   h: { seq: ['line', 'say', 'atlas', 'duet', 'say', 'write', 'metoo', 'say', 'nod', 'duet', 'say', 'only', 'line', 'say', 'truths', 'atlas', 'say', 'duet', 'write', 'say', 'metoo', 'nod', 'say'], again: 0 },
   f: { seq: ['metoo', 'say', 'duet', 'write', 'say', 'line', 'duet', 'say', 'metoo', 'write', 'say', 'nod', 'duet', 'say', 'pact', 'say', 'word'], again: 0 },
 }
-export const BIG_TABLE = 7
-// 人少的时候不合适的玩法：两两要四个人以上，选一位、猜是谁要三个人以上
-const NEED = { duet: 4, vote: 3, nod: 3, write: 3, truths: 3 }
-// 第 n 格出哪种玩法。big = 是不是七个人以上的一桌
+// 老排法里第 n 格出哪种玩法。big = 是不是七个人以上的一桌
 export const slotOf = (rk, n, big) => {
   const r = (big ? RHYTHM_BIG : RHYTHM)[rk]
   if (!r) return 'say'
@@ -334,12 +730,7 @@ export const slotOf = (rk, n, big) => {
   const loop = r.seq.length - r.again
   return r.seq[r.again + ((n - r.seq.length) % loop)]
 }
-// 抽下一张（抽卡的那台手机来定，云上记下来，大家看到的是同一张）。
-// used = 这一幕抽过的编号；o.p = 节奏走到第几格（云上记着，见 room.js 的 pp；没有就按抽过几张算）；
-// o.say = 「不想答，换一张」：还是她来说，给她换一张轮到谁说的，节奏不往前走；
-// o.people = 在场几个人（七个人以上换成人多的那套节奏）；o.last = 上一张的种类（轮到谁说的那几类尽量不连着来）；o.she === false = 不是全女生的局。
-// 返回 { card, p }：p 是抽完以后节奏该记到第几格。都抽完了返回 null
-export function planDraw(rk, used, rnd = Math.random, o = {}) {
+function planClassic(rk, used, rnd = Math.random, o = {}) {
   const seen = new Set(Array.isArray(used) ? used : [])
   const people = Number(o.people) || 99
   const big = Number(o.people) >= BIG_TABLE
@@ -377,9 +768,9 @@ export function cardText(s, o = {}) {
 export function cardTextEn(s, o = {}) {
   return String(s == null ? '' : s).replace(/\{b\}/g, o.b || 'the person on your right').replace(/\{ta\}/g, o.she === false ? 'them' : 'her').replace(/\{a\}/g, o.a || '')
 }
-export const kindOf = (c) => KINDS[(c && c.k) || 'me'] || KINDS.me
+export const kindOf = (c) => KINDS[kOf(c)] || KINDS.me
 // 英文的种类名：不是全女生的局，「For Her」写成「A Gift」
-export const kindEn = (k, she) => (k === 'gift' && she === false ? 'A Gift' : (KINDS[k] || KINDS.me).en)
+export const kindEn = (k, she) => (k === 'gift' && she === false ? 'A Gift' : k === 'ask' && she === false ? 'Just Ask' : (KINDS[k] || KINDS.me).en)
 // 光谱的两头
 export const poles = (c) => {
   const d = cardOf(c) || {}

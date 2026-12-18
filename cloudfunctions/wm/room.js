@@ -57,9 +57,23 @@ module.exports = function (h) {
   function okFile(v, dir) { return typeof v === 'string' && v.length <= 300 && new RegExp('^cloud://[^/]+/' + dir + '/[A-Za-z0-9_-]+\\.(jpg|jpeg|png)$').test(v) }
   // undefined = 不改（返回 old）；'' = 拿掉；不像样 = null
   function fileOr(v, dir, old) { if (v === undefined) return old; if (v === '' || v === null) return ''; return okFile(v, dir) ? v : null }
+  // 多长算长，按「宽度」算（0.31 起，VERSION 6；手机上 src/store/room.js 的 units 是同一个算法）：
+  // 汉字算 1，英文字母、数字、空格、半角标点算半个。上限 12 的名字可以是 12 个汉字，也可以是 24 个字母。
+  // 以前按字符数算：「一个词」里 exhausted 都交不上来，英文名字也常被截断。老版本的手机发来的都比这个短，照样收。
+  function clipW(a, max) {
+    var out = '', n = 0
+    for (var i = 0; i < a.length; i++) {
+      var c = a[i].codePointAt(0)
+      n += c === 0x200d || (c >= 0xfe00 && c <= 0xfe0f) ? 0 : c < 0x1100 ? 0.5 : 1
+      if (n > max) break
+      out += a[i]
+    }
+    return out
+  }
   // 名字、标题：去掉换行和看不见的字符
-  function line(v, max) { return Array.from(str(v, max * 4).replace(/\s+/g, ' ').trim()).slice(0, max).join('') }
-  function para(v, max) { return Array.from(str(v, max * 2).replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n')).slice(0, max).join('').trim() }
+  function line(v, max) { return clipW(Array.from(str(v, max * 4).replace(/\s+/g, ' ').trim()), max).trim() }
+  // 先按字符数粗截一刀（四倍：带连接符的表情，一个「宽度」里可以有两个多字符），再按宽度截
+  function para(v, max) { return clipW(Array.from(str(v, max * 4).replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n')), max).trim() }
 
   function alive(r, now) { return !!r && !r.gone && now - (r.born || 0) < KEEP }
   function meIn(r, oid) { for (var i = 0; i < r.mem.length; i++) if (r.mem[i].oid === oid) return r.mem[i]; return null }

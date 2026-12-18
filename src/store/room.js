@@ -7,13 +7,30 @@
 import { reactive } from 'vue'
 import { call, upload, cloudOn, isCloudFile } from './cloud'
 import { CLOUD_ENV } from './cloud-config'
-import { planDraw, HUES } from './deck'
+import { planDraw, HUES, ACT_LEN, BY_ID, kOf, wireKind } from './deck'
+import { seenSet } from './seen'
 
+// 这几个上限都按「宽度」算（0.31 起）：汉字算 1，英文字母、数字、空格、半角标点算半个（见 units；云上 room.js 的 line / para 一样）。
+// 以前按字符数卡死在输入框上（maxlength）：「一个词」只让打 8 个字符，exhausted 打不完；
+// iPhone 上用拼音打字时，还没选字的那串字母也算进去，「创造」打到一半就不让打了。现在输入框自己放得很宽（roomy），
+// 超了只在下面提醒一句、按钮先不让按，不动她正在打的字。
 export const NICK_LEN = 12
 export const TITLE_LEN = 16
 export const ANS_LEN = 60
 export const GIFT_LEN = 100
 export const TRUTH_LEN = 30
+const wide = (ch) => { const n = ch.codePointAt(0); return n === 0x200d || (n >= 0xfe00 && n <= 0xfe0f) ? 0 : n < 0x1100 ? 0.5 : 1 }
+export const units = (t) => { let n = 0; for (const ch of String(t == null ? '' : t)) n += wide(ch); return n }
+// 输入框自己的上限（字符数）：一个汉字的拼音最多六个字母，所以给到六倍，再留一点
+export const roomy = (max) => max * 6 + 20
+// 超过上限的话就截到上限（只在离开输入框以后、交上去以前用，不在打字的时候用）
+export function clip(t, max) {
+  let out = '', n = 0
+  for (const ch of String(t == null ? '' : t)) { n += wide(ch); if (n > max) break; out += ch }
+  return out
+}
+// 超了的时候提醒的那一句
+export const tooLong = (max) => '写短一点：最多 ' + max + ' 个字（英文 ' + max * 2 + ' 个字母）'
 export const GUESS_MIN = 3 // 匿名写：猜够这么多句就算猜好了（和云上的 GUESS 一样）
 export const RKEYS = ['n', 'h', 'f']
 
@@ -29,7 +46,7 @@ function loadMe() {
       me.av = isCloudFile(o.av) ? o.av : ''
       me.qr = isCloudFile(o.qr) ? o.qr : ''
       if (Number.isInteger(o.c) && o.c >= 0 && o.c < HUES.length) me.c = o.c
-      if (o.last && typeof o.last.id === 'string') me.last = { id: o.last.id, t: String(o.last.t || ''), at: Number(o.last.at) || 0 }
+      if (o.last && typeof o.last.id === 'string') me.last = { id: o.last.id, t: String(o.last.t || ''), at: Number(o.last.at) || 0, ph: String(o.last.ph || ''), out: o.last.out ? 1 : 0 }
     }
   } catch (e) {}
   // 第一次来：先随手给一种颜色，入席前可以自己换
@@ -40,8 +57,8 @@ export const ME = reactive(loadMe())
 function saveMe() { try { uni.setStorageSync(MEKEY, JSON.stringify({ n: ME.n, av: ME.av, qr: ME.qr, c: ME.c, last: ME.last })) } catch (e) {} }
 export function setHue(c) { if (Number.isInteger(c) && c >= 0 && c < HUES.length) { ME.c = c; saveMe() } }
 export function dropAvatar() { ME.av = ''; saveMe() }
-// 名字：去掉换行和多余的空格，最多 12 个字
-export const cleanNick = (t) => Array.from(String(t == null ? '' : t).replace(/\s+/g, ' ').trim()).slice(0, NICK_LEN).join('')
+// 名字：去掉换行和多余的空格，最多 12 个字宽
+export const cleanNick = (t) => clip(String(t == null ? '' : t).replace(/\s+/g, ' ').trim(), NICK_LEN).trim()
 export function setNick(t) { ME.n = cleanNick(t); saveMe() }
 const fid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 8)
 const extOf = (p) => (/\.png(\?|$)/i.test(String(p)) ? 'png' : 'jpg')
@@ -60,8 +77,11 @@ export async function setQr(path) {
   return r
 }
 export function dropQr() { ME.qr = ''; saveMe() }
-// 最近进过的房间（半天以内）：首页上「回到刚才的房间」
+// 最近进过的房间（半天以内）：首页上「回到刚才的房间」。last 里还记着它走到哪了（ph：lobby / play / end，收完尾翻开了是 done）、
+// 我是不是自己离开了（out）
 export const lastRoom = (now = Date.now()) => (ME.last && now - ME.last.at < 12 * 3600 * 1000 ? ME.last : null)
+// 刚才还在玩的那一局（两个小时以内、没有自己离开、也还没收完尾）：再打开小程序时直接回去
+export const resumeRoom = (now = Date.now()) => { const l = lastRoom(now); return l && !l.out && l.ph !== 'done' && now - l.at < 2 * 3600 * 1000 ? l : null }
 export function forgetRoom() { ME.last = null; saveMe() }
 
 // 云上的图片：小程序里直接用 cloud://；网页里没有云（截图时测试会给一个换图的办法）
@@ -91,6 +111,8 @@ export function take(r) {
   if (r.ok && r.same) {
     R.net = false
     if (R.v && R.v.id === R.id) { const on = new Set(r.on || []); R.v.mem.forEach((x) => { const o = on.has(x.m) ? 1 : 0; if (x.on !== o) x.on = o }) }
+    // 桌上没动静的时候也记一下「我还在这一局里」（一分钟一次）：切出去再回来，靠它认出刚才那一局
+    if (ME.last && ME.last.id === R.id && R.v && !R.v.out && Date.now() - ME.last.at > 60000) { ME.last.at = Date.now(); saveMe() }
     return r
   }
   if (r.ok && r.peek) { R.net = false; R.gone = false; R.peek = r; R.v = null; R.id = r.id; return r }
@@ -101,7 +123,8 @@ export function take(r) {
     R.id = r.id
     if (r.qrf) R.qrf = r.qrf
     if (r.pk) watchPulse(r.pk)
-    if (!ME.last || ME.last.id !== r.id || ME.last.t !== r.t || Date.now() - ME.last.at > 60000) { ME.last = { id: r.id, t: r.t, at: Date.now() }; saveMe() }
+    const ph = r.ph === 'end' && r.end && r.end.st === 'show' ? 'done' : r.ph, out = r.out ? 1 : 0
+    if (!ME.last || ME.last.id !== r.id || ME.last.t !== r.t || ME.last.ph !== ph || ME.last.out !== out || Date.now() - ME.last.at > 60000) { ME.last = { id: r.id, t: r.t, at: Date.now(), ph, out }; saveMe() }
     return r
   }
   if (r.ok === false) {
@@ -212,29 +235,46 @@ export function joinRoom(where) {
 // 在房间里改名字、头像、二维码
 export const saveMeInRoom = (o) => act('roomMe', { id: R.id, ...o })
 export const go = (op, data = {}) => act('roomGo', { id: R.id, op, ...data })
-// 抽下一张（这台手机来抽，云上记下来，大家看到同一张）。skip = 「不想答，换一张」（还是她来说，节奏不往前走）
+// 抽下一张（这台手机来抽，云上记下来，大家看到同一张）。skip = 「不想答，换一张」（还是她来说，不往前走）
+// 测试可以放一个全局的 __wmClassic：用 0.30 的老排法（固定的节奏表，一幕不限十张）。真机上没有这个东西
+const classic = () => typeof __wmClassic !== 'undefined' && !!__wmClassic
+const rkOf = (v) => RKEYS[v.rd || 0]
+// 这一幕走到第几格（云上记着；老版本开的房间没有，就按抽过几张算）
+const stepOf = (v) => { const rk = rkOf(v); return v.pp && Number.isInteger(v.pp[rk]) ? v.pp[rk] : ((v.used && v.used[rk]) || []).length }
 function plan(v, skip, rnd) {
-  const rk = RKEYS[v.rd || 0]
+  const rk = rkOf(v)
   const p = v.pp && Number.isInteger(v.pp[rk]) ? v.pp[rk] : undefined
-  return planDraw(rk, (v.used && v.used[rk]) || [], rnd, { say: !!skip, p, people: Math.max(1, onlineOf(v).length), last: v.card ? v.card.k : '', she: !!v.she })
+  return planDraw(rk, (v.used && v.used[rk]) || [], rnd, { say: !!skip, p, people: Math.max(1, onlineOf(v).length), last: v.card ? kOf(v.card) : '', she: !!v.she, seed: v.id, seen: classic() ? null : seenSet(), classic: classic() })
 }
-// 网页里测试可以放一个 __wmRnd，自己定抽到哪一张（截图时要固定的那几张）
+// 网页里测试可以放一个 __wmRnd，自己定抽到哪一张（截图时要固定的那几张）；放一个 __wmPick（卡的编号），下一张就抽它
 function rnd() {
   // #ifdef H5
   if (typeof window !== 'undefined' && typeof window.__wmRnd === 'function') return window.__wmRnd()
   // #endif
   return Math.random()
 }
+function picked() {
+  // #ifdef H5
+  if (typeof window !== 'undefined' && window.__wmPick && BY_ID[window.__wmPick]) { const c = BY_ID[window.__wmPick]; window.__wmPick = ''; return c }
+  // #endif
+  return null
+}
 export function drawNext(skip) {
   const v = R.v
   if (!v) return Promise.resolve({ ok: false, code: 'none' })
-  const x = plan(v, skip, rnd)
+  let x = plan(v, skip, rnd)
+  const forced = picked()
+  if (forced) x = { card: forced, p: skip ? stepOf(v) : stepOf(v) + 1 }
   if (!x) return Promise.resolve({ ok: false, code: 'empty' })
   const c = x.card
-  return go('draw', { n: v.n, skip: !!skip, p: x.p, card: { id: c.id, k: c.k, q: c.q, x: c.x || undefined } })
+  return go('draw', { n: v.n, skip: !!skip, p: x.p, card: { id: c.id, k: wireKind(c.k), q: c.q, x: c.x || undefined } })
 }
-// 这一幕还有没有没抽过的
-export const roundLeft = (v) => !!v && !!plan(v, false, () => 0)
+// 这一幕还有没有没抽过的卡
+export const cardsLeft = (v) => !!v && !!plan(v, false, () => 0)
+// 这一幕的十张翻完了没有（「再来十张」以后，到下一个十张再算翻完）
+export const actDone = (v) => { if (!v || classic()) return false; const p = stepOf(v); return p > 0 && p % ACT_LEN === 0 }
+// 这一幕还接着抽吗：还有卡，而且十张没到头。more = 刚点了「再来十张」
+export const roundLeft = (v, more) => cardsLeft(v) && (!!more || !actDone(v))
 // 房间的小程序码（开房的人才要）：扫了直接进这个房间。生不成就算了（朋友输房间号也能进）
 export async function roomCodeImg() {
   if (!R.v || !R.v.host) return ''

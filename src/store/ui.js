@@ -54,4 +54,10 @@ export const dateLine = (d = new Date()) => d.getDate() + ' · ' + ROMAN[d.getMo
 export const codeText = (c) => { const s = String(c || ''); return s.length === 6 ? s.slice(0, 3) + ' ' + s.slice(3) : s }
 // 倒计时：3:00
 export const clock = (sec) => { const s = Math.max(0, Math.round(sec)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0') }
-export const VERSION = '0.30.0'
+// 这一次打开小程序以后，首页是不是第一次出现：只有第一次才自己跳回刚才那一局（从那一局退回首页的不跳，不然永远回不到首页）
+let cold = true
+export function firstHome() { const f = cold; cold = false; return f }
+// 不是从首页进来的（点了朋友发的卡片、扫了码，直接落在一局里）：这一次打开就不算「刚打开」了。
+// 不然她从那一局点「回到首页」，首页会以为是刚打开，又把她送回那一局
+export function warm() { cold = false }
+export const VERSION = '0.31.0'

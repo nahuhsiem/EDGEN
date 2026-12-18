@@ -33,7 +33,7 @@ SRC = os.environ.get('FONT_SRC') or os.path.join(ROOT, '.fonts-src')
 OUT = os.path.join(ROOT, 'src', 'styles', 'fonts.css')
 
 # 最大的那几行字里，不在 deck.js 的名字和词里的
-DISPLAY_EXTRA = '把陌生人，聊成自己人。今晚她们眼里的你轮到大家一起写给入席暗号'
+DISPLAY_EXTRA = '今晚她们眼里的你轮到大家一起写给入席暗号'
 # 中文里跟着中文字体走的标点（英文句子里的引号、破折号用 Playfair 的）
 CJK_PUNCT = '—‘’“”…·'
 LATIN = ''.join(chr(c) for c in range(0x20, 0x7f)) + ''.join(chr(c) for c in range(0xa0, 0x100)) + '‘’“”–—…·'

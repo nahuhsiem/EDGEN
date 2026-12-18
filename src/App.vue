@@ -81,8 +81,15 @@ view, text, image, input, textarea, button, scroll-view { box-sizing: border-box
 .btn.off { opacity: .32; }
 .btn-h { transform: scale(.975); opacity: .84; }
 .btn + .btn { margin-top: 24rpx; }
-.lnk { display: inline-block; font-family: var(--f-zh); font-size: 27rpx; letter-spacing: .16em; color: var(--soft); border-bottom: 1px solid var(--line); padding-bottom: 6rpx; line-height: 1.5; transition: opacity .18s ease; }
+.lnk { position: relative; display: inline-block; font-family: var(--f-zh); font-size: 27rpx; letter-spacing: .16em; color: var(--soft); border-bottom: 1px solid var(--line); padding-bottom: 6rpx; line-height: 1.5; transition: opacity .18s ease; }
 .lnk .u { font-family: var(--f-ui); letter-spacing: .04em; }
+/* 能点的小东西（文字链接、小圆片、颜色点、词、勾选）：样子不变，四周垫一圈看不见的，手指点得到（0.31：以前只有二十几个像素高） */
+.lnk::after, .pill::after, .hue::after, .word::after, .chk::after { content: ""; position: absolute; left: -20rpx; right: -20rpx; top: -22rpx; bottom: -22rpx; }
+.pill::after { left: -12rpx; right: -12rpx; top: -18rpx; bottom: -18rpx; }
+.pill.flat::after { display: none; }
+.hue::after { left: -12rpx; right: -12rpx; top: -14rpx; bottom: -14rpx; }
+.word::after { left: -6rpx; right: -6rpx; top: -10rpx; bottom: -10rpx; }
+.chk::after { left: 0; right: 0; top: -26rpx; bottom: -26rpx; }
 .lnk-h { opacity: .5; }
 .acts { display: flex; justify-content: center; flex-wrap: wrap; margin-top: 28rpx; }
 .acts .lnk { margin: 0 20rpx 16rpx; }
@@ -90,6 +97,7 @@ view, text, image, input, textarea, button, scroll-view { box-sizing: border-box
 .wait .u { font-family: var(--f-ui); letter-spacing: .04em; }
 button.raw { background: none; border: 0; padding: 0; margin: 0; line-height: inherit; font-size: inherit; color: inherit; border-radius: 0; text-align: inherit; font-family: inherit; overflow: visible; }
 button.raw::after { border: none; }
+button.raw.lnk::after { width: auto; height: auto; transform: none; border-radius: 0; }
 
 /* ───── 人：一粒一粒的光 ───── */
 .orb { --c: #f3c9b0; --d: #e2a585; position: relative; width: 72rpx; height: 72rpx; border-radius: 50%; flex-shrink: 0; display: flex; align-items: center; justify-content: center; font-family: var(--f-en); font-size: 30rpx; line-height: 1; color: rgba(42,33,38,.82); background: radial-gradient(circle at 34% 28%, #fffdf8 0%, var(--c) 48%, var(--d) 100%); box-shadow: 0 4rpx 20rpx rgba(60,30,30,.14); transition: opacity .6s ease, box-shadow .4s ease, transform .4s ease; }
@@ -197,13 +205,27 @@ button.raw::after { border: none; }
 /* ───── 光谱 ───── */
 .spec { position: relative; align-self: stretch; margin: 56rpx 26rpx 0; height: 260rpx; text-align: left; }
 .spec .ln { position: absolute; left: 0; right: 0; bottom: 72rpx; height: 1px; background: var(--faint); }
-.spec .st { position: absolute; bottom: 44rpx; width: 56rpx; height: 56rpx; margin-left: -28rpx; display: flex; align-items: center; justify-content: center; }
-.spec .st .d { width: 18rpx; height: 18rpx; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--soft); transition: all .25s ease; }
-.spec .st.on .d { width: 34rpx; height: 34rpx; background: var(--acc); box-shadow: 0 0 0 8rpx rgba(255,255,255,.14); }
-.spec .col { position: absolute; bottom: 104rpx; display: flex; flex-direction: column-reverse; align-items: center; width: 56rpx; margin-left: -28rpx; }
+/* 线上的五个位置：圆点落在线上，能点到的是它四周一大块（112 × 120rpx） */
+.spec .st { position: absolute; bottom: 12rpx; width: 112rpx; height: 120rpx; margin-left: -56rpx; display: flex; align-items: center; justify-content: center; }
+.spec .st .d { width: 26rpx; height: 26rpx; border-radius: 50%; background: var(--bg); box-shadow: inset 0 0 0 1px var(--soft); transition: all .25s ease; }
+.spec .st.on .d { width: 40rpx; height: 40rpx; background: var(--acc); box-shadow: 0 0 0 8rpx rgba(255,255,255,.14); }
+.spec .col { position: absolute; bottom: 104rpx; display: flex; flex-direction: column-reverse; align-items: center; width: 56rpx; margin-left: -28rpx; pointer-events: none; }
 .spec .col .orb { margin-top: 8rpx; }
-.spec .pl { position: absolute; bottom: 0; font-family: var(--f-zh); font-size: 27rpx; letter-spacing: .1em; line-height: 1.3; max-width: 46%; }
+.spec .pl { position: absolute; bottom: 0; pointer-events: none; font-family: var(--f-zh); font-size: 27rpx; letter-spacing: .1em; line-height: 1.3; max-width: 46%; }
 .spec .pl.r { right: -26rpx; text-align: right; } .spec .pl.l { left: -26rpx; }
+
+/* ───── 调色盘（0.31）：五种颜色里选一种，从暖到冷。揭晓以后，选了它的人叠在它上面 ───── */
+.pal { position: relative; align-self: stretch; margin: 48rpx 26rpx 0; height: 150rpx; text-align: left; }
+.pal .sw { position: absolute; bottom: 0; width: 112rpx; height: 140rpx; margin-left: -56rpx; display: flex; flex-direction: column; align-items: center; }
+.pal .sw .d { width: 76rpx; height: 76rpx; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff9f0 0%, var(--c) 46%, var(--d) 100%); box-shadow: 0 6rpx 22rpx rgba(60,30,30,.18); transition: box-shadow .25s ease, transform .25s ease; }
+.pal .sw.on .d { box-shadow: 0 0 0 6rpx var(--bg), 0 0 0 8rpx var(--ink); transform: scale(1.06); }
+.pal .sw .nz { margin-top: 16rpx; font-family: var(--f-zh); font-size: 21rpx; letter-spacing: .2em; padding-left: .2em; color: var(--soft); line-height: 1.4; white-space: nowrap; transition: color .25s ease; }
+.pal .sw.on .nz { color: var(--ink); }
+.sw1 { --c: #e08a66; --d: #b9573a; } .sw2 { --c: #f0cd82; --d: #d49f3f; } .sw3 { --c: #a9bd93; --d: #6f8a5c; } .sw4 { --c: #a8c4d8; --d: #6f93b0; } .sw5 { --c: #a999c9; --d: #75619c; }
+.pal .col { position: absolute; bottom: 160rpx; display: flex; flex-direction: column-reverse; align-items: center; width: 56rpx; margin-left: -28rpx; pointer-events: none; }
+.pal .col .orb { margin-top: 8rpx; }
+/* 一小粒颜色（记录里「我选的颜色」） */
+.swd { width: 34rpx; height: 34rpx; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fff9f0 0%, var(--c) 46%, var(--d) 100%); flex-shrink: 0; }
 
 /* ───── 一条条回答 ───── */
 .rows { margin-top: 36rpx; }
@@ -211,7 +233,7 @@ button.raw::after { border: none; }
 .row:last-child { border-bottom: 1px solid var(--line); }
 .row .a { flex: 1; min-width: 0; margin: 0 24rpx; font-size: 32rpx; line-height: 1.45; word-break: break-word; overflow-wrap: anywhere; }
 .row .a .by { display: block; font-size: 21rpx; color: var(--faint); letter-spacing: .08em; margin-bottom: 2rpx; }
-.pill { height: 56rpx; border-radius: 28rpx; padding: 0 24rpx; display: flex; align-items: center; font-size: 23rpx; box-shadow: inset 0 0 0 1px var(--faint); color: var(--soft); white-space: nowrap; flex-shrink: 0; transition: all .2s ease; }
+.pill { position: relative; height: 56rpx; border-radius: 28rpx; padding: 0 24rpx; display: flex; align-items: center; font-size: 23rpx; box-shadow: inset 0 0 0 1px var(--faint); color: var(--soft); white-space: nowrap; flex-shrink: 0; transition: all .2s ease; }
 .pill.on { background: var(--ink); color: var(--bg); box-shadow: none; }
 .pill.flat { box-shadow: none; padding: 0 4rpx; }
 .slip { background: var(--slip); border-radius: 16rpx; padding: 30rpx 34rpx; margin-top: 24rpx; box-shadow: inset 0 0 0 1px var(--line); }
@@ -226,15 +248,18 @@ button.raw::after { border: none; }
 .inp.c { text-align: center; }
 .ta { width: 100%; min-height: 176rpx; border-radius: 16rpx; box-shadow: inset 0 0 0 1px var(--line); background: var(--slip); padding: 28rpx 32rpx; font-size: 32rpx; line-height: 1.6; color: var(--ink); margin-top: 26rpx; font-family: var(--f-ui); }
 .ta.short { min-height: 132rpx; }
+/* .ta 是外面那一层，点它的哪里都会让里面的输入框（.ta-i）拿到光标：真机上自动长高的输入框自己只有一行高，以前点框的下半截没有反应 */
+.ta-i { display: block; width: 100%; min-height: 104rpx; padding: 0; margin: 0; font-size: 32rpx; line-height: 1.6; color: var(--ink); font-family: var(--f-ui); background: transparent; }
+.ta.short .ta-i { min-height: 60rpx; }
 .ph { color: var(--faint); }
 .words { display: flex; flex-wrap: wrap; margin: 20rpx -8rpx 0; }
 .words.c { justify-content: center; }
-.word { font-family: var(--f-zh); font-size: 28rpx; letter-spacing: .2em; padding: 10rpx 22rpx 10rpx 28rpx; margin: 6rpx 8rpx; border-radius: 34rpx; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft); line-height: 1.5; transition: all .2s ease; }
+.word { position: relative; font-family: var(--f-zh); font-size: 28rpx; letter-spacing: .2em; padding: 10rpx 22rpx 10rpx 28rpx; margin: 6rpx 8rpx; border-radius: 34rpx; box-shadow: inset 0 0 0 1px var(--line); color: var(--soft); line-height: 1.5; transition: all .2s ease; }
 .word.on { background: var(--acc); color: var(--bg); box-shadow: none; }
 .hues { display: flex; justify-content: space-between; margin-top: 30rpx; }
-.hue { width: 56rpx; height: 56rpx; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fffdf8 0%, var(--c) 48%, var(--d) 100%); transition: box-shadow .25s ease, transform .25s ease; }
+.hue { position: relative; width: 56rpx; height: 56rpx; border-radius: 50%; background: radial-gradient(circle at 34% 28%, #fffdf8 0%, var(--c) 48%, var(--d) 100%); transition: box-shadow .25s ease, transform .25s ease; }
 .hue.on { box-shadow: 0 0 0 6rpx var(--bg), 0 0 0 8rpx var(--ink); transform: scale(1.06); }
-.chk { display: flex; align-items: center; margin-top: 40rpx; font-size: 25rpx; color: var(--soft); }
+.chk { position: relative; display: flex; align-items: center; margin-top: 40rpx; font-size: 25rpx; color: var(--soft); }
 .chk.c { justify-content: center; }
 .chk .bx { width: 36rpx; height: 36rpx; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--faint); margin-right: 18rpx; display: flex; align-items: center; justify-content: center; }
 .chk .bx.on::after { content: ""; width: 18rpx; height: 18rpx; border-radius: 50%; background: var(--acc); }
