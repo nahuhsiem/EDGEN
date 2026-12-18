@@ -163,11 +163,13 @@
 // 主理人申请（通过 / 先不 / 停用）、想来下一局、数字面板、导出给 Claude 分析。
 // 云上判断是不是总主理人（cloudfunctions/wm/host.js）；第一次用口令认领。
 import { ref, reactive, computed } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { adminHome, adminRoom, adminStats, adminExport, hostSet, bossClaim, when, mins, failText, kindName, APP_ST, WISH_ST, RK_NAME } from '../../store/host'
 import { pic } from '../../store/room'
-import { navBox, setTheme, haptic } from '../../store/ui'
+import { navBox, setTheme, haptic, warm } from '../../store/ui'
 const nav = navBox()
+// 也可能是从别处直接打开的第一页：先把「接着玩」那一套准备好（见 store/ui.js 的 warm）
+onLoad(() => warm())
 const TABS = [{ k: 'rooms', n: '所有局' }, { k: 'hosts', n: '主理人' }, { k: 'wish', n: '下一局' }, { k: 'stats', n: '数字' }, { k: 'out', n: '导出' }]
 const state = ref('load'), err = ref(''), tab = ref('rooms'), key = ref('')
 const home = ref({ rooms: [], roomsN: 0, apps: [], wishes: [] })

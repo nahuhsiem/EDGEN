@@ -73,7 +73,7 @@ export function drawKeep(ctx, data, W = 750, draw = true) {
       if (c.rk !== last) { last = c.rk; gap(30); text(ACT[c.rk] || '', 20, { color: ACC, ls: 4 }) }
       gap(14)
       text(c.q, 26, { lh: 1.65, max: inner - 20 })
-      if (c.mine) { gap(2); text('我：' + c.mine, 24, { color: SOFT, lh: 1.6, max: inner - 60 }) }
+      if (c.mine) { gap(2); text(c.mine, 24, { color: SOFT, lh: 1.6, max: inner - 60 }) }
     })
   }
 
@@ -114,10 +114,11 @@ export function drawKeep(ctx, data, W = 750, draw = true) {
 export function saveKeep(page, id, data) {
   return new Promise((resolve) => {
     // #ifdef MP-WEIXIN
-    const q = uni.createSelectorQuery().in(page)
+    let q = null
+    try { q = uni.createSelectorQuery().in(page) } catch (e) { return resolve({ ok: false, code: 'canvas' }) }
     q.select('#' + id).fields({ node: true, size: true }).exec((res) => {
       const canvas = res && res[0] && res[0].node
-      if (!canvas) return resolve({ ok: false, code: 'canvas' })
+      if (!canvas || !canvas.getContext) return resolve({ ok: false, code: 'canvas' })
       const W = 750, dpr = 2
       const ctx = canvas.getContext('2d')
       const H = drawKeep(ctx, data, W, false)

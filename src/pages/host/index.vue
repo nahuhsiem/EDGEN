@@ -133,11 +133,13 @@
 // 主理人（0.32）：申请做主理人、等审核；通过以后开局、看「想来下一局」的人并回答；也看我自己想去的局（同意了就有主理人的二维码）。
 // 规矩在云上（cloudfunctions/wm/host.js）。这一页每次打开都从云上取一遍。
 import { ref, reactive, computed } from 'vue'
-import { onShow } from '@dcloudio/uni-app'
+import { onLoad, onShow } from '@dcloudio/uni-app'
 import { hostMe, hostApply, wishSet, upQr, widthOf, when, failText, WISH_ST, NAME_LEN, CITY_LEN, SPACE_LEN, HOW_LEN } from '../../store/host'
 import { pic } from '../../store/room'
-import { navBox, setTheme, haptic } from '../../store/ui'
+import { navBox, setTheme, haptic, warm } from '../../store/ui'
 const nav = navBox()
+// 也可能是从别处直接打开的第一页：先把「接着玩」那一套准备好（见 store/ui.js 的 warm）
+onLoad(() => warm())
 const loaded = ref(false), busy = ref(false), err = ref('')
 const app = ref(null), boss = ref(false), can = ref(false), inbox = ref([]), mine = ref([])
 const editing = ref(false), uploading = ref(false), sending = ref(false)

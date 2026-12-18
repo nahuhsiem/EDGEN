@@ -191,12 +191,14 @@ module.exports = function (h) {
     if (!to.length) return false
     return to.every(function (t) { return r.gv.some(function (g) { return g.f === m && g.to === t }) })
   }
-  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', c: hue(x.c, 0), on: isOn(r, x, now) ? 1 : 0, h: isHost(r, x.oid) ? 1 : 0, out: x.out ? 1 : 0 } }
+  function memView(r, x, now) { return { m: x.m, n: x.n || '', av: x.av || '', c: hue(x.c, 0), on: isOn(r, x, now) ? 1 : 0, h: x.oid === r.host ? 1 : isHost(r, x.oid) ? 2 : 0, out: x.out ? 1 : 0 } }
   function copy(o) { var out = {}; Object.keys(o || {}).forEach(function (k) { out[k] = o[k] }); return out }
   function view(r, me, now) {
     var v = {
       ok: true, id: r._id, code: r.code, pk: r.pk || '', rev: r.rev, t: r.t || '', she: r.she ? 1 : 0, ph: r.ph, open: r.open ? 1 : 0,
       me: me.m, out: me.out ? 1 : 0, host: isHost(r, me.oid) ? 1 : 0,
+      // 开局（按「开始」）的时间：留念卡上写（0.32）
+      t1: r.t1 || 0,
       // 被请出去的人谁也看不到了（不在名单里，也不能再「想加」她）
       mem: r.mem.filter(function (x) { return !x.ban }).map(function (x) { return memView(r, x, now) }),
       rd: r.rd || 0, n: r.n || 0, a: r.a || '', card: r.card || null, used: r.used || {}, pp: r.pp || {},
@@ -822,5 +824,5 @@ module.exports = function (h) {
   }
 
   function setHooks(x) { Object.keys(x || {}).forEach(function (k) { hooks[k] = x[k] }) }
-  return { actions: actions, OPS: OPS, setHooks: setHooks, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { logEntry: logEntry, isHost: isHost, assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
+  return { actions: actions, OPS: OPS, setHooks: setHooks, C_ROOM: C_ROOM, C_PULSE: C_PULSE, MAX_MEM: MAX_MEM, KEEP: KEEP, LIVE: LIVE, BEAT: BEAT, MODE: MODE, GUESS: GUESS, _: { line: line, para: para, logEntry: logEntry, isHost: isHost, assign: assign, nextAfter: nextAfter, cleanCard: cleanCard, view: view, watchRing: watchRing, watchFor: watchFor, pairUp: pairUp } }
 }

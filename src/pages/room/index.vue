@@ -47,6 +47,7 @@
         </view>
         <view class="fld in d3"><input class="inp c" :value="title" :maxlength="TITLE_ROOM" placeholder="这一局叫什么（可以不写）" placeholder-class="ph" confirm-type="done" @input="titleIn" /><view v-if="titleLong" class="sm ctr rm-warn">{{ TITLE_WARN }}</view></view>
         <view class="chk c in d3" @click="she = !she"><view :class="['bx', she && 'on']" /><text>今晚都是女生（卡上写「她」）</text></view>
+        <view class="sm ctr rm-ok in d3">{{ CONSENT }}开局就是同意。</view>
       </view>
       <view class="foot">
         <view :class="['btn', (!nick || nickLong || titleLong || busy) && 'off']" hover-class="btn-h" @click="create">{{ busy ? '正在开' : '开这一局' }}</view>
@@ -77,6 +78,7 @@
               <button class="raw lnk" open-type="chooseAvatar" @chooseavatar="onAvatar" @click="avatarTap">{{ uploading ? '正在放上去…' : myPic ? '换一张头像' : '也可以用微信头像' }}</button>
               <text v-if="myPic" class="lnk" @click="noAvatar">不用头像</text>
             </view>
+            <view class="sm ctr rm-ok in d3">{{ CONSENT }}入席就是同意。</view>
           </block>
         </block>
         <view v-else class="wait rm-find pulse">{{ R.net ? '连不上，等一下再试。' : '正在找这一局…' }}</view>
@@ -366,11 +368,39 @@
               <view class="kf">
                 <view class="krule" />
                 <view class="sig">Afterglow</view>
-                <view class="kd">{{ keepTitle }} · <text class="num">{{ today }}</text></view>
+                <view class="kd">{{ keepTitle }}</view>
+                <view class="kd"><text class="num">{{ keepWhen }}</text>{{ keepWho }}</view>
                 <view class="wm">WRMTHS</view>
               </view>
             </view>
-            <view class="sm ctr rm-shot">截屏，把今晚留下来</view>
+            <!-- 今晚的卡（0.32）：抽到的每一张，我写的、选的跟在下面（记在这台手机上，见 store/journal.js） -->
+            <view v-if="keepCards.length" class="sec">
+              <view class="lab">Tonight's Cards<text class="z">· 今晚的卡 · {{ keepCards.length }} 张</text></view>
+              <view v-for="c in keepCardsShown" :key="c.key" class="slip rm-kc">
+                <view class="sm rm-kca">{{ c.act }}</view>
+                <view class="t">{{ c.q }}</view>
+                <view v-if="c.mine" class="ft">{{ c.mine }}</view>
+              </view>
+              <view v-if="keepCards.length > KEEP_SHOW" class="acts"><text class="lnk" @click="keepAll = !keepAll">{{ keepAll ? '收起来' : '看全部 ' + keepCards.length + ' 张' }}</text></view>
+            </view>
+            <view class="acts rm-shot"><text class="lnk" @click="saveImg">{{ saving ? '正在存…' : '把这张留念存成图片' }}</text></view>
+            <view class="sm ctr">存进相册，可以发给朋友、发朋友圈</view>
+            <canvas type="2d" id="kpc" class="rm-kpc" />
+
+            <!-- 想来下一局（0.32）：主理人同意以后，在「组局」那一页看得到她的二维码 -->
+            <view v-if="!v.host" class="sec">
+              <view class="lab">Next Time<text class="z">· 想来下一局</text></view>
+              <block v-if="wish">
+                <view class="p rm-wp">{{ wish.st === 'ok' ? hostName + ' 同意了，去看' + ta + '的二维码，加上以后' + ta + '会拉你进群。' : '已经告诉 ' + hostName + ' 了。' + ta + '同意以后，你会在「组局」那一页看到' + ta + '的二维码。' }}</view>
+                <view class="acts"><text class="lnk" @click="toHost">{{ wish.st === 'ok' ? '去看二维码' : '去看看' }}</text></view>
+              </block>
+              <block v-else>
+                <view class="p rm-wp">喜欢今晚？告诉 {{ hostName }}，{{ ta }}下次组局会想到你。不用留微信号：{{ ta }}同意以后，你扫{{ ta }}的二维码加{{ ta }}，{{ ta }}再拉你进群。</view>
+                <textarea class="ta short" :value="wishText" maxlength="120" :auto-height="true" placeholder="想对组局的人说一句（可以不写）" placeholder-class="ph" @input="(e) => (wishText = String((e && e.detail && e.detail.value) || ''))" />
+                <view :class="['btn', 'sm2', 'rm-wb', (wishBusy || wishLong) && 'off']" hover-class="btn-h" @click="sendWish">想来下一局</view>
+                <view v-if="wishLong" class="sm ctr rm-warn">写得有点长了，删短一点</view>
+              </block>
+            </view>
 
             <!-- 想加谁：两个人都点了，才互相看得到 -->
             <view class="sec">
@@ -461,9 +491,10 @@
           <view class="rows">
             <view v-for="x in people" :key="x.m" class="row">
               <view :class="['orb', 'c' + x.c, !x.on && 'off']"><image v-if="x.src" class="orb-i" :src="x.src" mode="aspectFill" /><text v-else>{{ x.ini }}</text></view>
-              <view class="a">{{ x.n }}<text v-if="x.h" class="tag">组局</text></view>
+              <view class="a">{{ x.n }}<text v-if="x.hk === 1" class="tag">组局</text><text v-else-if="x.hk === 2" class="tag">合办</text></view>
+              <view v-if="!x.me && x.hk !== 1" :class="['pill', 'rm-co', x.hk === 2 && 'on']" @click="coHost(x)">{{ x.hk === 2 ? '合办 ✓' : '设为合办' }}</view>
               <view v-if="!x.me && !x.h" class="pill" @click="kick(x)">请出</view>
-              <view v-else class="pill flat">{{ x.me ? '我' : '' }}</view>
+              <view v-else-if="x.me" class="pill flat">我</view>
             </view>
           </view>
         </block>
@@ -493,12 +524,14 @@
 // 一局（0.30 重做）：门厅（一张圆桌）→ 三幕（同一张卡同时出现在每个人手机上）→ 余温（写给她、留念、想加她）。
 // ?new=1 开一局；?r=编号、?c=暗号、扫小程序码进来的 scene=c%3D暗号，都是入席。规矩在云上（cloudfunctions/wm/room.js）。
 // 最下面永远只有一个实心按钮：现在该「我」做的那一步；没有该我做的，就是一句「等谁」。
-import { ref, computed, reactive, watch } from 'vue'
+import { ref, computed, reactive, watch, getCurrentInstance } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { ACTS, FINALE, PAINTER, KINDS, WORDS, WORDS_MAX, HUES, PALETTE, cardOf, kOf, cardText, cardTextEn, kindEn, poles, wordOf } from '../../store/deck'
 import { R, ME, roomOn, pic, cleanNick, setNick, setHue, setAvatar, dropAvatar, setQr, dropQr, follow, stop, enter, openRoom, peekRoom, joinRoom, saveMeInRoom, go, drawNext, roundLeft, cardsLeft, actDone, roomCodeImg, memOf, nameOf, inRoom, nextOf, units, roomy, tooLong, NICK_LEN, TITLE_LEN, ANS_LEN, GIFT_LEN, TRUTH_LEN, GUESS_MIN } from '../../store/room'
 import { markSeen } from '../../store/seen'
-import { noteRoom } from '../../store/journal'
+import { noteRoom, gameByKey, mineText } from '../../store/journal'
+import { wishNew, hostMe } from '../../store/host'
+import { saveKeep } from '../../store/keepimg'
 import { navBox, picVars, setTheme, haptic, keepAwake, ini, dateLine, codeText, clock, warm } from '../../store/ui'
 import { cardLines, enLines, noteLines, proseLines } from '../../store/type'
 
@@ -560,13 +593,13 @@ onUnload(() => { shown = false; stop(); keepAwake(false); clearInterval(ticker);
 // ----- 谁在 -----
 const v = computed(() => R.v)
 const ta = computed(() => (v.value && !v.value.she ? 'TA' : '她'))
-const P = (x) => ({ m: x.m, n: x.n || '朋友', ini: ini(x.n), c: x.c || 0, src: pic(x.av), on: !!x.on, h: !!x.h, me: !!v.value && x.m === v.value.me })
+const P = (x) => ({ m: x.m, n: x.n || '朋友', ini: ini(x.n), c: x.c || 0, src: pic(x.av), on: !!x.on, h: !!x.h, hk: x.h || 0, me: !!v.value && x.m === v.value.me })
 const NOBODY = { m: '', n: '', ini: '·', c: 0, src: '', on: false, h: false, me: false }
 const pOf = (m) => { const x = memOf(v.value, m); return x ? P(x) : NOBODY }
 const people = computed(() => inRoom(v.value).map(P))
 const mine = computed(() => (v.value ? pOf(v.value.me) : NOBODY))
 const onCount = computed(() => people.value.filter((x) => x.on).length)
-const hostName = computed(() => { const h = v.value ? v.value.mem.find((x) => x.h) : null; return (h && h.n) || '组局的人' })
+const hostName = computed(() => { const h = v.value ? v.value.mem.find((x) => x.h === 1) || v.value.mem.find((x) => x.h) : null; return (h && h.n) || '组局的人' })
 const hostPic = computed(() => (R.peek ? pic(R.peek.hostAv) : ''))
 const hostIni = computed(() => ini(R.peek && R.peek.hostN))
 const myPic = computed(() => pic(ME.av))
@@ -825,6 +858,71 @@ const keepRows = computed(() => {
 })
 const keepLong = computed(() => keepRows.value.some((r) => r.join('').length + (r.length - 1) * 1.1 > 8.6))
 const keepTitle = computed(() => (v.value ? v.value.t || hostName.value + ' 的局' : ''))
+// ----- 留念卡上的「今晚」（0.32）：开局的日子和时间、谁组的局、几个人、抽到的卡和我的回答 -----
+const CONSENT = '这一局的问题和大家写的话会匿名留给 WRMTHS，用来设计更好的局。'
+const game = computed(() => (v.value ? gameByKey('r' + v.value.id) : null))
+const startAt = computed(() => (v.value && v.value.t1) || (game.value && game.value.at) || Date.now())
+const keepWhen = computed(() => { const d = new Date(startAt.value); return dateLine(d) + '  ' + String(d.getHours()).padStart(2, '0') + ':' + String(d.getMinutes()).padStart(2, '0') })
+const keepPeople = computed(() => (v.value ? v.value.mem.filter((x) => !(x.out && !x.n)).length : 0))
+const keepWho = computed(() => ' · ' + hostName.value + ' 组局 · ' + keepPeople.value + ' 个人')
+const ACT_NAME = { n: ACTS[0] && ACTS[0].name, h: ACTS[1] && ACTS[1].name, f: ACTS[2] && ACTS[2].name }
+const KEEP_SHOW = 6
+const keepAll = ref(false)
+const keepCards = computed(() => {
+  const g = game.value
+  if (!g) return []
+  const she = !!g.she
+  return g.cards.map((c, i) => {
+    const m = mineText(c, she)
+    return { key: c.id + i, rk: c.rk, act: ACT_NAME[c.rk] || '', q: cardText(c.q, { b: c.b || '', a: c.me ? '你' : c.a || '', she }), mine: m ? (m.lab ? m.lab + '：' : '') + m.t : '' }
+  })
+})
+const keepCardsShown = computed(() => (keepAll.value ? keepCards.value : keepCards.value.slice(0, KEEP_SHOW)))
+const saving = ref(false)
+const inst = getCurrentInstance()
+async function saveImg() {
+  if (saving.value || !v.value) return
+  saving.value = true
+  haptic()
+  const data = {
+    me: mine.value.n, she: !!v.value.she, words: keepList.value,
+    notes: ((end.value && end.value.got) || []).map((g) => ({ t: g.t, by: pOf(g.f).n || '朋友', eye: !!g.eye })),
+    cards: keepCards.value.map((c) => ({ rk: c.rk, q: c.q, mine: c.mine })),
+    title: keepTitle.value, when: keepWhen.value, host: hostName.value, people: keepPeople.value,
+  }
+  const r = await saveKeep(inst && inst.proxy, 'kpc', data)
+  saving.value = false
+  if (r.ok) return uni.showToast({ title: '存进相册了', icon: 'none' })
+  if (r.code === 'auth') return uni.showModal({ title: '存不进相册', content: '要允许 WRMTHS 保存到相册：点右上角「···」→ 设置，打开「保存到相册」。', showCancel: false })
+  uni.showToast({ title: '没存上，截屏也可以', icon: 'none' })
+}
+// ----- 想来下一局（0.32） -----
+const wish = ref(null), wishText = ref(''), wishBusy = ref(false)
+const wishLong = computed(() => units(wishText.value.trim()) > 60)
+let wishFor = ''
+async function loadWish() {
+  if (!v.value || v.value.host || wishFor === v.value.id) return
+  wishFor = v.value.id
+  const r = await hostMe()
+  if (r && r.ok) wish.value = (r.mine || []).find((w) => w.rid === v.value.id) || null
+}
+watch(() => (v.value ? v.value.ph : ''), (ph) => { if (ph === 'end') loadWish() }, { immediate: true })
+async function sendWish() {
+  if (wishBusy.value || wishLong.value) return
+  wishBusy.value = true
+  haptic()
+  const r = await wishNew(v.value.id, wishText.value.trim())
+  wishBusy.value = false
+  if (!r || !r.ok) return toast(r)
+  wish.value = { id: r.id, st: r.st }
+  uni.showToast({ title: '告诉' + hostName.value + '了', icon: 'none' })
+}
+const toHost = () => uni.navigateTo({ url: '/pages/host/index' })
+// 合办：开局的人把在座的一位设成一起主持（再点一下取消）
+function coHost(x) {
+  if (!v.value || !v.value.host) return
+  step(() => go('co', { m: x.m, on: x.hk !== 2 }))
+}
 const others = computed(() => (v.value ? v.value.mem.filter((x) => x.m !== v.value.me && !(x.out && !x.n)).map((x) => ({ ...P(x), want: (v.value.want || []).includes(x.m), both: (v.value.both || []).some((b) => b.m === x.m) })) : []))
 const both = computed(() => (v.value ? (v.value.both || []).map((b) => { const x = pOf(b.m); return x.m ? { ...x, qrSrc: pic(b.qr) } : null }).filter(Boolean) : []))
 
@@ -938,6 +1036,8 @@ async function create() {
   busy.value = true
   const r = await openRoom({ t: title.value, she: she.value })
   busy.value = false
+  // 0.32：只有主理人能开局
+  if (r && r.code === 'nohost') return uni.showModal({ title: '开局要先成为主理人', content: '写几句你想组什么样的局，WRMTHS 看过以后就能开局。', confirmText: '去申请', cancelText: '先不', success: (res) => { if (res.confirm) uni.redirectTo({ url: '/pages/host/index' }) } })
   if (!r || !r.ok) return toast(r)
   creating.value = false
   follow(r.id)
@@ -1153,6 +1253,13 @@ onShareAppMessage(() => {
 .rm-gt { margin-top: 72rpx; }
 .rm-gp { margin: 12rpx 0 20rpx; }
 .rm-shot { margin-top: 32rpx; }
+.rm-ok { margin-top: 36rpx; padding: 0 24rpx; }
+.rm-kc .t { font-size: 28rpx; }
+.rm-kca { margin-bottom: 4rpx; }
+.rm-wb { margin-top: 24rpx; }
+.rm-co { margin-right: 14rpx; }
+/* 存图用的画布：放在屏幕外面，看不见 */
+.rm-kpc { position: fixed; left: -9999px; top: 0; width: 750px; height: 100px; }
 .rm-wp { margin-top: 14rpx; }
 /* 纸 */
 .rm-sb { margin-top: 48rpx; }

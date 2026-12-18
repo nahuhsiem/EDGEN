@@ -23,8 +23,8 @@ module.exports = function (h) {
   var LOG_MAX = 160
 
   function rnd(n) { var s = ''; while (s.length < n) s += Math.random().toString(36).slice(2); return s.slice(0, n) }
-  function line(v, max) { return Array.from(str(v, max * 4).replace(/\s+/g, ' ').trim()).slice(0, max).join('') }
-  function para(v, max) { return Array.from(str(v, max * 2).replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n')).slice(0, max).join('').trim() }
+  // 长短按宽度算（中文 1，英文字母、数字、空格 0.5），和 0.31 的房间一样（room.js 的 line / para）
+  var line = room._.line, para = room._.para
   function okFile(v, dir) { return typeof v === 'string' && v.length <= 300 && new RegExp('^cloud://[^/]+/' + dir + '/[A-Za-z0-9_-]+\\.(jpg|jpeg|png)$').test(v) }
   function okPid(v) { return typeof v === 'string' && /^a[0-9a-z]{8,16}$/.test(v) }
   function okWid(v) { return typeof v === 'string' && /^w[0-9a-z]{8,16}$/.test(v) }

@@ -88,7 +88,7 @@ export function noteRoom(v, now = Date.now()) {
     if (!v || !v.id || !Array.isArray(v.mem) || v.out || v.ph === 'lobby') return
     const nm = (m) => { const x = v.mem.find((y) => y.m === m); return x ? str(x.n || '朋友', 24) : '' }
     const g = gameOf('r' + v.id, 'r', now)
-    const host = v.mem.find((x) => x.h)
+    const host = v.mem.find((x) => x.h === 1) || v.mem.find((x) => x.h) // 0.32：h = 1 开局的人，2 合办
     g.t = str(v.t || ((host && host.n) || '朋友') + ' 的局', 40)
     g.she = v.she ? 1 : 0
     g.me = nm(v.me)

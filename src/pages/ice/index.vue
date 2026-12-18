@@ -30,8 +30,9 @@
           <text v-else-if="lastR" class="lnk" @click="backRoom">回到刚才那一局</text>
           <text class="lnk" @click="toSolo">一台手机传着玩</text>
           <text class="lnk" @click="toPast">我的记录</text>
+          <text class="lnk" @click="toHost">组局</text>
         </view>
-        <view class="sm ctr hm-ver">v{{ VERSION }}</view>
+        <view class="sm ctr hm-ver" @longpress="toAdmin">v{{ VERSION }}</view>
       </view>
       <block v-if="codeOpen">
         <view class="mask" @click="closeCode" />
@@ -247,6 +248,9 @@ function goBack() {
   else mode.value = 'play'
 }
 const toPast = () => uni.navigateTo({ url: '/pages/past/index' })
+// 0.32：主理人（申请、开局、想来下一局的人）；长按版本号 = 总后台（只有总主理人进得去，云上判断）
+const toHost = () => uni.navigateTo({ url: '/pages/host/index' })
+const toAdmin = () => uni.navigateTo({ url: '/pages/admin/index' })
 onShareAppMessage(() => ({ title: 'WRMTHS · Find your people, not your followers.', path: '/pages/ice/index' }))
 </script>
 
