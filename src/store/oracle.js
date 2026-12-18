@@ -3,6 +3,9 @@
 //   seen / lastv  每张牌见过几次、上次是哪一句讯息：下一次先出没见过的牌，同一张牌换另一句；
 //   cur           抽到一半停在哪（三张扣着的牌、翻开的那张、一桌人轮到谁）：切出去再回来，接着刚才的；
 //   log           收到过的信：一个人抽的按天放在一起，一桌人抽的一轮放在一起。还有她留给自己的那句话。
+// 0.34 起一桌人还可以玩「无声之问」（m = 'a'）：每一轮一个人当问者，把问题放在心里不说；她按住那团光、切牌，
+// 别的人从摊开的一排牌里替她抽三张（来处、此刻、翅膀），一张一张翻开来读；读完她才说出心里的问题。
+// 来处、此刻这两张有时倒过来（逆位），读的是它的影子（牌上的 sh）；翅膀那一张永远是正的。
 // 不记分，不排名，不显示这副牌一共有多少张。
 import { reactive } from 'vue'
 import { ORACLE, BY_ID } from './oracle-deck'
@@ -14,6 +17,14 @@ const TWO_H = 2 * 3600 * 1000
 const MAX_LOG = 60, MAX_DRAWS = 48
 export const NOTE_MAX = 300 // 留给自己的话最多几个字
 export const DEAL = 3 // 一次扣着几张
+export const FAN = 9 // 无声之问：摊开几张给读牌的人挑
+// 无声之问的三个位：zh / en 名字；ask = 这个位问的是什么；hint = 给读牌的人的一句提示
+export const ASK_POS = [
+  { zh: '来处', en: 'Roots', ask: '她从哪里带来了这份力量？', hint: '看着画，说说你在她身上见过的这一面。' },
+  { zh: '此刻', en: 'Now', ask: '此刻，这份力量在她身上是什么样子？', hint: '说说今晚你在她身上看到的。' },
+  { zh: '翅膀', en: 'Wings', ask: '什么能托着她飞起来？', hint: '翅膀这一张永远是正的。说一句你想送给她的话。' },
+]
+export const REV_HINT = '它倒过来了：先说说它的影子，再说说怎么把它转回来。'
 
 const str = (x, n) => Array.from(String(x == null ? '' : x)).slice(0, n).join('')
 const pad = (n) => String(n).padStart(2, '0')
@@ -22,8 +33,22 @@ const dayKey = (t) => { const d = new Date(t); return 'd' + d.getFullYear() + pa
 const vOf = (id, v) => { const c = BY_ID[id]; return c && Number.isInteger(v) && v >= 0 && v < c.ms.length ? v : 0 }
 
 const blank = () => ({ seen: {}, lastv: {}, cur: null, log: [] })
+function cleanAsk(o) {
+  const st = ['aq', 'acut', 'afan', 'aread', 'aend'].includes(o.st) ? o.st : ''
+  const names = parseNames(o.names)
+  if (!st || names.length < 2) return null
+  const picks = (Array.isArray(o.picks) ? o.picks : []).filter((x) => x && BY_ID[x.id]).slice(0, ASK_POS.length).map((x, i) => ({ id: x.id, v: vOf(x.id, x.v), r: i < ASK_POS.length - 1 && x.r === 1 ? 1 : 0 }))
+  const fan = (Array.isArray(o.fan) ? o.fan : []).filter((id) => typeof id === 'string' && BY_ID[id]).slice(0, FAN)
+  const cur = { m: 'a', st, k: str(o.k, 24), names, turn: Number.isInteger(o.turn) && o.turn >= 0 && o.turn < names.length ? o.turn : 0, fan, picks, flip: Math.max(0, Math.min(ASK_POS.length, Number(o.flip) || 0)), ri: Number.isInteger(o.ri) && o.ri >= 0 ? o.ri : 0, opts: [], id: '', v: 0, round: [], at: Number(o.at) || 0, born: Number(o.born) || Number(o.at) || 0 }
+  // 对不上的退回去：三张没抽齐，回到摊开的牌；摊开的牌没了，回到切牌
+  if ((cur.st === 'aread' || cur.st === 'aend') && cur.picks.length < ASK_POS.length) cur.st = 'afan'
+  if (cur.st === 'afan' && !cur.fan.length) cur.st = 'acut'
+  if (cur.st === 'aend') cur.flip = ASK_POS.length
+  return cur
+}
 function cleanCur(o) {
   if (!o || typeof o !== 'object') return null
+  if (o.m === 'a') return cleanAsk(o)
   const m = o.m === 't' ? 't' : 's'
   const st = ['hold', 'pick', 'card', 'gal'].includes(o.st) ? o.st : ''
   if (!st) return null
@@ -53,9 +78,14 @@ function load() {
       })
       s.cur = cleanCur(o.cur)
       s.log = (Array.isArray(o.log) ? o.log : []).filter((g) => g && typeof g === 'object' && typeof g.k === 'string' && Array.isArray(g.draws)).slice(0, MAX_LOG).map((g) => ({
-        k: str(g.k, 24), m: g.m === 't' ? 't' : 's', at: Number(g.at) || 0,
+        k: str(g.k, 24), m: g.m === 't' || g.m === 'a' ? g.m : 's', at: Number(g.at) || 0,
         who: (Array.isArray(g.who) ? g.who : []).filter((x) => typeof x === 'string').slice(0, 12).map((x) => str(x, 24)),
-        draws: g.draws.filter((d) => d && BY_ID[d.id]).slice(-MAX_DRAWS).map((d) => ({ id: d.id, v: vOf(d.id, d.v), at: Number(d.at) || 0, n: str(d.n, 24), note: str(d.note, NOTE_MAX) })),
+        draws: g.draws.filter((d) => d && BY_ID[d.id]).slice(-MAX_DRAWS).map((d) => {
+          const x = { id: d.id, v: vOf(d.id, d.v), at: Number(d.at) || 0, n: str(d.n, 24), note: str(d.note, NOTE_MAX) }
+          // 无声之问的一张：第几个位、是不是倒过来、第几轮
+          if (g.m === 'a') { x.p = Math.max(0, Math.min(ASK_POS.length - 1, Number(d.p) || 0)); x.r = d.r === 1 && x.p < ASK_POS.length - 1 ? 1 : 0; x.ri = Number(d.ri) || 0 }
+          return x
+        }),
       })).filter((g) => g.draws.length)
     }
   } catch (e) {}
@@ -84,7 +114,7 @@ export const oNextWho = () => (O.cur && O.cur.m === 't' ? O.cur.names[O.cur.turn
 export function oAlive(now = Date.now()) {
   const c = O.cur
   if (!c || now - (c.at || 0) >= HALF_DAY) return false
-  return c.m === 't' ? true : c.st === 'pick' || c.st === 'card'
+  return c.m === 't' || c.m === 'a' ? true : c.st === 'pick' || c.st === 'card'
 }
 // 刚才还在抽（两个小时以内）：再打开小程序，直接回到那一步
 export const oFresh = (now = Date.now()) => oAlive(now) && now - (O.cur.at || 0) < TWO_H
@@ -210,6 +240,123 @@ export function oUnpick() {
   save()
 }
 export function oEnd() { O.cur = null; save() }
+
+// ----- 无声之问 -----
+// 问者是谁；替她读三个位的是谁（从她下一位起，跳过她自己；人不够三个就轮着来）
+export const aAsker = () => (O.cur && O.cur.m === 'a' ? O.cur.names[O.cur.turn] || '' : '')
+export function aReaders() {
+  const c = O.cur
+  if (!c || c.m !== 'a') return []
+  const others = []
+  for (let i = 1; i < c.names.length; i++) others.push(c.names[(c.turn + i) % c.names.length])
+  return ASK_POS.map((_, p) => others[p % others.length] || '')
+}
+export const aNextAsker = () => (O.cur && O.cur.m === 'a' ? O.cur.names[(O.cur.turn + 1) % O.cur.names.length] || '' : '')
+export function oAskStart(o = {}) {
+  const names = parseNames(o.names)
+  if (names.length < 2) return null
+  const now = Date.now()
+  O.cur = { m: 'a', st: 'aq', k: 'a' + now, names, turn: 0, fan: [], picks: [], flip: 0, ri: 0, opts: [], id: '', v: 0, round: [], at: now, born: now }
+  save()
+  return O.cur
+}
+// 按完那团光：去切牌
+export function aToCut() { const c = O.cur; if (!c || c.m !== 'a' || c.st !== 'aq') return; c.st = 'acut'; save() }
+// 切牌（点了三叠里的第 i 叠）：摊开一排牌。先出这台手机上见得最少的；切的那一叠决定从哪里摊开
+export function oCut(i = 0, rnd = Math.random) {
+  const c = O.cur
+  if (!c || c.m !== 'a' || (c.st !== 'acut' && c.st !== 'afan')) return []
+  const pl = planted()
+  const fan = pl.slice(0, FAN)
+  const levels = {}
+  ORACLE.forEach((x) => { if (fan.includes(x.id)) return; const n = O.seen[x.id] || 0; (levels[n] = levels[n] || []).push(x.id) })
+  Object.keys(levels).map(Number).sort((a, b) => a - b).forEach((n) => { shuffle(levels[n], rnd).forEach((id) => { if (fan.length < FAN) fan.push(id) }) })
+  if (!pl.length) { shuffle(fan, rnd); const k = (Math.max(0, Math.min(2, i | 0)) * 3) % fan.length; c.fan = fan.slice(k).concat(fan.slice(0, k)) } else c.fan = fan
+  c.picks = []; c.flip = 0; c.st = 'afan'
+  save()
+  return c.fan
+}
+// 测试可以放 __wmOracleR = [0, 1]：来处、此刻是不是倒过来（真机上没有）
+const plantedR = () => (typeof __wmOracleR !== 'undefined' && Array.isArray(__wmOracleR) ? __wmOracleR : null)
+// 读牌的人从摊开的牌里抽第 j 张，放到下一个位上。三张齐了，记进「收到过的信」，去翻牌
+export function oAskPick(j, rnd = Math.random) {
+  const c = O.cur
+  if (!c || c.m !== 'a' || c.st !== 'afan' || c.picks.length >= ASK_POS.length) return null
+  const id = c.fan[j]
+  const card = BY_ID[id]
+  if (!card) return null
+  const p = c.picks.length
+  const last = O.lastv[id]
+  let v = Number.isInteger(last) ? (last + 1) % card.ms.length : Math.min(card.ms.length - 1, Math.floor(rnd() * card.ms.length))
+  if (plantedV() >= 0) v = vOf(id, plantedV())
+  const pr = plantedR()
+  // 来处、此刻大约三张里有一张倒过来；翅膀永远是正的
+  const r = p >= ASK_POS.length - 1 ? 0 : pr ? (pr[p] === 1 ? 1 : 0) : rnd() < 1 / 3 ? 1 : 0
+  c.picks.push({ id, v, r })
+  c.fan.splice(j, 1)
+  if (c.picks.length === ASK_POS.length) {
+    const now = Date.now()
+    const asker = aAsker()
+    let g = O.log.find((x) => x.k === c.k)
+    if (!g) {
+      O.log.unshift({ k: c.k, m: 'a', at: now, who: c.names.slice(), draws: [] })
+      if (O.log.length > MAX_LOG) O.log.splice(MAX_LOG)
+      g = O.log[0]
+    }
+    c.picks.forEach((x, i) => {
+      O.seen[x.id] = (O.seen[x.id] || 0) + 1
+      O.lastv[x.id] = x.v
+      g.draws.push({ id: x.id, v: x.v, at: now, n: asker, note: '', p: i, r: x.r, ri: c.ri })
+    })
+    if (g.draws.length > MAX_DRAWS) g.draws.splice(0, g.draws.length - MAX_DRAWS)
+    c.st = 'aread'; c.flip = 0
+  }
+  save()
+  return card
+}
+// 翻开下一张；三张都翻过了，再按一次 = 请问者说出她的问题
+export function oFlip() {
+  const c = O.cur
+  if (!c || c.m !== 'a' || c.st !== 'aread') return
+  if (c.flip < ASK_POS.length) c.flip += 1
+  else c.st = 'aend'
+  save()
+}
+// 这一轮在记录里的三张
+function askDraws() {
+  const c = O.cur
+  if (!c || c.m !== 'a') return []
+  const g = O.log.find((x) => x.k === c.k)
+  return g ? g.draws.filter((d) => d.ri === c.ri && d.n === aAsker()) : []
+}
+// 问者把心里的问题记下来（可以不记）：放在这一轮来处那一张的 note 上，一边打字一边存
+export function oAskNote(text) {
+  const d = askDraws()[0]
+  if (!d) return
+  const t = str(text, NOTE_MAX)
+  if (d.note === t) return
+  d.note = t
+  save(false)
+}
+export const oAskNoteNow = () => { const d = askDraws()[0]; return d ? d.note : '' }
+// 记录里的这一轮：key + 第几张
+export function askAt(p) {
+  const c = O.cur
+  if (!c || c.m !== 'a') return null
+  const g = O.log.find((x) => x.k === c.k)
+  if (!g) return null
+  const i = g.draws.findIndex((d) => d.ri === c.ri && d.p === p && d.n === aAsker())
+  return i >= 0 ? { k: g.k, i } : null
+}
+// 下一位当问者
+export function oAskNext() {
+  const c = O.cur
+  if (!c || c.m !== 'a') return
+  c.turn = (c.turn + 1) % c.names.length
+  c.ri += 1
+  c.st = 'aq'; c.fan = []; c.picks = []; c.flip = 0
+  save()
+}
 
 // ----- 收到过的信 -----
 // 一条记录里的一张：key = 哪一次 + 第几张

@@ -29,10 +29,11 @@
         </block>
         <block v-else>
           <view class="btn" hover-class="btn-h" @click="startSolo">抽一张</view>
-          <view class="btn ghost" hover-class="btn-h" @click="toNames">一桌人轮流抽</view>
+          <view class="btn ghost" hover-class="btn-h" @click="toNames('a')">无声之问<view class="dot" /><text>一桌人</text></view>
         </block>
         <view class="acts">
-          <text v-if="back" class="lnk" @click="toNames">一桌人轮流抽</text>
+          <text v-if="back" class="lnk" @click="toNames('a')">无声之问</text>
+          <text v-else class="lnk" @click="toNames('t')">一桌人轮流抽</text>
           <text class="lnk" @click="toLog">收到过的信</text>
           <text class="lnk" @click="home">回到破冰</text>
         </view>
@@ -43,28 +44,37 @@
     <block v-else-if="mode === 'names'">
       <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main ctr">
-        <view class="lab or-top in">One Table<text class="z">· 一桌人</text></view>
+        <view v-if="kind === 'a'" class="lab or-top in">The Silent Question<text class="z">· 无声之问</text></view>
+        <view v-else class="lab or-top in">One Table<text class="z">· 一桌人</text></view>
         <view class="h or-t in d1">写下今晚在座的人</view>
-        <view class="p in d1"><view>手机递到谁手里，谁静一静，抽一张。</view><view>都抽过了，一起看今晚这一桌。</view></view>
+        <view v-if="kind === 'a'" class="p in d1"><view>每一轮一个人当问者，问题只放在心里。</view><view>别的人替她抽三张牌，一张一张读给她听。</view></view>
+        <view v-else class="p in d1"><view>手机递到谁手里，谁静一静，抽一张。</view><view>都抽过了，一起看今晚这一桌。</view></view>
         <view class="fld in d2"><input class="inp c" :value="namesIn" placeholder="名字之间空一格：小雨 阿May Lena" placeholder-class="ph" confirm-type="done" @input="namesInput" /></view>
         <view v-if="preview.length" class="or-pre">
           <view v-for="x in preview" :key="x.n" class="or-pi"><view :class="['orb', 'c' + x.c]">{{ x.ini }}</view><text class="or-pn">{{ x.n }}</text></view>
         </view>
       </view>
       <view class="foot">
-        <view :class="['btn', preview.length < 2 && 'off']" hover-class="btn-h" @click="startTable">开始</view>
-        <view class="acts"><text class="lnk" @click="toDoor">回去</text></view>
+        <view :class="['btn', preview.length < 2 && 'off']" hover-class="btn-h" @click="startNames">开始</view>
+        <view class="acts"><text class="lnk" @click="swapKind">{{ kind === 'a' ? '换成轮流抽一张' : '换成无声之问' }}</text><text class="lnk" @click="toDoor">回去</text></view>
       </view>
     </block>
 
     <!-- ③ 静一静：按住那团光，一圈星一粒一粒亮起来 -->
-    <block v-else-if="mode === 'hold'">
+    <block v-else-if="mode === 'hold' || mode === 'aq'">
       <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main ctr">
         <view class="sp a" />
-        <view v-if="who" class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(who) }}</view><view class="t">轮到</view><view class="n">{{ who }}</view></view>
-        <view class="h in d1">静一静</view>
-        <view class="p in d1 or-hp"><view>心里想一件事，或者什么也不想。</view><view>准备好了，就按住这团光。</view></view>
+        <view v-if="mode === 'aq'" class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(asker) }}</view><view class="t">问者</view><view class="n">{{ asker }}</view></view>
+        <view v-else-if="who" class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(who) }}</view><view class="t">轮到</view><view class="n">{{ who }}</view></view>
+        <block v-if="mode === 'aq'">
+          <view class="h in d1">把问题放在心里</view>
+          <view class="p in d1 or-hp"><view>问一件关于你自己的事，不要说出口。</view><view>想好了，就按住这团光。</view></view>
+        </block>
+        <block v-else>
+          <view class="h in d1">静一静</view>
+          <view class="p in d1 or-hp"><view>心里想一件事，或者什么也不想。</view><view>准备好了，就按住这团光。</view></view>
+        </block>
         <view class="or-embw or-hw in d2">
           <!-- #ifdef H5 -->
           <view :class="['or-well', 'live', holding && 'press', holdDone && 'done']" @touchstart="tStart" @touchend="tEnd" @touchcancel="tEnd" @touchmove.stop.prevent="noop" @mousedown="mStart" @mouseup="mEnd" @mouseleave="mEnd">
@@ -81,7 +91,118 @@
         <view class="sp" />
       </view>
       <view class="foot">
-        <view class="acts"><text class="lnk" @click="skipHold">不按了，直接翻牌</text><text class="lnk" @click="leave">回去</text></view>
+        <view class="acts"><text class="lnk" @click="skipHold">{{ mode === 'aq' ? '不按了，直接切牌' : '不按了，直接翻牌' }}</text><text class="lnk" @click="leave">回去</text></view>
+      </view>
+    </block>
+
+    <!-- ③a 无声之问：问者切牌（三叠里点一叠） -->
+    <block v-else-if="mode === 'acut'">
+      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="main ctr">
+        <view class="sp a" />
+        <view class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(asker) }}</view><view class="t">问者</view><view class="n">{{ asker }}</view></view>
+        <view class="h in d1">切牌</view>
+        <view class="p in d1 or-hp">凭感觉，点一叠。</view>
+        <view class="or-deal or-cut in d2">
+          <view v-for="i in 3" :key="i" :class="['or-bkw', 'or-pile', 'b' + (i - 1), cutAt === i - 1 && 'on', cutAt >= 0 && cutAt !== i - 1 && 'off']" @click="cut(i - 1)">
+            <view class="or-bk"><view class="or-bkr"><view v-for="(s, j) in RING4" :key="j" class="or-bks" :style="s" /><view class="or-bkd" /></view></view>
+          </view>
+        </view>
+        <view class="sp" />
+      </view>
+      <view class="foot"><view class="acts"><text class="lnk" @click="leave">回去</text></view></view>
+    </block>
+
+    <!-- ③b 无声之问：牌摊开成一排，读牌的人替问者一个位一个位地抽 -->
+    <block v-else-if="mode === 'afan'">
+      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="main ctr">
+        <view class="or-slots in">
+          <view v-for="(x, i) in slots" :key="i" :class="['or-slot', x.filled && 'full', i === picksN && 'now']">
+            <view class="or-sb"><view v-if="x.filled" class="or-bk sm"><view class="or-bkd" /></view></view>
+            <view class="or-sl">{{ x.pos }}</view><view class="or-sr nm">{{ x.reader }}</view>
+          </view>
+        </view>
+        <block v-if="picksN < 3">
+          <view class="turn or-turn or-ft in d1"><view :class="['orb', 'm', 'c' + readerHue]">{{ ini(slots[picksN].reader) }}</view><view class="t">替{{ asker }}抽</view><view class="n">「{{ slots[picksN].pos }}」</view></view>
+          <view class="p or-hp or-fq in d1">{{ slots[picksN].ask }}</view>
+        </block>
+        <view class="or-fan in d2">
+          <view v-for="(id, j) in fan" :key="id" :class="['or-fc', fanAt === j && 'on', fanAt >= 0 && fanAt !== j && 'off']" :style="fanSt[j]" @click="fanPick(j)">
+            <view class="or-bk"><view class="or-bkr"><view v-for="(s, q) in RING4" :key="q" class="or-bks" :style="s" /><view class="or-bkd" /></view></view>
+          </view>
+        </view>
+        <view class="sp" />
+      </view>
+      <view class="foot"><view class="acts"><text class="lnk" @click="leave">回去</text></view></view>
+    </block>
+
+    <!-- ③c 无声之问：三张牌一张一张翻开来读 -->
+    <block v-else-if="mode === 'aread'">
+      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="main">
+        <view class="lab ctr or-top or-at in">Three Cards<text class="z">· {{ asker }}的三张牌</text></view>
+        <view class="or-trio in d1">
+          <view v-for="(x, i) in trio" :key="i" :class="['or-tc', x.open && 'open', sel === i && 'sel']" @click="selT(i)">
+            <view v-if="x.open" :class="['or-tf', x.r && 'rev']" :style="x.vars"><view class="or-glow" /><image v-if="x.art" class="or-timg" :src="x.art" mode="aspectFit" /><view v-else class="or-orb" /></view>
+            <view v-else class="or-bk"><view class="or-bkr"><view v-for="(s, q) in RING4" :key="q" class="or-bks" :style="s" /><view class="or-bkd" /></view></view>
+            <view class="or-sl">{{ x.pos }}<text v-if="x.open && x.r" class="or-rv">逆位</text></view>
+            <view class="or-sr nm">{{ x.reader }}</view>
+          </view>
+        </view>
+        <view v-if="selCard" :key="'r' + sel" class="or-read flip">
+          <view class="lab ctr">{{ selCard.en }}<text class="z">· {{ selCard.pos }}</text></view>
+          <view class="or-rq">{{ selCard.ask }}</view>
+          <view class="or-rname">{{ selCard.zh }}</view>
+          <view class="or-tag">{{ selCard.tag }}</view>
+          <block v-if="selCard.r">
+            <view class="or-al"><view class="lab">Shadow<text class="z">· 它的影子</text></view></view>
+            <view class="q long or-m or-sh"><view v-for="(l, i) in selCard.sh" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
+            <view class="qe"><view class="el">{{ selCard.she }}</view></view>
+          </block>
+          <block v-else>
+            <view v-if="selCard.spRow" class="or-sp3"><block v-for="(w, i) in selCard.sp" :key="i"><view v-if="i" class="or-spd" /><text>{{ w }}</text></block></view>
+            <view v-else class="or-sp3 st"><view v-for="(w, i) in selCard.sp" :key="i" class="or-spl">{{ w }}</view></view>
+            <view class="q long or-m"><view v-for="(l, i) in selCard.lines" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
+          </block>
+          <view class="slip or-hint"><text class="nm">{{ selCard.reader }}</text>，{{ selCard.hint }}</view>
+          <view class="acts or-story"><text class="lnk" @click="seeAsk(sel)">看{{ selCard.ta }}的故事</text></view>
+        </view>
+        <view v-else class="p ctr or-intro2 in d2"><view>三张牌都放好了。</view><view>一张一张翻开，读牌的人看着画说。</view><view>{{ asker }}只听，先不说话。</view></view>
+        <view class="sp" />
+      </view>
+      <view class="foot or-foot">
+        <view class="btn" hover-class="btn-h" @click="flip"><block v-if="flipN < 3">翻开<view class="dot" /><text>{{ slots[flipN].pos }}</text></block><block v-else>{{ asker }}，说出你的问题</block></view>
+        <view class="acts"><text class="lnk" @click="leave">回去</text></view>
+      </view>
+    </block>
+
+    <!-- ③d 无声之问：问者说出心里的问题 -->
+    <block v-else-if="mode === 'aend'">
+      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="main ctr">
+        <view class="lab or-top in">The Question<text class="z">· 心里的问题</text></view>
+        <view class="h or-t in d1">{{ asker }}，现在可以说出来了</view>
+        <view class="p in d1"><view>你心里问的是什么？</view><view>说出来，或者只是笑一笑，都可以。</view></view>
+        <view class="or-trio sm in d2">
+          <view v-for="(x, i) in trio" :key="i" class="or-tc open" @click="seeAsk(i)">
+            <view :class="['or-tf', x.r && 'rev']" :style="x.vars"><view class="or-glow" /><image v-if="x.art" class="or-timg" :src="x.art" mode="aspectFit" /><view v-else class="or-orb" /></view>
+            <view class="or-sl">{{ x.pos }}<text v-if="x.r" class="or-rv">逆位</text></view>
+            <view class="or-tn">{{ x.zh }}</view>
+          </view>
+        </view>
+        <view v-if="wing" class="or-wing in d2">
+          <view class="lab">Say it<text class="z">· 说给自己听</text></view>
+          <view class="or-a"><view v-for="(l, i) in wing.alines" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
+          <view class="or-ae">{{ wing.ae }}</view>
+        </view>
+        <view class="ta or-ta or-aq in d3" @click="askFoc = true"><textarea class="ta-i" :value="askQ" :maxlength="NOTE_MAX" placeholder="想的话，把问题记下来" placeholder-class="ph" :auto-height="true" :focus="askFoc" :cursor-spacing="24" @input="askInput" @blur="askFoc = false" /></view>
+        <view class="sm ctr or-saved">{{ askQ ? '记下了，只留在这台手机上' : '不记也可以，只留在这台手机上' }}</view>
+        <view class="sp" />
+      </view>
+      <view class="foot">
+        <view class="btn" hover-class="btn-h" @click="askNext">下一位问者<view class="dot" /><text class="u">{{ nextAsker }}</text></view>
+        <view class="acts"><text class="lnk" @click="askDone">今晚就到这里</text><text class="lnk" @click="toLog">收到过的信</text></view>
       </view>
     </block>
 
@@ -111,12 +232,17 @@
       <view class="main">
         <view v-if="face.date" class="lab ctr or-date in"><text class="num">{{ face.date }}</text></view>
         <view v-for="f in faces" :key="f.key" :class="['card', 'or-card', 'flip', f.date && 'dated']">
-          <view :class="['med', f.art && 'art']"><view :class="['or-em', f.art && 'art']" :style="f.vars"><view class="or-disc" /><block v-if="f.art"><view class="or-glow" /><image class="or-img" :src="f.art" mode="aspectFit" /></block><block v-else><view class="or-orb" /><view v-for="(s, i) in f.stars" :key="i" class="or-st" :style="s" /></block></view></view>
+          <view :class="['med', f.art && 'art']"><view :class="['or-em', f.art && 'art', f.rev && 'rev']" :style="f.vars"><view class="or-disc" /><block v-if="f.art"><view class="or-glow" /><image class="or-img" :src="f.art" mode="aspectFit" /></block><block v-else><view class="or-orb" /><view v-for="(s, i) in f.stars" :key="i" class="or-st" :style="s" /></block></view></view>
           <view class="to"><text v-if="f.who" class="n">{{ f.who }}</text><text>{{ f.lead }}</text></view>
           <view class="or-name">{{ f.zh }}</view>
           <view :class="['or-py', f.pyLong && 'st']"><text class="or-pyt">{{ f.py }}</text><text class="or-ene">{{ f.en }}</text></view>
           <view class="or-tag">{{ f.tag }}</view>
           <view class="or-te">{{ f.te }}</view>
+          <block v-if="f.rev">
+            <view class="or-al"><view class="lab">Shadow<text class="z">· 逆位，它的影子</text></view></view>
+            <view class="q long or-m or-sh"><view v-for="(l, i) in f.sh" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
+            <view class="qe"><view class="el">{{ f.she }}</view></view>
+          </block>
           <view class="or-rule" />
           <view class="q long or-m"><view v-for="(l, i) in f.lines" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
           <view class="qe"><view v-for="(l, i) in f.enl" :key="i" class="el">{{ l }}</view></view>
@@ -143,7 +269,12 @@
             <view class="or-inv"><view v-for="(l, i) in f.d" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
           </view>
           <!-- 一桌人：说给大家听的一问。一个人：同一问，留一句给自己（一边写一边存，不用按确定） -->
-          <view v-if="f.table" class="or-sec">
+          <view v-if="f.ask" class="or-sec">
+            <view class="lab ctr">{{ f.posEn }}<text class="z">· {{ f.pos }}</text></view>
+            <view class="or-ask">{{ f.posAsk }}</view>
+            <view v-if="f.note" class="slip or-noted"><text class="or-nt">{{ f.note }}</text></view>
+          </view>
+          <view v-else-if="f.table" class="or-sec">
             <view class="lab ctr">Share<text class="z">· 说给大家听</text></view>
             <view class="or-ask"><view v-for="(l, i) in f.k" :key="i" class="ql" :style="l.st"><text v-for="(x, j) in l.s" :key="j">{{ x.t }}</text></view></view>
           </view>
@@ -161,8 +292,8 @@
       </view>
       <view class="foot or-foot">
         <block v-if="mode === 'see'">
-          <view class="btn ghost" hover-class="btn-h" @click="closeSee">{{ seeFrom === 'gal' ? '回到这一桌' : '回到收到过的信' }}</view>
-          <view v-if="seeFrom !== 'gal'" class="acts"><text class="lnk" @click="dropSee">删掉这一张</text></view>
+          <view class="btn ghost" hover-class="btn-h" @click="closeSee">{{ seeFrom === 'gal' ? '回到这一桌' : seeFrom === 'log' ? '回到收到过的信' : '回到这三张牌' }}</view>
+          <view v-if="seeFrom === 'log'" class="acts"><text class="lnk" @click="dropSee">删掉这一张</text></view>
         </block>
         <block v-else-if="face.table">
           <view class="btn" hover-class="btn-h" @click="next"><block v-if="nextWho">下一位<view class="dot" /><text class="u">{{ nextWho }}</text></block><block v-else>看看今晚这一桌</block></view>
@@ -210,7 +341,7 @@
             <view class="rows or-rows2">
               <view v-for="d in g.draws" :key="d.key" class="row" hover-class="lnk-h" @click="seeLog(g.k, d.i)">
                 <view :class="['or-mini', d.art && 'art']" :style="d.vars"><image v-if="d.art" class="or-mimg" :src="d.art" mode="aspectFit" /><view v-else class="or-orb" /></view>
-                <view class="a"><view v-if="d.n" class="or-rn nm">{{ d.n }}</view><view class="or-rc">{{ d.zh }}<text class="or-rt">{{ d.tag }}</text></view><view class="or-ra">{{ d.a }}</view><view v-if="d.note" class="or-rnote nm">{{ d.note }}</view></view>
+                <view class="a"><view v-if="d.n" class="or-rn nm">{{ d.n }}<text v-if="d.pos"> · {{ d.pos }}</text><text v-if="d.r"> · 逆位</text></view><view class="or-rc">{{ d.zh }}<text class="or-rt">{{ d.tag }}</text></view><view class="or-ra">{{ d.a }}</view><view v-if="d.note" class="or-rnote nm">{{ d.pos ? '心里的问题：' : '' }}{{ d.note }}</view></view>
                 <view class="or-go" />
               </view>
             </view>
@@ -240,20 +371,21 @@ import { ref, computed } from 'vue'
 import { onLoad, onShow, onHide, onUnload, onShareAppMessage } from '@dcloudio/uni-app'
 import { SUITS, BY_ID } from '../../store/oracle-deck'
 import { artOf } from '../../store/oracle-art'
-import { O, NOTE_MAX, oCard, oWho, oNextWho, oAlive, oStart, oDeal, oPick, oNote, oNoteNow, oAgain, oNext, oGal, oUnpick, oEnd, drawAt, dropDraw } from '../../store/oracle'
+import { O, NOTE_MAX, ASK_POS, REV_HINT, oCard, oWho, oNextWho, oAlive, oStart, oDeal, oPick, oNote, oNoteNow, oAgain, oNext, oGal, oUnpick, oEnd, drawAt, dropDraw,
+  aAsker, aReaders, aNextAsker, oAskStart, aToCut, oCut, oAskPick, oFlip, oAskNote, oAskNoteNow, askAt, oAskNext } from '../../store/oracle'
 import { S, parseNames } from '../../store/icebreak'
 import { cardLines, enLines } from '../../store/type'
 import { navBox, setTheme, haptic, ini, dateLine, warm } from '../../store/ui'
 import { invited } from '../../store/invite'
 
 const nav = navBox()
-const mode = ref('door') // door / names / hold / pick / card / gal / log / see
+const mode = ref('door') // door / names / hold / pick / card / gal / log / see；无声之问：aq / acut / afan / aread / aend
 const fromPast = ref(false), logFrom = ref('door')
 const namesIn = ref('')
 const tick = ref(0)
 const noop = () => {}
 // 看牌、看记录、写名字的时候，天上的星暗一点（字多，不抢眼）
-const calm = computed(() => ['card', 'see', 'gal', 'log', 'names'].includes(mode.value))
+const calm = computed(() => ['card', 'see', 'gal', 'log', 'names', 'aread', 'aend'].includes(mode.value))
 const top = () => uni.pageScrollTo({ scrollTop: 0, duration: 0, fail: () => {} })
 
 onLoad((q) => {
@@ -285,6 +417,7 @@ const back = computed(() => {
   tick.value
   const c = O.cur
   if (!c || !oAlive()) return null
+  if (c.m === 'a') return { verb: '接着无声之问', t: aAsker(), u: 1 }
   if (c.m === 't') return c.st === 'gal' ? { verb: '接着看', t: '今晚这一桌' } : { verb: c.st === 'card' ? '接着看' : '接着抽', t: oWho(), u: 1 }
   return c.st === 'card' ? { verb: '接着看', t: (oCard() || {}).zh || '' } : { verb: '接着翻牌', t: '' }
 })
@@ -294,6 +427,7 @@ function restore() {
   resetHold()
   chosen.value = -1
   if (c.st === 'card') note.value = oNoteNow()
+  if (c.m === 'a') { cutAt.value = -1; fanAt.value = -1; selPick.value = -1; askQ.value = c.st === 'aend' ? oAskNoteNow() : '' }
   mode.value = c.st
   top()
 }
@@ -309,9 +443,11 @@ function startSolo() { haptic(); oStart({}); resetHold(); mode.value = 'hold'; t
 const preview = computed(() => parseNames(namesIn.value).map((n, i) => ({ n, ini: ini(n), c: i % 8 })))
 const namesInput = (e) => { namesIn.value = String((e && e.detail && e.detail.value) || '') }
 // 名字先替她填上：上一轮这一桌的人；没有的话，破冰那边「一台手机传着玩」写过的人
-function toNames() {
+const kind = ref('a') // 写名字是为了哪一种：a = 无声之问，t = 轮流抽
+function toNames(k) {
   const c = O.cur
-  namesIn.value = (c && c.m === 't' && c.names.length ? c.names : S.names || []).join(' ')
+  kind.value = k === 't' ? 't' : 'a'
+  namesIn.value = (c && (c.m === 't' || c.m === 'a') && c.names.length ? c.names : S.names || []).join(' ')
   mode.value = 'names'
   top()
 }
@@ -323,9 +459,19 @@ function startTable() {
   mode.value = 'hold'
   top()
 }
+const startNames = () => (kind.value === 'a' ? startAsk() : startTable())
+const swapKind = () => { kind.value = kind.value === 'a' ? 't' : 'a' }
+function startAsk() {
+  if (preview.value.length < 2) { uni.showToast({ title: '至少写两位的名字，中间空一格', icon: 'none' }); return }
+  haptic()
+  oAskStart({ names: namesIn.value })
+  resetHold()
+  mode.value = 'aq'
+  top()
+}
 const who = computed(() => { mode.value; return oWho() })
 const nextWho = computed(() => { mode.value; return oNextWho() })
-const whoHue = computed(() => (O.cur && O.cur.m === 't' ? O.cur.turn % 8 : 0))
+const whoHue = computed(() => (O.cur && (O.cur.m === 't' || O.cur.m === 'a') ? O.cur.turn % 8 : 0))
 
 // ----- 静一静：按住那团光，两秒半 -----
 const HOLD_MS = 2600
@@ -336,7 +482,7 @@ const pct = computed(() => Math.floor(holdP.value))
 const glowSt = computed(() => { const p = holdDone.value ? 1 : holdP.value / 100; return 'opacity:' + (0.3 + 0.7 * p).toFixed(2) + ';transform:scale(' + (1 + 0.42 * p).toFixed(3) + ')' })
 function resetHold() { clearInterval(timer); timer = null; holdP.value = 0; holding.value = false; holdDone.value = false }
 function hBegin() {
-  if (mode.value !== 'hold' || holdDone.value || holding.value) return
+  if ((mode.value !== 'hold' && mode.value !== 'aq') || holdDone.value || holding.value) return
   holding.value = true
   holdP.value = 0
   t0 = Date.now()
@@ -357,7 +503,7 @@ function hFinish() {
   holding.value = false
   holdDone.value = true
   haptic('medium')
-  setTimeout(() => { if (mode.value === 'hold' && holdDone.value) deal() }, 700)
+  setTimeout(() => { if (holdDone.value) { if (mode.value === 'hold') deal(); else if (mode.value === 'aq') toCut() } }, 700)
 }
 // 松手了：没按够就从头来
 function hStop() {
@@ -372,7 +518,7 @@ const tEnd = () => { lastTouch = Date.now(); hStop() }
 const mStart = () => { if (Date.now() - lastTouch > 800) hBegin() }
 const mEnd = () => { if (Date.now() - lastTouch > 800) hStop() }
 function deal() { oDeal(); resetHold(); chosen.value = -1; mode.value = 'pick'; top() }
-const skipHold = () => { haptic(); deal() }
+const skipHold = () => { haptic(); if (mode.value === 'aq') toCut(); else deal() }
 // 回去：一个人的，牌还没扣下来就不留着了；别的都留着，门厅上可以接着来
 function leave() {
   resetHold()
@@ -401,6 +547,89 @@ function pick(i) {
 }
 function unpick() { oUnpick(); resetHold(); mode.value = 'hold'; top() }
 
+// ----- 无声之问 -----
+const asker = computed(() => { mode.value; tick.value; return aAsker() })
+const nextAsker = computed(() => { mode.value; return aNextAsker() })
+const cutAt = ref(-1), fanAt = ref(-1), selPick = ref(-1)
+const askQ = ref(''), askFoc = ref(false)
+function toCut() { aToCut(); resetHold(); cutAt.value = -1; mode.value = 'acut'; top() }
+// 切牌：点中的那一叠浮起来，再摊开
+function cut(i) {
+  if (cutAt.value >= 0 || mode.value !== 'acut') return
+  cutAt.value = i
+  haptic('medium')
+  setTimeout(() => { if (mode.value !== 'acut') return; oCut(i); cutAt.value = -1; fanAt.value = -1; mode.value = 'afan'; top() }, 560)
+}
+const fan = computed(() => (O.cur && O.cur.m === 'a' ? O.cur.fan : []))
+const picksN = computed(() => (O.cur && O.cur.m === 'a' ? O.cur.picks.length : 0))
+const flipN = computed(() => (O.cur && O.cur.m === 'a' ? O.cur.flip : 0))
+// 一排牌摊成扇形：每张转一点角度，往两边错开
+const fanSt = computed(() => {
+  const n = fan.value.length, mid = (n - 1) / 2
+  return fan.value.map((_, j) => { const d = n > 1 ? (j - mid) / mid : 0; return 'left:' + (50 + d * 31).toFixed(2) + '%;transform:translateX(-50%) translateY(' + (Math.abs(d) * Math.abs(d) * 34).toFixed(1) + 'rpx) rotate(' + (d * 22).toFixed(1) + 'deg);z-index:' + (j + 1) })
+})
+const readerHue = computed(() => { const c = O.cur; if (!c || c.m !== 'a') return 0; const r = aReaders()[picksN.value]; const i = c.names.indexOf(r); return (i < 0 ? 0 : i) % 8 })
+const slots = computed(() => { mode.value; picksN.value; const rd = aReaders(); return ASK_POS.map((p, i) => ({ pos: p.zh, ask: p.ask, reader: rd[i] || '', filled: i < picksN.value })) })
+function fanPick(j) {
+  if (fanAt.value >= 0 || mode.value !== 'afan' || picksN.value >= ASK_POS.length) return
+  fanAt.value = j
+  haptic('medium')
+  setTimeout(() => {
+    if (mode.value !== 'afan') { fanAt.value = -1; return }
+    oAskPick(j)
+    fanAt.value = -1
+    if (O.cur && O.cur.st === 'aread') { selPick.value = -1; setTimeout(() => { if (mode.value === 'afan') { mode.value = 'aread'; top() } }, 420) }
+  }, 460)
+}
+// 三张牌：翻开了的给牌面
+const trio = computed(() => {
+  const c = O.cur
+  if (!c || c.m !== 'a') return []
+  const rd = aReaders()
+  return ASK_POS.map((p, i) => { const x = c.picks[i]; const card = x && BY_ID[x.id]; return { pos: p.zh, reader: rd[i] || '', open: !!card && (i < c.flip || c.st === 'aend'), r: x ? x.r : 0, vars: card ? orbVars(card) : '', art: card ? artOf(card.id) : '', zh: card ? card.zh : '' } })
+})
+// 下面读的是哪一张：点过哪张就是哪张，不然是最后翻开的那张
+const sel = computed(() => (selPick.value >= 0 && selPick.value < flipN.value ? selPick.value : flipN.value - 1))
+function selT(i) { if (i < flipN.value) { selPick.value = i; haptic() } }
+const selCard = computed(() => {
+  const c = O.cur, i = sel.value
+  if (!c || c.m !== 'a' || i < 0) return null
+  const x = c.picks[i], card = x && BY_ID[x.id]
+  if (!card) return null
+  const m = card.ms[x.v] || card.ms[0], p = ASK_POS[i]
+  const sp = String(card.sp).split(/\s*·\s*/).filter(Boolean)
+  return {
+    pos: p.zh, en: p.en, ask: p.ask, hint: x.r ? REV_HINT : p.hint, reader: aReaders()[i] || '', r: x.r, zh: card.zh, tag: card.tag, ta: card.s === 'g' ? '她' : '它',
+    sp, spRow: sp.join('').length <= 8, lines: cardLines('or-' + card.id + '-' + x.v, m.m, { small: true }).lines,
+    sh: cardLines('or-' + card.id + '-sh', card.sh, { small: true }).lines, she: card.she,
+  }
+})
+// 翅膀那一张的肯定语，读完以后说给问者自己听
+const wing = computed(() => {
+  const c = O.cur
+  const x = c && c.m === 'a' ? c.picks[ASK_POS.length - 1] : null
+  const card = x && BY_ID[x.id]
+  if (!card) return null
+  const m = card.ms[x.v] || card.ms[0]
+  return { alines: cardLines('or-' + card.id + '-' + x.v + 'a', m.a, { small: true }).lines, ae: m.ae }
+})
+function flip() {
+  haptic()
+  const before = flipN.value
+  oFlip()
+  selPick.value = -1
+  if (O.cur && O.cur.st === 'aend') { askQ.value = oAskNoteNow(); mode.value = 'aend'; top() }
+  else if (flipN.value !== before) top()
+}
+function seeAsk(i) {
+  const at = askAt(i)
+  if (!at) return
+  seeAt.value = at; seeFrom.value = mode.value; mode.value = 'see'; top()
+}
+const askInput = (e) => { askQ.value = String((e && e.detail && e.detail.value) || ''); oAskNote(askQ.value) }
+function askNext() { haptic(); oAskNext(); askQ.value = ''; resetHold(); mode.value = 'aq'; top() }
+function askDone() { haptic(); oEnd(); toDoor(); uni.showToast({ title: '收好了，在「收到过的信」里', icon: 'none' }) }
+
 // ----- 牌面 -----
 const note = ref(''), noteFoc = ref(false)
 const noteFull = computed(() => Array.from(note.value).length >= NOTE_MAX)
@@ -416,7 +645,9 @@ const view = computed(() => {
   if (mode.value === 'see' && seeAt.value) {
     const x = drawAt(seeAt.value.k, seeAt.value.i)
     // 今晚这一桌里点开的（gal）：就是刚才抽的，不写日期
-    return x ? { card: x.card, v: x.d.v, who: x.d.n, table: x.g.m === 't', ro: true, note: x.d.note, at: seeFrom.value === 'gal' ? 0 : x.d.at } : null
+    // 无声之问里的一张：带着它的位、是不是倒过来；从这三张牌点开的，不写日期
+    const ask = x && x.g.m === 'a'
+    return x ? { card: x.card, v: x.d.v, who: x.d.n, table: x.g.m === 't', ro: true, note: x.d.note, at: seeFrom.value === 'log' ? x.d.at : 0, ask, p: ask ? x.d.p : -1, r: ask ? x.d.r : 0 } : null
   }
   return null
 })
@@ -436,7 +667,7 @@ const faces = computed(() => {
     key: mode.value + c.id + v + (w.at || ''), vars: orbVars(c), art: artOf(c.id),
     // 星一粒一粒亮起来（每粒晚一点）
     stars: ring(c.n).map((st, i) => st + ';animation-delay:' + (0.5 + i * 0.07).toFixed(2) + 's'),
-    who: w.who, lead: day(w.who ? s.lead2 : s.lead), zh: c.zh, py: c.py, en: c.en, tag: c.tag, te: c.te,
+    who: w.who, lead: w.ask ? '的「' + ASK_POS[w.p].zh + '」' : day(w.who ? s.lead2 : s.lead), zh: c.zh, py: c.py, en: c.en, tag: c.tag, te: c.te,
     lines: cardLines('or-' + c.id + '-' + v, m.m, { small: true }).lines, enl: enLines(m.e, 20),
     alines: cardLines('or-' + c.id + '-' + v + 'a', m.a, { small: true }).lines, ae: m.ae,
     src: c.f, q: c.q, t: c.t, ta: c.s === 'g' ? '她' : '它', sp, spRow: sp.join('').length <= 8,
@@ -446,6 +677,8 @@ const faces = computed(() => {
     d: cardLines('or-' + c.id + '-' + v + 'd', m.d, { small: true, max: 18 }).lines, k: cardLines('or-' + c.id + (solo ? '-ks' : '-k'), solo ? c.ks : c.k, { small: true, max: 17 }).lines,
     sen: s.en, sname: s.name,
     table: w.table, ro: w.ro, old, note: w.note, date: w.ro && w.at ? dateLine(new Date(w.at)) : '',
+    ask: !!w.ask, pos: w.ask ? ASK_POS[w.p].zh : '', posEn: w.ask ? ASK_POS[w.p].en : '', posAsk: w.ask ? ASK_POS[w.p].ask : '',
+    rev: !!w.r, sh: w.r ? cardLines('or-' + c.id + '-sh', c.sh, { small: true }).lines : [], she: c.she,
   }]
 })
 const face = computed(() => faces.value[0] || null)
@@ -475,18 +708,23 @@ function seeRound(i) {
 
 // ----- 收到过的信 -----
 const groups = computed(() => O.log.map((g) => {
-  const draws = g.draws.map((d, i) => { const c = BY_ID[d.id]; const m = c.ms[d.v] || c.ms[0]; return { key: g.k + '-' + i + d.id, i, vars: orbVars(c), art: artOf(c.id), zh: c.zh, tag: c.tag, a: m.a, n: g.m === 't' ? d.n : '', note: d.note } })
+  const draws = g.draws.map((d, i) => { const c = BY_ID[d.id]; const m = c.ms[d.v] || c.ms[0]; return { key: g.k + '-' + i + d.id, i, vars: orbVars(c), art: artOf(c.id), zh: c.zh, tag: c.tag, a: m.a, n: g.m === 't' || g.m === 'a' ? d.n : '', note: d.note, pos: g.m === 'a' ? ASK_POS[d.p].zh : '', r: g.m === 'a' && d.r ? 1 : 0 } })
   // 一个人抽的：新的在上面；一桌人的：照抽的顺序
-  return { k: g.k, date: dateLine(new Date(g.at || 0)), names: g.m === 't' ? g.who.join('、') : '', draws: g.m === 't' ? draws : draws.reverse() }
+  return { k: g.k, date: dateLine(new Date(g.at || 0)), names: g.m === 't' ? g.who.join('、') : g.m === 'a' ? '无声之问 · ' + g.who.join('、') : '', draws: g.m === 's' ? draws.reverse() : draws }
 }))
-function toLog() { logFrom.value = mode.value === 'card' || mode.value === 'gal' ? mode.value : 'door'; mode.value = 'log'; top() }
+function toLog() { logFrom.value = ['card', 'gal', 'aend'].includes(mode.value) ? mode.value : 'door'; mode.value = 'log'; top() }
 function closeLog() {
   if (fromPast.value) { if (getCurrentPages().length > 1) uni.navigateBack(); else { fromPast.value = false; toDoor() } return }
   // 回到来的地方；那一次要是已经不在了（比如记录里那张被删了），回门厅
-  if ((logFrom.value === 'card' && oCard() && O.cur.st === 'card') || (logFrom.value === 'gal' && O.cur && O.cur.st === 'gal')) { mode.value = logFrom.value; top() } else toDoor()
+  if ((logFrom.value === 'card' && oCard() && O.cur.st === 'card') || (logFrom.value === 'gal' && O.cur && O.cur.st === 'gal')) { mode.value = logFrom.value; top() }
+  else if (logFrom.value === 'aend' && O.cur && O.cur.m === 'a' && O.cur.st === 'aend') { askQ.value = oAskNoteNow(); mode.value = 'aend'; top() } else toDoor()
 }
 function seeLog(k, i) { seeAt.value = { k, i }; seeFrom.value = 'log'; mode.value = 'see'; top() }
-function closeSee() { mode.value = seeFrom.value === 'gal' && O.cur && O.cur.st === 'gal' ? 'gal' : 'log'; top() }
+function closeSee() {
+  const f = seeFrom.value
+  if ((f === 'aread' || f === 'aend') && O.cur && O.cur.m === 'a' && O.cur.st === f) { if (f === 'aend') askQ.value = oAskNoteNow(); mode.value = f; top(); return }
+  mode.value = f === 'gal' && O.cur && O.cur.st === 'gal' ? 'gal' : 'log'; top()
+}
 function dropSee() {
   const at = seeAt.value
   if (!at) return
@@ -643,5 +881,55 @@ onShareAppMessage(() => ({ title: 'WRMTHS · 山海来信', path: '/pages/oracle
 .or-gn { margin-left: 24rpx; font-size: 21rpx; color: var(--faint); letter-spacing: .04em; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .or-rows2 { margin-top: 20rpx; }
 .or-ep { margin-top: 20rpx; }
-@media (prefers-reduced-motion: reduce) { .or-wk, .or-pw, .or-bkw, .or-st, .or-img { animation: none !important; } }
+/* ───── 无声之问 ───── */
+/* 切牌：三叠牌，每叠下面错开两层 */
+.or-cut { margin-top: 90rpx; }
+.or-pile { width: 176rpx; height: 288rpx; margin: 0 18rpx; }
+.or-pile .or-bk { box-shadow: inset 0 0 0 1px rgba(220,192,138,.42), 8rpx 8rpx 0 -2rpx #151b2d, 8rpx 8rpx 0 -1rpx rgba(220,192,138,.3), 16rpx 16rpx 0 -2rpx #151b2d, 16rpx 16rpx 0 -1rpx rgba(220,192,138,.2), 0 30rpx 54rpx rgba(0,0,0,.38); }
+/* 三个位：空着是虚线，轮到的那个亮着，放好了是一张扣着的牌 */
+.or-slots { display: flex; justify-content: center; margin-top: 44rpx; }
+.or-slot { width: 150rpx; margin: 0 12rpx; display: flex; flex-direction: column; align-items: center; }
+.or-sb { position: relative; width: 96rpx; height: 156rpx; border-radius: 12rpx; border: 1px dashed rgba(220,192,138,.35); transition: border-color .3s ease, box-shadow .3s ease; }
+.or-slot.now .or-sb { border-style: solid; border-color: #dcc08a; box-shadow: 0 0 30rpx rgba(220,192,138,.35); }
+.or-slot.full .or-sb { border-color: transparent; }
+.or-bk.sm { position: absolute; left: -1px; top: -1px; width: 96rpx; height: 156rpx; border-radius: 12rpx; animation: or-art .5s ease both; }
+.or-bk.sm::before { left: 6rpx; top: 6rpx; right: 6rpx; bottom: 6rpx; border-radius: 7rpx; }
+.or-sl { margin-top: 12rpx; font-family: var(--f-zh); font-size: 24rpx; line-height: 1.5; letter-spacing: .2em; padding-left: .2em; color: var(--acc); white-space: nowrap; }
+.or-sr { font-size: 20rpx; line-height: 1.5; color: var(--soft); max-width: 150rpx; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.or-ft { margin: 40rpx 0 0; }
+.or-fq { margin-top: 12rpx; }
+/* 摊开的一排牌：扇形 */
+.or-fan { position: relative; width: 100%; height: 330rpx; margin-top: 44rpx; flex-shrink: 0; }
+.or-fc { position: absolute; top: 24rpx; width: 132rpx; height: 216rpx; transform-origin: 50% 130%; transition: opacity .4s ease; }
+.or-fc .or-bkr { width: 60rpx; height: 60rpx; margin: -30rpx 0 0 -30rpx; }
+.or-fc.on .or-bk { transform: translateY(-44rpx) scale(1.08); box-shadow: inset 0 0 0 1px #dcc08a, 0 0 60rpx rgba(220,192,138,.42), 0 30rpx 56rpx rgba(0,0,0,.4); }
+.or-fc.off { opacity: .4; }
+/* 三张牌：扣着的、翻开的（倒过来的那张，画也倒过来） */
+.or-at { margin-top: 48rpx; }
+.or-trio { display: flex; justify-content: center; align-items: flex-start; margin-top: 36rpx; }
+.or-tc { width: 196rpx; margin: 0 6rpx; display: flex; flex-direction: column; align-items: center; }
+.or-tc .or-bk { width: 150rpx; height: 246rpx; }
+.or-tf { position: relative; width: 170rpx; height: 246rpx; border-radius: 18rpx; background: linear-gradient(180deg, #1a2033 0%, #151a2a 100%); box-shadow: inset 0 0 0 1px rgba(220,192,138,.42), 0 20rpx 44rpx rgba(0,0,0,.34); animation: or-art .8s ease both; }
+.or-tf .or-glow { left: 0; top: 18%; width: 100%; height: 64%; }
+.or-tf .or-orb { position: absolute; left: 20%; top: 29%; width: 60%; height: 41.5%; }
+.or-timg { position: absolute; left: 5%; top: 18%; width: 90%; height: 64%; }
+.or-tf.rev .or-timg { transform: rotate(180deg); }
+.or-tc.sel .or-tf { box-shadow: inset 0 0 0 1px #dcc08a, 0 0 44rpx rgba(220,192,138,.38); }
+.or-rv { margin-left: .4em; font-size: 20rpx; color: var(--soft); letter-spacing: .1em; }
+.or-tn { font-family: var(--f-zh); font-size: 24rpx; line-height: 1.5; color: var(--soft); white-space: nowrap; }
+.or-trio.sm { margin-top: 44rpx; }
+.or-trio.sm .or-tc { width: 168rpx; }
+.or-trio.sm .or-tf { width: 128rpx; height: 186rpx; }
+.or-read { margin-top: 56rpx; text-align: center; }
+.or-rq { margin-top: 18rpx; font-family: var(--f-zh); font-size: 30rpx; line-height: 1.7; letter-spacing: .04em; color: var(--soft); }
+.or-rname { margin-top: 30rpx; font-family: var(--f-big); font-size: 72rpx; line-height: 1.3; letter-spacing: .16em; padding-left: .16em; white-space: nowrap; }
+.or-read .or-tag { margin-top: 12rpx; }
+.or-hint { margin-top: 48rpx; padding: 26rpx 30rpx; font-family: var(--f-zh); font-size: 27rpx; line-height: 1.8; letter-spacing: .03em; text-align: left; }
+.or-story { margin-top: 24rpx; justify-content: center; }
+.or-intro2 { margin-top: 70rpx; line-height: 1.9; }
+.or-wing { margin-top: 46rpx; }
+.or-aq { margin-top: 40rpx; width: 100%; }
+.or-em.rev .or-img { animation-name: or-artr; transform: rotate(180deg); }
+@keyframes or-artr { from { opacity: 0; transform: rotate(180deg) scale(.96); } to { opacity: 1; transform: rotate(180deg); } }
+@media (prefers-reduced-motion: reduce) { .or-wk, .or-pw, .or-bkw, .or-st, .or-img, .or-tf, .or-bk.sm { animation: none !important; } }
 </style>

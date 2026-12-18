@@ -29,7 +29,10 @@ for (const c of ORACLE) {
   if (!Array.isArray(c.c) || c.c.length !== 3 || !c.c.every((x) => HEX.test(x))) at('颜色要三种 #rrggbb')
   if (!(Number.isInteger(c.n) && c.n >= 1 && c.n <= 12)) at('星数要 1 到 12')
   if (!Array.isArray(c.ms) || c.ms.length !== 2) at('要两句讯息')
-  const own = [c.tag, c.t, c.sp, c.k]
+  const own = [c.tag, c.t, c.sp, c.k, c.sh]
+  // 它的影子（无声之问里逆位时读的一句）：一行半以内
+  if (!c.sh || typeof c.sh !== 'string' || !c.she || typeof c.she !== 'string') at('缺 sh / she（它的影子）')
+  else { if (wide(c.sh) > 22) at('影子太长（' + wide(c.sh) + '）：' + c.sh); if (c.she.length > 60) at('英文影子太长：' + c.she); if (/[\u2e80-\u9fff]/.test(c.she)) at('英文影子里有汉字') }
   ;(c.ms || []).forEach((m, i) => {
     for (const k of ['m', 'e', 'a', 'ae', 'd']) if (!m[k] || typeof m[k] !== 'string') at('第 ' + (i + 1) + ' 句缺 ' + k)
     own.push(m.m, m.a, m.d)

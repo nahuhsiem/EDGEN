@@ -14,6 +14,7 @@
 // 一张牌：id；s = c 神兽 / g 女神；zh 名字、py 拼音、en 英文名；tag / te = 一句话的称呼（中、英）；
 // q 原文、f 出处；t 白话；sp 它代表什么（三个词）；k = 一桌人玩时，抽到的人说给大家听的一问；
 // 一个人抽的时候，同一问放在「留一句给自己」上面：k 里说到「在座的人」「我们」的，另写一句 ks 给一个人看；
+// sh / she = 它的影子（中、英）：无声之问里这张牌倒过来（逆位）时读的那一句，说的是这份力量用反了、收起来了的样子，不说坏事要来；
 // c = 三种颜色（取自原文里写的颜色），n = 星图上几颗星（取自原文里的数）；
 // ms = 两句讯息，每句：m 讯息、e 英文、a 肯定语、ae 英文肯定语、d 今天的小邀请。
 
@@ -27,7 +28,7 @@ export const ORACLE = [
   { id: 'fh', s: 'c', zh: '凤皇', py: 'fèng huáng', en: 'Fenghuang', tag: '自歌自舞的鸟', te: 'The bird that sings for itself',
     q: '是鸟也，饮食自然，自歌自舞，见则天下安宁。', f: '《山海经·南山经》',
     t: '南方山里的鸟，样子像鸡，一身五彩的花纹，头、翼、背、胸、腹上的纹路，古人读作德、义、礼、仁、信。它吃喝随意，自己唱歌，自己跳舞；它一出现，天下就安宁。',
-    sp: '自在 · 光彩 · 安宁', k: '什么时候，你会不由自主地哼起歌来？', c: ['#e7b85c', '#c9584a', '#3f7c8a'], n: 5,
+    sp: '自在 · 光彩 · 安宁', sh: '一直等别人来看，才肯开口唱。', she: "Waiting for an audience before you sing.", k: '什么时候，你会不由自主地哼起歌来？', c: ['#e7b85c', '#c9584a', '#3f7c8a'], n: 5,
     ms: [
       { m: '你不用等谁来看，才开始唱。先为自己唱，为自己跳。', e: "You don't need an audience to begin. Sing for yourself first.", a: '我的快乐，不需要观众。', ae: 'My joy needs no audience.', d: '今天做一件只让自己高兴的小事。' },
       { m: '你走进一个地方，那里就松了一口气。这是你带来的。', e: 'When you walk in, the room breathes easier. That is your doing.', a: '我在的地方，会安宁一点。', ae: 'Where I am, things settle.', d: '想一个因为你在而安心的人。' },
@@ -35,7 +36,7 @@ export const ORACLE = [
   { id: 'jw', s: 'c', zh: '九尾狐', py: 'jiǔ wěi hú', en: 'Nine-Tailed Fox', tag: '青丘之狐', te: 'The fox of Green Hill',
     q: '有兽焉，其状如狐而九尾，其音如婴儿', f: '《山海经·南山经》',
     t: '青丘的狐，长着九条尾巴，叫声像婴儿。《吴越春秋》里说，大禹三十岁还没有成家，在涂山遇见一只九尾白狐，把它看作成家立业的信号。在很长的时间里，九尾狐是让人高兴的瑞兽。',
-    sp: '多才 · 清醒 · 被喜欢', k: '你有哪一条「尾巴」，是在座的人还不知道的？', ks: '你有哪一条「尾巴」，是很少让人看见的？', c: ['#f2e6d8', '#e0a184', '#8f6a8a'], n: 9,
+    sp: '多才 · 清醒 · 被喜欢', sh: '把九条尾巴藏起来，只敢露出一条。', she: "Hiding eight of your nine tails.", k: '你有哪一条「尾巴」，是在座的人还不知道的？', ks: '你有哪一条「尾巴」，是很少让人看见的？', c: ['#f2e6d8', '#e0a184', '#8f6a8a'], n: 9,
     ms: [
       { m: '九条尾巴，一条也不用藏。你的本事多，不是不专一，是丰盛。', e: 'Nine tails, and none to hide. Many gifts mean abundance, not indecision.', a: '我的每一样本事，都算数。', ae: 'Every one of my gifts counts.', d: '说出一样你很少提起的本事。' },
       { m: '喜欢你的人很多，你依然知道自己是谁。', e: 'Many are drawn to you, and you still know who you are.', a: '我被喜欢，也保持清醒。', ae: 'I can be adored and stay clear-eyed.', d: '对一个不想去的邀请说一声「下次吧」。' },
@@ -43,7 +44,7 @@ export const ORACLE = [
   { id: 'le', s: 'c', zh: '类', py: 'lèi', en: 'Lei', tag: '自己就是一对', te: 'Whole in itself',
     q: '有兽焉，其状如狸而有髦，其名曰类，自为牝牡', f: '《山海经·南山经》',
     t: '样子像野猫，披着长长的鬃毛。它一身兼有雌雄，自己就是完整的一对。书里还说，吃过它的人不再嫉妒。',
-    sp: '完整 · 自足 · 不比较', k: '一个人做过的最痛快的一件事，是什么？', c: ['#d9c7a6', '#8a9fb8', '#c98f8f'], n: 2,
+    sp: '完整 · 自足 · 不比较', sh: '总觉得自己缺了一半，等别人来补。', she: "Feeling like a half, waiting to be completed.", k: '一个人做过的最痛快的一件事，是什么？', c: ['#d9c7a6', '#8a9fb8', '#c98f8f'], n: 2,
     ms: [
       { m: '你不是谁的另一半。你本来就是完整的一个。', e: "You are not anyone's other half. You are already whole.", a: '我一个人，也是完整的。', ae: 'On my own, I am whole.', d: '独自做一件平时要人陪的事。' },
       { m: '别人有的，不会让你少一点。把目光收回来，放在自己身上。', e: 'What others have takes nothing from you. Bring your gaze home.', a: '我不和谁比。', ae: 'I compare myself to no one.', d: '今天少看一眼别人的生活，多看一眼自己的。' },
@@ -51,7 +52,7 @@ export const ORACLE = [
   { id: 'by', s: 'c', zh: '猼訑', py: 'bó yí', en: 'Boyi', tag: '眼睛长在背上', te: 'Eyes upon its back',
     q: '有兽焉，其状如羊，九尾四耳，其目在背，其名曰猼訑，佩之不畏。', f: '《山海经·南山经》',
     t: '样子像羊，九条尾巴，四只耳朵，眼睛长在背上。古人说，把它的皮毛带在身上，就不再害怕。',
-    sp: '无畏 · 看得清 · 自己撑腰', k: '有一件你以前怕、现在不怕了的事吗？', c: ['#efe5d0', '#b9a27a', '#6f7f96'], n: 4,
+    sp: '无畏 · 看得清 · 自己撑腰', sh: '怕的那件事还没看清，就先躲开了。', she: "Turning away before you look at the fear.", k: '有一件你以前怕、现在不怕了的事吗？', c: ['#efe5d0', '#b9a27a', '#6f7f96'], n: 4,
     ms: [
       { m: '你怕的那件事，你其实已经看清了。看清了，它就小了。', e: 'The thing you fear, you have already seen clearly. Seen clearly, it shrinks.', a: '我看得清，所以我不怕。', ae: 'I see clearly, so I am not afraid.', d: '写下一件你怕的事，再写下最坏会怎样。' },
       { m: '走过的路，都长成了你背上的眼睛。往前走吧，身后有你自己看着。', e: 'Every road behind you became an eye on your back. Go on; you have your own back.', a: '我替自己撑腰。', ae: 'I have my own back.', d: '回想一件你以为过不去、却过去了的事。' },
@@ -59,7 +60,7 @@ export const ORACLE = [
   { id: 'gg', s: 'c', zh: '灌灌', py: 'guàn guàn', en: 'Guanguan', tag: '让人不迷惑的鸟', te: 'The bird of no confusion',
     q: '有鸟焉，其状如鸠，其音若呵，名曰灌灌，佩之不惑。', f: '《山海经·南山经》',
     t: '样子像斑鸠，叫起来像人在大声呵斥。古人说，把它的羽毛带在身上，就不会迷惑。',
-    sp: '清醒 · 敢出声 · 不被带偏', k: '最近一次相信自己的判断，结果是对的，是什么事？', c: ['#c9d3d6', '#8fa3ad', '#e5c48a'], n: 1,
+    sp: '清醒 · 敢出声 · 不被带偏', sh: '问了太多人，反而听不见自己。', she: "Asking so many people you cannot hear yourself.", k: '最近一次相信自己的判断，结果是对的，是什么事？', c: ['#c9d3d6', '#8fa3ad', '#e5c48a'], n: 1,
     ms: [
       { m: '答案你早就有了。你要的不是更多意见，是相信自己听见的那一句。', e: "You already have the answer. You don't need more opinions; trust the one you heard.", a: '我相信我的判断。', ae: 'I trust my own judgment.', d: '做一个不问别人意见的小决定。' },
       { m: '该大声的时候就大声。你的声音不必好听，只要是真的。', e: 'Be loud when it calls for loud. Your voice need not be pretty, only true.', a: '我说真话，声音不小。', ae: 'I speak the truth, and not quietly.', d: '把一句放了很久的话，说给该听的人。' },
@@ -67,7 +68,7 @@ export const ORACLE = [
   { id: 'lu', s: 'c', zh: '鯥', py: 'lù', en: 'Lu', tag: '冬天睡去，夏天回来', te: 'Gone in winter, back in summer',
     q: '有鱼焉，其状如牛，陵居，蛇尾有翼……冬死而夏生', f: '《山海经·南山经》',
     t: '一种住在山坡上的鱼，样子像牛，蛇的尾巴，胁下生着翅膀。冬天它像死去一样，到了夏天又活过来。',
-    sp: '休眠 · 归来 · 自己的季节', k: '你的「冬天」通常怎么过？做什么会让你回来？', c: ['#9db7c4', '#3f6f8f', '#e9d9a8'], n: 2,
+    sp: '休眠 · 归来 · 自己的季节', sh: '明明需要一个冬天，却不许自己停下。', she: "Needing a winter, refusing to stop.", k: '你的「冬天」通常怎么过？做什么会让你回来？', c: ['#9db7c4', '#3f6f8f', '#e9d9a8'], n: 2,
     ms: [
       { m: '停下来不是结束。你只是在过你的冬天，夏天你会回来。', e: 'Stopping is not ending. This is only your winter; you return in summer.', a: '我允许自己有冬天。', ae: 'I allow myself a winter.', d: '今晚早睡一个小时，不解释。' },
       { m: '鱼住在山上，也活得很好。不合常理的活法，可以是你的活法。', e: 'A fish that lives on a hill, and thrives. The unusual way can be your way.', a: '我按我的方式活。', ae: 'I live in my own way.', d: '说出一个你「不合常理」却很喜欢的选择。' },
@@ -75,7 +76,7 @@ export const ORACLE = [
   { id: 'wy', s: 'c', zh: '文鳐鱼', py: 'wén yáo yú', en: 'Wenyao Fish', tag: '夜里飞过两片海', te: 'Flying by night between two seas',
     q: '状如鲤鱼，鱼身而鸟翼，苍文而白首赤喙，常行西海，游于东海，以夜飞。', f: '《山海经·西山经》',
     t: '鲤鱼的身子，鸟的翅膀，青色的花纹，白头红嘴。它常从西海出发，游到东海，夜里贴着水面飞。古人说，它一出现，天下就大丰收。',
-    sp: '跨越 · 两处为家 · 丰收', k: '哪两个地方，你都叫它「家」？', c: ['#6f8fa3', '#f4efe6', '#c9584a'], n: 2,
+    sp: '跨越 · 两处为家 · 丰收', sh: '在两片海之间，觉得哪边都不是家。', she: "Between two seas, at home in neither.", k: '哪两个地方，你都叫它「家」？', c: ['#6f8fa3', '#f4efe6', '#c9584a'], n: 2,
     ms: [
       { m: '你在两个世界之间来回，不是无处可归，是两边都有你的海。', e: 'Moving between two worlds does not make you homeless. You have a sea on each side.', a: '我走到哪里，都带着家。', ae: 'Wherever I go, I carry home.', d: '给另一个时区里的一个人发一句话。' },
       { m: '别人睡着的时候，你在飞。没人看见的努力，会长成收成。', e: 'You fly while others sleep. Unseen effort ripens into harvest.', a: '我做的事，正在结果。', ae: 'My work is bearing fruit.', d: '数出三件今年已经做成的事。' },
@@ -83,7 +84,7 @@ export const ORACLE = [
   { id: 'yz', s: 'c', zh: '英招', py: 'yīng sháo', en: 'Yingshao', tag: '守着花园，巡行四海', te: 'Keeper of the garden, roamer of four seas',
     q: '实惟帝之平圃，神英招司之，其状马身而人面，虎文而鸟翼，徇于四海', f: '《山海经·西山经》',
     t: '天帝在下界有一座花园，叫平圃，由神英招掌管。它是马的身子、人的脸，虎的花纹、鸟的翅膀，巡行四海。',
-    sp: '守护 · 远行 · 有根有翅', k: '你现在照看着的「花园」是什么？', c: ['#d9a85a', '#7a9a78', '#f0e3c6'], n: 4,
+    sp: '守护 · 远行 · 有根有翅', sh: '以为守花园和去远方，只能选一样。', she: "Believing you must choose the garden or the road.", k: '你现在照看着的「花园」是什么？', c: ['#d9a85a', '#7a9a78', '#f0e3c6'], n: 4,
     ms: [
       { m: '你可以守着一座花园，也可以巡行四海。这两件事，不用只选一样。', e: 'You can tend a garden and roam the four seas. You need not choose.', a: '我有根，也有翅膀。', ae: 'I have roots, and I have wings.', d: '为你的「花园」做一件小事：一件作品，一个地方，或一个人。' },
       { m: '你照看的东西，都在悄悄长大。', e: 'Everything you tend is quietly growing.', a: '我照看的，都会生长。', ae: 'What I tend, grows.', d: '去看一眼你很久没照看的一样东西。' },
@@ -91,7 +92,7 @@ export const ORACLE = [
   { id: 'lw', s: 'c', zh: '陆吾', py: 'lù wú', en: 'Luwu', tag: '昆仑的主事者', te: 'Steward of Kunlun',
     q: '神陆吾司之。其神状虎身而九尾，人面而虎爪；是神也，司天之九部及帝之囿时。', f: '《山海经·西山经》',
     t: '昆仑之丘是天帝在下界的都城，由神陆吾掌管。它是虎的身子、九条尾巴，人的脸、虎的爪子，管着天上的九个区域，和天帝园圃里的时节。',
-    sp: '主事 · 统筹 · 担得起', k: '你手上同时管着的事里，哪一件最让你得意？', c: ['#d9a85a', '#8a5a3c', '#f0e3c6'], n: 9,
+    sp: '主事 · 统筹 · 担得起', sh: '什么都自己扛，一件也不肯分出去。', she: "Carrying everything, sharing nothing.", k: '你手上同时管着的事里，哪一件最让你得意？', c: ['#d9a85a', '#8a5a3c', '#f0e3c6'], n: 9,
     ms: [
       { m: '很多事同时在你手上，你都接得住。这不是逞强，是你的本事。', e: 'Many things rest in your hands at once, and you hold them all. That is skill, not strain.', a: '我担得起我选的事。', ae: 'I can carry what I chose.', d: '把手上的事写下来，划掉一件其实不必你做的。' },
       { m: '你不只是帮忙的人。你是主事的人。', e: 'You are not just the helper. You are the one in charge.', a: '这件事，我说了算。', ae: 'This one is my call.', d: '今天有一件事，由你来拍板。' },
@@ -99,7 +100,7 @@ export const ORACLE = [
   { id: 'zh', s: 'c', zh: '狰', py: 'zhēng', en: 'Zheng', tag: '声如击石', te: 'A voice like struck stone',
     q: '有兽焉，其状如赤豹，五尾一角，其音如击石', f: '《山海经·西山经》',
     t: '章莪之山上的兽，样子像一只红色的豹子，五条尾巴，一只角，叫声像敲击石头。',
-    sp: '掷地有声 · 鲜明 · 不含糊', k: '有一句话，你想清清楚楚地说一次。是什么？', c: ['#c9483a', '#e7a06a', '#f0dcc0'], n: 5,
+    sp: '掷地有声 · 鲜明 · 不含糊', sh: '想说的话前面，加了太多「可能」。', she: "Too many maybes before what you mean.", k: '有一句话，你想清清楚楚地说一次。是什么？', c: ['#c9483a', '#e7a06a', '#f0dcc0'], n: 5,
     ms: [
       { m: '你说出口的话，可以像石头相击，清清楚楚，不用加「可能」「也许」。', e: "Let your words ring like stone on stone. No 'maybe', no 'perhaps'.", a: '我说话，掷地有声。', ae: 'When I speak, it lands.', d: '今天说一句不带「可能」的话。' },
       { m: '红色的豹子，不会为自己太显眼而道歉。', e: 'A red leopard does not apologise for being seen.', a: '我不为显眼而道歉。', ae: "I don't apologise for being visible.", d: '做一件你喜欢、却总觉得「太显眼」的事。' },
@@ -107,7 +108,7 @@ export const ORACLE = [
   { id: 'tg', s: 'c', zh: '天狗', py: 'tiān gǒu', en: 'Tiangou', tag: '挡在门口的那一只', te: 'The one who guards the door',
     q: '有兽焉，其状如狸而白首，名曰天狗，其音如榴榴，可以御凶。', f: '《山海经·西山经》',
     t: '样子像野猫，白色的头，叫声「榴榴」。古人说它能把不好的东西挡在外面。它不是后来传说里吃月亮的那只狗。',
-    sp: '守护 · 界线 · 护着自己人', k: '你最近一次说「不」，是对什么？', c: ['#f4efe6', '#b8a48f', '#6f6a80'], n: 1,
+    sp: '守护 · 界线 · 护着自己人', sh: '门一直开着，谁都能进来拿走一点。', she: "A door left open to anyone who takes.", k: '你最近一次说「不」，是对什么？', c: ['#f4efe6', '#b8a48f', '#6f6a80'], n: 1,
     ms: [
       { m: '你有权关上门。挡在外面的，不是你的损失。', e: 'You have the right to close the door. What stays outside is no loss.', a: '我守得住我的界线。', ae: 'I hold my boundaries.', d: '今天拒绝一件消耗你的事。' },
       { m: '你护着的人，都知道有你在。也让别人护你一次。', e: 'Those you protect know you are there. Let someone protect you, too.', a: '我护人，也让人护我。', ae: 'I protect, and I let myself be protected.', d: '告诉一个朋友：有件事，我需要你。' },
@@ -115,7 +116,7 @@ export const ORACLE = [
   { id: 'dj', s: 'c', zh: '帝江', py: 'dì jiāng', en: 'Dijiang', tag: '没有脸，却会歌舞', te: 'Faceless, yet it knows song and dance',
     q: '其状如黄囊，赤如丹火，六足四翼，浑敦无面目，是识歌舞', f: '《山海经·西山经》',
     t: '天山上的神，样子像一只黄色的口袋，红得像一团火，六只脚，四只翅膀，没有脸，也没有眼睛耳朵，却懂得唱歌跳舞。',
-    sp: '直觉 · 不靠外表 · 天生快乐', k: '有什么事，你不用想就会做，而且做得很开心？', c: ['#e9c46a', '#d9482f', '#f2d9a0'], n: 6,
+    sp: '直觉 · 不靠外表 · 天生快乐', sh: '太在意脸，忘了自己会跳舞。', she: "Minding the face, forgetting you can dance.", k: '有什么事，你不用想就会做，而且做得很开心？', c: ['#e9c46a', '#d9482f', '#f2d9a0'], n: 6,
     ms: [
       { m: '它没有脸，却最懂歌舞。你的好，从来不长在脸上。', e: 'It has no face, yet knows song and dance best. Your worth was never in your face.', a: '我的价值不在外表。', ae: 'My worth is not in how I look.', d: '放一首歌，闭上眼睛动一动。' },
       { m: '还没有形状的时候，是最自由的时候。不用急着把自己说清楚。', e: 'Before there is a shape, there is the most freedom. No need to define yourself yet.', a: '我可以还没想好。', ae: 'I am allowed to be undefined.', d: '对一个问题回答「我还不知道」，并且安心。' },
@@ -123,7 +124,7 @@ export const ORACLE = [
   { id: 'hu', s: 'c', zh: '讙', py: 'huān', en: 'Huan', tag: '一只眼，一百种声音', te: 'One eye, a hundred voices',
     q: '有兽焉，其状如狸，一目而三尾，名曰讙，其音如夺百声，是可以御凶', f: '《山海经·西山经》',
     t: '样子像野猫，一只眼睛，三条尾巴。它的声音能盖过上百种声音，古人说它能把不好的东西挡在外面。',
-    sp: '专注 · 声音 · 不被淹没', k: '如果只能专心做一件事一整年，你选什么？', c: ['#b8a48f', '#6f6a80', '#e9d9c0'], n: 3,
+    sp: '专注 · 声音 · 不被淹没', sh: '学着别人的声音，把自己那一种藏起来。', she: "Borrowing other voices, hiding your own.", k: '如果只能专心做一件事一整年，你选什么？', c: ['#b8a48f', '#6f6a80', '#e9d9c0'], n: 3,
     ms: [
       { m: '一百种声音里，你的那一种听得见。不用更大声，只要是你的。', e: 'Among a hundred voices, yours can be heard. Not louder, only yours.', a: '我的声音，听得见。', ae: 'My voice carries.', d: '在一个你通常沉默的场合，说一句话。' },
       { m: '一只眼睛就够了：只看一件事的时候，你最有力。', e: 'One eye is enough. You are strongest when you look at one thing.', a: '我一次只做一件事。', ae: 'One thing at a time.', d: '接下来的一小时，只做一件事。' },
@@ -131,7 +132,7 @@ export const ORACLE = [
   { id: 'qt', s: 'c', zh: '鵸鵌', py: 'qí tú', en: 'Qitu', tag: '三个头都爱笑', te: 'Three heads, all laughing',
     q: '有鸟焉，其状如乌，三首六尾而善笑，名曰鵸鵌', f: '《山海经·西山经》',
     t: '样子像乌鸦，三个头，六条尾巴，很爱笑。古人说，有它在，人不做噩梦，不好的东西也近不了身。',
-    sp: '爱笑 · 换个角度 · 驱散阴影', k: '最近一次笑到停不下来，是因为什么？', c: ['#3a3440', '#8a7fa0', '#e7c8a0'], n: 6,
+    sp: '爱笑 · 换个角度 · 驱散阴影', sh: '只盯着一个角度，笑不出来了。', she: "Stuck on one angle, unable to laugh.", k: '最近一次笑到停不下来，是因为什么？', c: ['#3a3440', '#8a7fa0', '#e7c8a0'], n: 6,
     ms: [
       { m: '三个头的鸟，三个头都在笑。换一个角度看，这件事可能真的有点好笑。', e: 'A three-headed bird, all three laughing. From another side, this may be a little funny.', a: '我笑得出来。', ae: 'I can still laugh.', d: '把最近一件糗事，当笑话讲给一个人听。' },
       { m: '你一笑，旁边的人就松下来了。别省着用。', e: "When you laugh, people nearby loosen. Don't ration it.", a: '我的笑声是礼物。', ae: 'My laughter is a gift.', d: '今天让一个人笑出声。' },
@@ -139,7 +140,7 @@ export const ORACLE = [
   { id: 'dh', s: 'c', zh: '当扈', py: 'dāng hù', en: 'Danghu', tag: '用胡须飞的鸟', te: 'The bird that flies by its beard',
     q: '其鸟多当扈，其状如雉，以其髯飞', f: '《山海经·西山经》',
     t: '样子像野鸡的鸟。它不用翅膀，用脖子下面的长须飞。',
-    sp: '用手里有的 · 不按常规 · 也能飞', k: '你有什么「不按常理」却很管用的办法？', c: ['#b5651d', '#e3b56f', '#6f8f7a'], n: 1,
+    sp: '用手里有的 · 不按常规 · 也能飞', sh: '总觉得没有翅膀，就飞不起来。', she: "Thinking you cannot fly without wings.", k: '你有什么「不按常理」却很管用的办法？', c: ['#b5651d', '#e3b56f', '#6f8f7a'], n: 1,
     ms: [
       { m: '别人用翅膀，你用别的。能飞起来的，就是对的办法。', e: 'Others use wings; you use something else. Whatever lifts you is the right way.', a: '我用我有的，也飞得起来。', ae: 'With what I have, I fly.', d: '说出一样你「不正规」却管用的本事。' },
       { m: '你一直在等的那样东西，也许不必等。手里有的，已经够起飞。', e: 'The thing you keep waiting for may not be needed. What you hold is enough for take-off.', a: '我现在就够了。', ae: 'I am enough to begin.', d: '把一件「等准备好再做」的事，今天开个头。' },
@@ -147,7 +148,7 @@ export const ORACLE = [
   { id: 'bo', s: 'c', zh: '駮', py: 'bó', en: 'Bo', tag: '像马，却吃虎豹', te: 'Horse-like, yet it eats tigers',
     q: '有兽焉，其状如马而白身黑尾，一角，虎牙爪，音如鼓音，其名曰駮，是食虎豹', f: '《山海经·西山经》',
     t: '看上去是一匹白身黑尾的马，却长着一只角、老虎的牙和爪，叫声像鼓。它以虎豹为食。',
-    sp: '柔中有刚 · 不可小看 · 护得住自己', k: '你身上哪一点，常常被人低估？', c: ['#f4efe6', '#2f2a33', '#c9a26a'], n: 1,
+    sp: '柔中有刚 · 不可小看 · 护得住自己', sh: '温和到别人以为可以随便对你。', she: "So gentle that others take you lightly.", k: '你身上哪一点，常常被人低估？', c: ['#f4efe6', '#2f2a33', '#c9a26a'], n: 1,
     ms: [
       { m: '你看起来温和，这不等于你好欺负。老虎也要绕着你走。', e: 'You look gentle. That does not make you easy prey. Even tigers walk around you.', a: '我温柔，也不好惹。', ae: 'I am gentle, and not to be trifled with.', d: '回想一次你温和而坚定地说「不」。' },
       { m: '你的力气不用时时亮出来。知道自己有，就够了。', e: 'Your strength need not be on show. Knowing you have it is enough.', a: '我知道我有多大的力气。', ae: 'I know my own strength.', d: '今天有一件事，不争，也不让。' },
@@ -155,7 +156,7 @@ export const ORACLE = [
   { id: 'bi', s: 'c', zh: '比翼鸟', py: 'bǐ yì niǎo', en: 'Biyi Birds', tag: '两只并在一起才飞', te: 'They fly only wing to wing',
     q: '有鸟焉，其状如凫，而一翼一目，相得乃飞，名曰蛮蛮', f: '《山海经·西山经》',
     t: '样子像野鸭，每只只有一只翅膀、一只眼睛，要两只并在一起才飞得起来。它的名字叫蛮蛮；《海外南经》里叫它比翼鸟，一青一赤。',
-    sp: '同伴 · 互相成全 · 找到自己人', k: '谁是那个让你飞得更高的人？', c: ['#3f8f8a', '#c9584a', '#f0e3c6'], n: 2,
+    sp: '同伴 · 互相成全 · 找到自己人', sh: '明明需要人，偏要一个人飞。', she: "Needing someone, insisting on flying alone.", k: '谁是那个让你飞得更高的人？', c: ['#3f8f8a', '#c9584a', '#f0e3c6'], n: 2,
     ms: [
       { m: '有些天空，要两个人才飞得上去。需要别人，不是软弱。', e: 'Some skies take two to reach. Needing someone is not weakness.', a: '我可以需要别人。', ae: 'I am allowed to need others.', d: '请一个人帮你一个小忙。' },
       { m: '你在找的不是很多人，是那个和你并翅的人。她也在找你。', e: 'You are not looking for a crowd, but for the one who flies wing to wing. She is looking too.', a: '我找得到我的同伴。', ae: 'I will find my people.', d: '告诉一个人：和你在一起，我飞得更高。' },
@@ -163,7 +164,7 @@ export const ORACLE = [
   { id: 'qn', s: 'c', zh: '青鸟', py: 'qīng niǎo', en: 'Qingniao', tag: '西王母的信使', te: "The Queen Mother's messenger",
     q: '其南有三青鸟，为西王母取食。', f: '《山海经·海内北经》',
     t: '三只青色的鸟，红头黑眼，住在三危之山，替西王母取来食物。后来的诗里，它成了替人传信的鸟。',
-    sp: '传信 · 被托付 · 把话送到', k: '如果现在可以给一个人捎一句话，你捎给谁？', c: ['#3f8f8a', '#c9584a', '#2f2a33'], n: 3,
+    sp: '传信 · 被托付 · 把话送到', sh: '那句话在心里放得太久，越来越重。', she: "A message held so long it grows heavy.", k: '如果现在可以给一个人捎一句话，你捎给谁？', c: ['#3f8f8a', '#c9584a', '#2f2a33'], n: 3,
     ms: [
       { m: '有一句话，在你心里放了很久。今天把它送出去。', e: 'A message has waited in you a long time. Send it today.', a: '我把心里的话送到。', ae: 'I deliver what my heart holds.', d: '给一个想了很久的人发一条消息。' },
       { m: '有人把要紧的事托给你，是因为你靠得住。', e: 'People trust you with what matters because you are reliable.', a: '我靠得住。', ae: 'I can be counted on.', d: '想一想：谁把要紧的事托给过你？' },
@@ -171,7 +172,7 @@ export const ORACLE = [
   { id: 'ya', s: 'c', zh: '幽鴳', py: 'yōu yàn', en: "You'an", tag: '见人就躺下', te: 'It lies down when people come',
     q: '有兽焉，其状如禺而文身，善笑，见人则卧，名曰幽鴳，其鸣自呼。', f: '《山海经·北山经》',
     t: '样子像猴子，身上有花纹，爱笑，一看见人就躺下装睡。它的叫声，就是它自己的名字。',
-    sp: '俏皮 · 会偷懒 · 不必随时在线', k: '你最喜欢的偷懒方式是什么？', c: ['#c8a27a', '#8a6f5a', '#f0e3c6'], n: 1,
+    sp: '俏皮 · 会偷懒 · 不必随时在线', sh: '对谁都随时在线，自己没歇过一刻。', she: "Always online for everyone, never resting.", k: '你最喜欢的偷懒方式是什么？', c: ['#c8a27a', '#8a6f5a', '#f0e3c6'], n: 1,
     ms: [
       { m: '看见人就躺下，也是一种本事。你不必对每个人都随时在线。', e: 'Lying down when people appear is a skill. You need not be available to everyone, always.', a: '我可以不马上回。', ae: 'I may answer later.', d: '有一条消息，明天再回。' },
       { m: '笑着躺下来。认真了这么久，今天可以不那么认真。', e: 'Lie down laughing. After so much seriousness, today can be lighter.', a: '我允许自己偷个懒。', ae: 'I allow myself to slack off a little.', d: '留出二十分钟，什么都不做。' },
@@ -179,7 +180,7 @@ export const ORACLE = [
   { id: 'tm', s: 'c', zh: '天马', py: 'tiān mǎ', en: 'Tianma', tag: '看见人就飞', te: 'It takes flight at the sight of people',
     q: '有兽焉，其状如白犬而黑头，见人则飞，其名曰天马', f: '《山海经·北山经》',
     t: '样子像一只黑头的白狗，一看见人就飞起来。它的叫声，也是它自己的名字。',
-    sp: '自由 · 说走就走 · 留不住', k: '你从哪里「飞走」过，而且一点都不后悔？', c: ['#f4efe6', '#2f2a33', '#9fb4c9'], n: 1,
+    sp: '自由 · 说走就走 · 留不住', sh: '不想待的地方，还在等一个够好的理由走。', she: "Still waiting for a good enough reason to leave.", k: '你从哪里「飞走」过，而且一点都不后悔？', c: ['#f4efe6', '#2f2a33', '#9fb4c9'], n: 1,
     ms: [
       { m: '不想待的地方，你可以飞走。不用等一个够好的理由。', e: "You may fly from where you don't wish to stay. No better reason needed.", a: '我可以离开。', ae: 'I am free to leave.', d: '想一个你其实可以离开的场合。' },
       { m: '你比看起来的轻。放下一样不必背的东西，就飞得起来。', e: 'You are lighter than you look. Put down one thing that is not yours to carry.', a: '我放得下。', ae: 'I can let it go.', d: '说出一样你今天决定不背的东西。' },
@@ -187,7 +188,7 @@ export const ORACLE = [
   { id: 'mj', s: 'c', zh: '孟极', py: 'mèng jí', en: 'Mengji', tag: '最会等的白豹', te: 'The white leopard who waits best',
     q: '有兽焉，其状如豹，而文题白身，名曰孟极，是善伏，其鸣自呼。', f: '《山海经·北山经》',
     t: '样子像豹子，额头上有花纹，一身白色。它最擅长潜伏，静静地等。',
-    sp: '耐心 · 时机 · 沉得住气', k: '你正在耐心等的一件事是什么？', c: ['#f4efe6', '#c9a26a', '#5a5560'], n: 1,
+    sp: '耐心 · 时机 · 沉得住气', sh: '等得太久，忘了等的是哪一刻。', she: "Waiting so long you forgot what for.", k: '你正在耐心等的一件事是什么？', c: ['#f4efe6', '#c9a26a', '#5a5560'], n: 1,
     ms: [
       { m: '不动，不是没在做事。你在等对的那一刻。', e: 'Stillness is not idleness. You are waiting for the right moment.', a: '我沉得住气。', ae: 'I can hold steady.', d: '有一件事，今天先不回应。' },
       { m: '你准备了很久。时机一开，你跳得出去。', e: 'You have prepared for a long time. When the moment opens, you can leap.', a: '我准备好了。', ae: 'I am ready.', d: '写下你在等的那个时机，是什么样子。' },
@@ -195,7 +196,7 @@ export const ORACLE = [
   { id: 'hl', s: 'c', zh: '何罗鱼', py: 'hé luó yú', en: 'Heluo Fish', tag: '一个头，十个身子', te: 'One head, ten bodies',
     q: '其中多何罗之鱼，一首而十身', f: '《山海经·北山经》',
     t: '水里的一种鱼：一个头，十个身子，叫声像狗吠。',
-    sp: '很多身份 · 一颗心 · 都是我', k: '你有几个「身子」？说两个我们还不知道的。', ks: '你有几个「身子」？写下两个很少对人提的。', c: ['#7fa3b0', '#d9e3e6', '#4a6f80'], n: 10,
+    sp: '很多身份 · 一颗心 · 都是我', sh: '十个身子各忙各的，心跟不上了。', she: "Ten bodies busy, the heart left behind.", k: '你有几个「身子」？说两个我们还不知道的。', ks: '你有几个「身子」？写下两个很少对人提的。', c: ['#7fa3b0', '#d9e3e6', '#4a6f80'], n: 10,
     ms: [
       { m: '十个身子，一个头。你做很多样事，但你知道它们是同一个你。', e: 'Ten bodies, one head. You do many things, and you know they are all one you.', a: '我的每一面，都是我。', ae: 'Every side of me is me.', d: '用「我是……也是……」介绍一次自己。' },
       { m: '不用把自己削成一个身份，才算专业。', e: 'You need not whittle yourself down to one title to be taken seriously.', a: '我不必只是一种人。', ae: "I don't have to be just one thing.", d: '说出一个你很少对人提的身份。' },
@@ -203,7 +204,7 @@ export const ORACLE = [
   { id: 'dk', s: 'c', zh: '当康', py: 'dāng kāng', en: 'Dangkang', tag: '喊着自己名字的丰收', te: 'Harvest that calls its own name',
     q: '有兽焉，其状如豚而有牙，其名曰当康，其鸣自詨，见则天下大穰。', f: '《山海经·东山经》',
     t: '样子像小猪，长着獠牙。它的叫声就是「当康」，自己喊自己的名字。古人说，它一出现，天下大丰收。',
-    sp: '丰收 · 报上名来 · 庆祝', k: '今年你最想庆祝的一件收成是什么？', c: ['#e3b56f', '#c98f6a', '#f4e8c8'], n: 1,
+    sp: '丰收 · 报上名来 · 庆祝', sh: '该收获了，却不好意思收下。', she: "The harvest is here and you are shy to take it.", k: '今年你最想庆祝的一件收成是什么？', c: ['#e3b56f', '#c98f6a', '#f4e8c8'], n: 1,
     ms: [
       { m: '该收获的时候，就大大方方地收。这是你种出来的。', e: 'When it is time to harvest, take it with open hands. You grew this.', a: '我配得上我的收成。', ae: 'I deserve my harvest.', d: '为最近做成的一件事，好好庆祝一下。' },
       { m: '它大声喊自己的名字。你也可以：做了什么，就说是你做的。', e: 'It calls its own name aloud. So can you: when you did it, say you did.', a: '这是我做的。', ae: 'I did this.', d: '对一个人说：「这件事是我做的。」' },
@@ -211,7 +212,7 @@ export const ORACLE = [
   { id: 'tt', s: 'c', zh: '狪狪', py: 'tóng tóng', en: 'Tongtong', tag: '身体里藏着珍珠', te: 'It carries a pearl inside',
     q: '有兽焉，其状如豚而有珠，名曰狪狪，其鸣自詨。', f: '《山海经·东山经》',
     t: '样子像小猪，身体里藏着珍珠。它的叫声，是它自己的名字。',
-    sp: '内里有光 · 不张扬 · 自己知道', k: '你有一样很少拿出来说、自己却很得意的好。是什么？', c: ['#f4efe6', '#e6d3c0', '#b8a8c9'], n: 1,
+    sp: '内里有光 · 不张扬 · 自己知道', sh: '别人看不见那颗珍珠，你就以为它不在。', she: "Thinking the pearl is gone because no one sees it.", k: '你有一样很少拿出来说、自己却很得意的好。是什么？', c: ['#f4efe6', '#e6d3c0', '#b8a8c9'], n: 1,
     ms: [
       { m: '珍珠在里面。别人看不看得见，它都在。', e: 'The pearl is inside. Seen or unseen, it is there.', a: '我的好，我自己知道。', ae: 'I know my own worth.', d: '写下一样只有你知道的、自己的好。' },
       { m: '你最平常的那一天，也带着珍珠。', e: 'Even on your plainest day, you carry the pearl.', a: '我平常的样子，就很珍贵。', ae: 'My ordinary self is precious.', d: '今天不逞强，照常就好。' },
@@ -219,7 +220,7 @@ export const ORACLE = [
   { id: 'ff', s: 'c', zh: '朏朏', py: 'fěi fěi', en: 'Feifei', tag: '养着它，就不愁了', te: 'Keep it near, and sorrow eases',
     q: '有兽焉，其状如狸，而白尾有鬣，名曰朏朏，养之可以已忧。', f: '《山海经·中山经》',
     t: '样子像野猫，白色的尾巴，颈上有鬃毛。古人说，养着它，可以忘掉忧愁。',
-    sp: '陪伴 · 安慰 · 被照顾', k: '什么东西（或者谁）一出现，你的烦恼就少一半？', c: ['#e9dccb', '#f4efe6', '#b08f8a'], n: 1,
+    sp: '陪伴 · 安慰 · 被照顾', sh: '照顾所有人，就是不让人照顾你。', she: "Caring for all, letting no one care for you.", k: '什么东西（或者谁）一出现，你的烦恼就少一半？', c: ['#e9dccb', '#f4efe6', '#b08f8a'], n: 1,
     ms: [
       { m: '烦心的事先放一放。有个软软的东西陪着，也是正经事。', e: 'Set the worry down a while. Soft company is serious business too.', a: '我可以被安慰。', ae: 'I am allowed to be comforted.', d: '摸一摸猫，裹一条毯子，或者抱一抱一个人。' },
       { m: '你在别人身边，别人就没那么愁。你是有些人的朏朏。', e: "Beside you, people worry less. You are someone's Feifei.", a: '我的陪伴有分量。', ae: 'My company matters.', d: '陪一个人坐一会儿，不用说什么。' },
@@ -227,7 +228,7 @@ export const ORACLE = [
   { id: 'ku', s: 'c', zh: '夔', py: 'kuí', en: 'Kui', tag: '一只脚，光如日月', te: 'One foot, a light like sun and moon',
     q: '状如牛，苍身而无角，一足，出入水则必风雨，其光如日月，其声如雷，其名曰夔。', f: '《山海经·大荒东经》',
     t: '东海流波山上的兽，样子像牛，青灰色，没有角，只有一只脚。它出入水中必有风雨，身上的光像日月，声音像雷。',
-    sp: '独一无二 · 自带光 · 声如雷', k: '有一样你「没有」的东西，反而让你成了现在的你。是什么？', c: ['#6f8fa3', '#f0d98a', '#f4efe6'], n: 1,
+    sp: '独一无二 · 自带光 · 声如雷', sh: '盯着自己少的那一样，忘了自己在发光。', she: "Staring at what you lack, forgetting your light.", k: '有一样你「没有」的东西，反而让你成了现在的你。是什么？', c: ['#6f8fa3', '#f0d98a', '#f4efe6'], n: 1,
     ms: [
       { m: '只有一只脚，光却像日月。你少的那一样，挡不住你发光。', e: 'One foot only, yet a light like sun and moon. What you lack cannot dim you.', a: '我少的那一样，不妨碍我发光。', ae: 'What I lack does not dim me.', d: '说出一样你「没有」，却也没拦住你的东西。' },
       { m: '你一来，风雨跟着来。有动静，说明你在。', e: 'Wind and rain arrive with you. The stir means you are here.', a: '我在场，就有分量。', ae: 'My presence has weight.', d: '下次走进一个房间，把肩膀打开。' },
@@ -235,7 +236,7 @@ export const ORACLE = [
   { id: 'zl', s: 'c', zh: '烛龙', py: 'zhú lóng', en: 'Zhulong', tag: '睁眼是昼，闭眼是夜', te: 'Eyes open, day; eyes closed, night',
     q: '人面蛇身而赤，直目正乘，其瞑乃晦，其视乃明，不食不寝不息，风雨是谒。', f: '《山海经·大荒北经》',
     t: '西北海外章尾山的神，人的脸，蛇的身子，通体赤红。它睁开眼就是白天，闭上眼就是黑夜。《海外北经》里它叫烛阴：吹气是冬天，呼气是夏天。',
-    sp: '目光 · 节律 · 看哪里，哪里亮', k: '最近你把最多的目光，给了什么？', c: ['#c9382f', '#f0b06a', '#2a1f25'], n: 2,
+    sp: '目光 · 节律 · 看哪里，哪里亮', sh: '把目光给了不值得的事。', she: "Giving your gaze to what does not deserve it.", k: '最近你把最多的目光，给了什么？', c: ['#c9382f', '#f0b06a', '#2a1f25'], n: 2,
     ms: [
       { m: '你看向哪里，哪里就亮起来。把目光给值得的事。', e: 'Where you look, there is light. Give your gaze to what deserves it.', a: '我的注意力很珍贵。', ae: 'My attention is precious.', d: '把今天最好的一小时，给最想做的那件事。' },
       { m: '闭上眼也是你的权利：你说天黑，天就可以黑。', e: 'Closing your eyes is also your power. When you say night, it may be night.', a: '我决定什么时候休息。', ae: 'I decide when I rest.', d: '今晚定一个关灯的时间，到点就关。' },
@@ -243,7 +244,7 @@ export const ORACLE = [
   { id: 'zw', s: 'c', zh: '驺吾', py: 'zōu wú', en: 'Zouwu', tag: '日行千里的五彩兽', te: 'Five colours, a thousand li a day',
     q: '林氏国有珍兽，大若虎，五采毕具，尾长于身，名曰驺吾，乘之日行千里。', f: '《山海经·海内北经》',
     t: '林氏国的珍兽，像老虎一样大，五种颜色齐全，尾巴比身子还长。骑上它，一天能走一千里。',
-    sp: '远方 · 速度 · 五彩齐全', k: '如果明天就能出发，你想去哪里？', c: ['#d9a85a', '#7a9a78', '#b06a8a'], n: 5,
+    sp: '远方 · 速度 · 五彩齐全', sh: '觉得那地方太远，还没出发就累了。', she: "Tired before you start because it seems far.", k: '如果明天就能出发，你想去哪里？', c: ['#d9a85a', '#7a9a78', '#b06a8a'], n: 5,
     ms: [
       { m: '想去的地方很远，也去得了。你比自己以为的走得快。', e: 'The place is far, and reachable. You travel faster than you think.', a: '我去得了很远的地方。', ae: 'I can go far.', d: '查一查那个你一直想去的地方。' },
       { m: '五种颜色你都有，不用只留「合适」的那一种。', e: "You have all five colours. No need to keep only the 'suitable' one.", a: '我的颜色，我全都留着。', ae: 'I keep all my colours.', d: '让一个平时收着的自己，出来一会儿。' },
@@ -251,7 +252,7 @@ export const ORACLE = [
   { id: 'jl', s: 'c', zh: '吉量', py: 'jí liáng', en: 'Jiliang', tag: '眼睛像黄金的马', te: 'The horse with eyes like gold',
     q: '有文马，缟身朱鬣，目若黄金，名曰吉量，乘之寿千岁。', f: '《山海经·海内北经》',
     t: '一匹有花纹的马，一身素白，朱红的鬃毛，眼睛像黄金。古人说，骑过它的人能活一千岁。',
-    sp: '长久 · 生命力 · 眼里有光', k: '十年后，你希望自己还在做的一件事是什么？', c: ['#f4efe6', '#c93f3a', '#e9b949'], n: 1,
+    sp: '长久 · 生命力 · 眼里有光', sh: '太急着看到结果，不肯给自己时间。', she: "Rushing for results, giving yourself no time.", k: '十年后，你希望自己还在做的一件事是什么？', c: ['#f4efe6', '#c93f3a', '#e9b949'], n: 1,
     ms: [
       { m: '你做的事，要用很长的时间来看。不急，你有的是日子。', e: 'What you are building is measured in long time. No hurry; you have days in plenty.', a: '我看得长远。', ae: 'I take the long view.', d: '想一件十年后还想做的事。' },
       { m: '眼睛像黄金的那匹马，是你。别让今天的小事磨掉那点光。', e: "The horse with eyes like gold is you. Don't let small things rub off the shine.", a: '我眼里有光。', ae: 'There is light in my eyes.', d: '做一件让你眼睛发亮的事，十分钟也好。' },
@@ -259,7 +260,7 @@ export const ORACLE = [
   { id: 'km', s: 'c', zh: '开明兽', py: 'kāi míng shòu', en: 'Kaiming', tag: '昆仑的守门者', te: 'Gatekeeper of Kunlun',
     q: '开明兽身大类虎而九首，皆人面，东向立昆仑上。', f: '《山海经·海内西经》',
     t: '昆仑有九道门，每道门都由开明兽把守。它的身子像老虎一样大，九个头，都是人的脸，面朝东方，站在昆仑之上。',
-    sp: '守门 · 谁进来由我定 · 面向日出', k: '你的「门」最近为谁打开过？', c: ['#d9a85a', '#f0e3c6', '#8a5a3c'], n: 9,
+    sp: '守门 · 谁进来由我定 · 面向日出', sh: '让别人替你守门，谁进来你说了不算。', she: "Letting others decide who comes through your door.", k: '你的「门」最近为谁打开过？', c: ['#d9a85a', '#f0e3c6', '#8a5a3c'], n: 9,
     ms: [
       { m: '你的门，由你守。谁进来，进来多久，你说了算。', e: 'Your gates are yours to keep. Who enters, and for how long, is your call.', a: '我决定谁走进我的生活。', ae: 'I decide who enters my life.', d: '想一个你想请进来的人。' },
       { m: '九个头都朝着东边，太阳出来的方向。把脸转向要来的事。', e: 'All nine heads face east, where the sun rises. Turn your face to what is coming.', a: '我面向新的一天。', ae: 'I face the new day.', d: '明天早上，朝有光的方向站一分钟。' },
@@ -267,7 +268,7 @@ export const ORACLE = [
   { id: 'yl', s: 'c', zh: '应龙', py: 'yìng lóng', en: 'Yinglong', tag: '落在哪里，哪里有雨', te: 'Where it lands, rain follows',
     q: '应龙已杀蚩尤，又杀夸父，乃去南方处之，故南方多雨。', f: '《山海经·大荒北经》',
     t: '应龙帮黄帝打赢了蚩尤，却再也回不到天上，于是去了南方住下。书里说，南方多雨，就是因为它在那里。',
-    sp: '担当 · 落地生根 · 滋养', k: '你打赢过的一场硬仗是什么？', c: ['#5f8fa8', '#9fc0c9', '#e9d9a8'], n: 1,
+    sp: '担当 · 落地生根 · 滋养', sh: '一直回头看那个回不去的地方。', she: "Looking back at the place you cannot return to.", k: '你打赢过的一场硬仗是什么？', c: ['#5f8fa8', '#9fc0c9', '#e9d9a8'], n: 1,
     ms: [
       { m: '回不去的地方，就不回了。你落脚的地方，会因为你下起雨来。', e: "Where you cannot return, don't. The place you land will have rain because of you.", a: '我在哪里，就滋养哪里。', ae: 'Wherever I am, I nourish.', d: '为你现在住的地方做一件小事。' },
       { m: '硬仗你打过了。打完还站着，这就是你。', e: 'You have fought the hard battle. Still standing: that is you.', a: '难的事，我做得成。', ae: 'I can do hard things.', d: '回想一场你打赢的硬仗。' },
@@ -275,7 +276,7 @@ export const ORACLE = [
   { id: 'ch', s: 'c', zh: '乘黄', py: 'chéng huáng', en: 'Chenghuang', tag: '背上长角的狐', te: 'The fox with horns on its back',
     q: '有乘黄，其状如狐，其背上有角，乘之寿二千岁。', f: '《山海经·海外西经》',
     t: '白民之国的兽，样子像狐狸，背上长着角。古人说，骑过它的人能活两千岁。',
-    sp: '托起 · 同行 · 走得更远', k: '谁曾经载过你一程？', c: ['#e9c46a', '#f4e8c8', '#b0895a'], n: 2,
+    sp: '托起 · 同行 · 走得更远', sh: '有人想载你一程，你却怕欠了人情。', she: "Refusing a ride for fear of owing.", k: '谁曾经载过你一程？', c: ['#e9c46a', '#f4e8c8', '#b0895a'], n: 2,
     ms: [
       { m: '有人愿意载你一程。坐上去，不用觉得欠了谁。', e: 'Someone is willing to carry you a while. Climb on; you owe no debt.', a: '我可以被托起来。', ae: 'I can be carried.', d: '接受一次帮忙，只说「谢谢」。' },
       { m: '你也是别人的乘黄：你载过的人，都走得更远了。', e: "You are someone's Chenghuang too. Those you carried went further.", a: '我托起过别人。', ae: 'I have lifted others.', d: '想一个因为你而走得更远的人。' },
@@ -285,7 +286,7 @@ export const ORACLE = [
   { id: 'nw', s: 'g', zh: '女娲', py: 'nǚ wā', en: 'Nüwa', tag: '补天的人，造人的人', te: 'Mender of the sky, maker of people',
     q: '于是女娲炼五色石以补苍天，断鳌足以立四极', f: '《淮南子·览冥训》',
     t: '远古的时候，撑天的四根柱子倒了，大地裂开，大火不灭，洪水不退。女娲炼了五色的石头把天补上，又立起四极。另一个故事（《风俗通》）说，天地初开还没有人，是她用黄土一个一个捏出来的。',
-    sp: '创造 · 修补 · 天塌了也有办法', k: '你亲手做出来、最让你骄傲的一样东西是什么？', c: ['#e7b85c', '#c9584a', '#3f7c8a'], n: 5,
+    sp: '创造 · 修补 · 天塌了也有办法', sh: '天塌下来，还在等谁来补。', she: "Waiting for someone else to mend the sky.", k: '你亲手做出来、最让你骄傲的一样东西是什么？', c: ['#e7b85c', '#c9584a', '#3f7c8a'], n: 5,
     ms: [
       { m: '天塌下来，她没有等谁来。她炼石头，自己补。你手里也有五色石。', e: 'When the sky fell, she waited for no one. She smelted the stones and mended it herself. You hold such stones too.', a: '我修得好我的天空。', ae: 'I can mend my own sky.', d: '今天修好一样小东西，或一段小关系。' },
       { m: '人是她用手一个一个捏出来的。用手做出来的东西，带着你的温度。', e: 'She shaped people one by one with her hands. What your hands make carries your warmth.', a: '我是创造的人。', ae: 'I am a maker.', d: '用手做一样东西：一顿饭，一张画，一段字。' },
@@ -293,7 +294,7 @@ export const ORACLE = [
   { id: 'xw', s: 'g', zh: '西王母', py: 'xī wáng mǔ', en: 'Xiwangmu', tag: '披发长啸的王母', te: 'The Queen Mother, loose-haired and roaring',
     q: '西王母其状如人，豹尾虎齿而善啸，蓬发戴胜', f: '《山海经·西山经》',
     t: '最早的西王母住在西方的山里，样子像人，却长着豹的尾巴、虎的牙齿，披着头发，戴着玉胜，很会长啸，掌管上天的灾厉和刑罚。到了《穆天子传》里，周穆王远道来见她，她在瑶池设宴，为他唱了一支歌。',
-    sp: '威严 · 野性 · 自己做主', k: '在哪件事上，你就是「王」？', c: ['#7fb09a', '#e9c46a', '#2f2a33'], n: 3,
+    sp: '威严 · 野性 · 自己做主', sh: '把虎牙收起来，只为了显得温顺。', she: "Hiding your fangs to look agreeable.", k: '在哪件事上，你就是「王」？', c: ['#7fb09a', '#e9c46a', '#2f2a33'], n: 3,
     ms: [
       { m: '她披着头发，长着虎牙，照样是众神敬畏的王母。你不必温顺，才值得被尊敬。', e: 'Hair loose, tiger teeth, and still the queen the gods revere. You need not be tame to be respected.', a: '我不必温顺，才值得尊敬。', ae: 'I need not be tame to be respected.', d: '今天有一处，不必客气。' },
       { m: '想见她的人，要走很远的路。让该走过来的人，自己走过来。', e: 'Those who would see her must travel far. Let the ones who should come, come to you.', a: '我值得别人走过来。', ae: 'I am worth the journey.', d: '有一件事，这次等对方先开口。' },
@@ -301,7 +302,7 @@ export const ORACLE = [
   { id: 'xh', s: 'g', zh: '羲和', py: 'xī hé', en: 'Xihe', tag: '十个太阳的母亲', te: 'Mother of ten suns',
     q: '有女子名曰羲和，方日浴于甘渊。羲和者，帝俊之妻，生十日。', f: '《山海经·大荒南经》',
     t: '东南海外有羲和之国。羲和生了十个太阳，在甘渊里给太阳洗澡。到了《离骚》里，她是为太阳驾车的人，屈原请她把车赶得慢一点：「吾令羲和弭节兮」。',
-    sp: '光的母亲 · 日复一日 · 自己的节奏', k: '你每天怎么照顾自己的那点光？', c: ['#f0b84a', '#e87a3a', '#f7e3a8'], n: 10,
+    sp: '光的母亲 · 日复一日 · 自己的节奏', sh: '只顾着照亮别人，忘了给太阳洗一洗。', she: "Lighting others, forgetting to bathe the sun.", k: '你每天怎么照顾自己的那点光？', c: ['#f0b84a', '#e87a3a', '#f7e3a8'], n: 10,
     ms: [
       { m: '太阳也要洗一洗，才亮得起来。照顾好自己，是你发光的办法。', e: 'Even the sun is bathed before it shines. Caring for yourself is how your light works.', a: '我每天照顾我的光。', ae: 'I tend my light every day.', d: '明天早晨，慢慢地、认真地洗一把脸。' },
       { m: '太阳的车由她来赶，快慢她说了算。你的一天，也可以慢一点。', e: "She drives the sun's chariot and sets its pace. Your day may slow down too.", a: '我的节奏，我来定。', ae: 'I set my own pace.', d: '今天把一件事，故意做慢一点。' },
@@ -309,7 +310,7 @@ export const ORACLE = [
   { id: 'cx', s: 'g', zh: '常羲', py: 'cháng xī', en: 'Changxi', tag: '十二个月亮的母亲', te: 'Mother of twelve moons',
     q: '有女子方浴月。帝俊妻常羲，生月十有二，此始浴之。', f: '《山海经·大荒西经》',
     t: '常羲生了十二个月亮，在大荒的西边给月亮洗澡。一年十二个月，每一个月亮都是她的孩子。',
-    sp: '周期 · 圆缺都好 · 重新开始', k: '你想重新开始的一件事是什么？', c: ['#dfe6ee', '#9fb0c9', '#f4efe6'], n: 12,
+    sp: '周期 · 圆缺都好 · 重新开始', sh: '这个月没圆，就觉得再也圆不了。', she: "One month not full, believing it never will be.", k: '你想重新开始的一件事是什么？', c: ['#dfe6ee', '#9fb0c9', '#f4efe6'], n: 12,
     ms: [
       { m: '月亮有十二个。这个月不圆，还有下一个。你可以重新开始很多次。', e: 'There are twelve moons. If this one is not full, another comes. You may begin again many times.', a: '我可以重新开始。', ae: 'I can begin again.', d: '挑一件想重来的小事，今天重来。' },
       { m: '缺的时候也是月亮。你不必总是圆的。', e: 'A waning moon is still the moon. You need not always be full.', a: '我不圆满的时候，也是我。', ae: 'I am myself, even when not whole.', d: '对一个人说实话：「我今天不太行。」' },
@@ -317,7 +318,7 @@ export const ORACLE = [
   { id: 'ce', s: 'g', zh: '嫦娥', py: 'cháng é', en: "Chang'e", tag: '去了月亮的人', te: 'The one who went to the moon',
     q: '姮娥窃以奔月', f: '《淮南子·览冥训》',
     t: '后羿向西王母求来了长生的灵物，他的妻子姮娥拿了它，独自飞到月亮上去了。姮娥就是嫦娥。两千年来，人们一抬头看月亮，就想起她。',
-    sp: '自己的轨道 · 独处 · 敢走', k: '你做过哪个别人不太理解、自己却很确定的决定？', c: ['#f4f0e6', '#c9d3e0', '#8f9ab8'], n: 1,
+    sp: '自己的轨道 · 独处 · 敢走', sh: '走了自己的路，又怕被说走得太远。', she: "On your own path, afraid of being too far.", k: '你做过哪个别人不太理解、自己却很确定的决定？', c: ['#f4f0e6', '#c9d3e0', '#8f9ab8'], n: 1,
     ms: [
       { m: '她去了月亮，从此所有人要抬头才看得见她。走自己的路，有时是往高处走。', e: 'She went to the moon, and ever since, everyone must look up to see her. Your own path may lead upward.', a: '我敢去没人去过的地方。', ae: 'I dare to go where no one has gone.', d: '说出一个你想去、却怕别人不理解的方向。' },
       { m: '一个人待着，也可以很亮。', e: 'Alone can be luminous.', a: '我喜欢和自己待着。', ae: 'I enjoy my own company.', d: '今晚留半小时，只和自己待着。' },
@@ -325,7 +326,7 @@ export const ORACLE = [
   { id: 'jv', s: 'g', zh: '精卫', py: 'jīng wèi', en: 'Jingwei', tag: '衔着树枝去填海', te: 'She carries twigs to fill the sea',
     q: '是炎帝之少女名曰女娃，女娃游于东海，溺而不返，故为精卫。常衔西山之木石，以堙于东海。', f: '《山海经·北山经》',
     t: '炎帝的小女儿叫女娃，在东海里游玩时淹死了，化成一只花头、白嘴、红脚的鸟，名叫精卫。她常常衔着西山的树枝和石子，去填东海。陶渊明写她：「精卫衔微木，将以填沧海。」',
-    sp: '不认输 · 一点一点来 · 把失去变成方向', k: '有什么事，你愿意每天做一点、做很多年？', c: ['#f4efe6', '#c9483a', '#3f5f80'], n: 1,
+    sp: '不认输 · 一点一点来 · 把失去变成方向', sh: '把力气全用在填海上，忘了自己也要歇一歇。', she: "Pouring everything into the sea, forgetting to rest.", k: '有什么事，你愿意每天做一点、做很多年？', c: ['#f4efe6', '#c9483a', '#3f5f80'], n: 1,
     ms: [
       { m: '一根树枝填不了海。可是她每天都去。大事是这样做成的。', e: 'One twig cannot fill the sea. Yet she goes every day. This is how great things get done.', a: '我每天做一点，就够了。', ae: 'A little every day is enough.', d: '为那件大事，今天只做十分钟。' },
       { m: '让你沉下去的那件事，没有让你消失。你换了一个样子，又飞起来了。', e: 'What pulled you under did not erase you. You took another form and flew.', a: '我从失去里，长出了翅膀。', ae: 'From loss, I grew wings.', d: '写下一件失去之后，你反而学会的事。' },
@@ -333,7 +334,7 @@ export const ORACLE = [
   { id: 'nb', s: 'g', zh: '女魃', py: 'nǚ bá', en: 'Nüba', tag: '一到，雨就停了', te: 'When she arrives, the rain stops',
     q: '黄帝乃下天女曰魃，雨止，遂杀蚩尤。魃不得复上，所居不雨。', f: '《山海经·大荒北经》',
     t: '蚩尤请来风伯雨师，掀起大风雨。黄帝请下穿青衣的天女魃，她一到，雨就停了，这一仗才打赢。可是她再也回不到天上；她住的地方不下雨，人们又请她往北走。',
-    sp: '强烈 · 止得住风暴 · 去要你的地方', k: '你的哪一点「太多了」，其实是你的天赋？', c: ['#4f8f7a', '#f0b84a', '#c9583a'], n: 1,
+    sp: '强烈 · 止得住风暴 · 去要你的地方', sh: '被说「太多」，就把自己的热收起来。', she: "Told you are too much, you dim your heat.", k: '你的哪一点「太多了」，其实是你的天赋？', c: ['#4f8f7a', '#f0b84a', '#c9583a'], n: 1,
     ms: [
       { m: '你的热，停得住一场暴风雨。嫌你「太多」的地方，只是不缺太阳。', e: "Your heat can stop a storm. Where you are 'too much', they simply have sun enough.", a: '我的强烈，是一种天赋。', ae: 'My intensity is a gift.', d: '想一个正需要你这份热的地方，或者人。' },
       { m: '最要紧的那一仗，是你去了才赢的。别忘了这件事。', e: "The decisive battle was won because you came. Don't forget it.", a: '我是那个扭转局面的人。', ae: 'I am the one who turns the tide.', d: '回想一次因为你在，事情才成的时候。' },
@@ -341,7 +342,7 @@ export const ORACLE = [
   { id: 'wl', s: 'g', zh: '武罗', py: 'wǔ luó', en: 'Wuluo', tag: '一座适合女子的山', te: 'Keeper of a mountain good for women',
     q: '其状人面而豹文，小要而白齿……其鸣如鸣玉。是山也，宜女子。', f: '《山海经·中山经》',
     t: '青要之山是天帝隐秘的都城，由女神武罗掌管。她是人的脸，身上有豹子的花纹，耳朵上戴着环，说话的声音像玉石相击。书里特意写了一句：这座山，适合女子。',
-    sp: '主理一座山 · 声如鸣玉 · 让女孩安心', k: '哪个地方让你觉得「这里适合我」？', c: ['#d9b06a', '#7fb09a', '#f4efe6'], n: 1,
+    sp: '主理一座山 · 声如鸣玉 · 让女孩安心', sh: '给别人造了安心的山，自己却没处停。', she: "Building safe places for others, none for yourself.", k: '哪个地方让你觉得「这里适合我」？', c: ['#d9b06a', '#7fb09a', '#f4efe6'], n: 1,
     ms: [
       { m: '有一座山，古书上特意写了一句：宜女子。你也可以造这样一个地方。', e: 'Of one mountain the old book says: good for women. You can make such a place too.', a: '我为女孩们造一个好地方。', ae: 'I make good places for women.', d: '想一个你想为女孩们造的地方，写下它的名字。' },
       { m: '你在的地方，别的女孩会觉得安心。这就是你的山。', e: 'Where you are, other women feel at ease. This is your mountain.', a: '有我在，她们安心。', ae: 'With me here, they are at ease.', d: '今天对一个女孩，说一句真心的肯定。' },
@@ -349,7 +350,7 @@ export const ORACLE = [
   { id: 'xf', s: 'g', zh: '湘夫人', py: 'xiāng fū rén', en: 'Ladies of the Xiang', tag: '带着风雨出入的姐妹', te: 'Sisters who come and go with storms',
     q: '帝之二女居之，是常游于江渊。……出入必以飘风暴雨。', f: '《山海经·中山经》',
     t: '洞庭之山上住着天帝的两个女儿，她们常在江渊里游，出入必定带着旋风和暴雨。后来的人说，她们是尧的女儿娥皇、女英，也就是《九歌》里的湘夫人：「袅袅兮秋风，洞庭波兮木叶下。」',
-    sp: '姐妹 · 有动静地出现 · 深情', k: '你和哪个姐妹一起，做过一个人不敢做的事？', c: ['#6f8fa8', '#c9d9e0', '#e9d9c0'], n: 2,
+    sp: '姐妹 · 有动静地出现 · 深情', sh: '每次进场，都悄悄的。', she: "Always entering quietly.", k: '你和哪个姐妹一起，做过一个人不敢做的事？', c: ['#6f8fa8', '#c9d9e0', '#e9d9c0'], n: 2,
     ms: [
       { m: '她们一出门，风雨就跟着来。你进场，不必悄悄的。', e: 'When they go out, wind and rain go with them. You need not enter quietly.', a: '我可以有动静地出现。', ae: 'I may arrive with weather.', d: '下一次进门，先笑着说一声「我来了」。' },
       { m: '是两个人一起住在那座山上。有个姐妹同行，远的地方也去得了。', e: 'Two of them live on that mountain together. With a sister beside you, far is reachable.', a: '我有姐妹同行。', ae: 'I walk with sisters.', d: '约一个姐妹，做一件一个人不敢做的事。' },
@@ -357,7 +358,7 @@ export const ORACLE = [
   { id: 'sg', s: 'g', zh: '山鬼', py: 'shān guǐ', en: 'Shangui', tag: '独自站在山顶的女神', te: 'The spirit who stands alone on the summit',
     q: '表独立兮山之上，云容容兮而在下。', f: '《楚辞·九歌·山鬼》',
     t: '屈原笔下的山中女神：披着薜荔，系着女萝，眼里含着笑，骑着赤豹，身后跟着花狸，用辛夷木做车，桂枝做旗。她一个人站在山顶，云在脚下流过。这里的「鬼」，是山里的神灵。',
-    sp: '野生 · 独立 · 深情而不失去自己', k: '一个人的时候，你最喜欢去哪里？', c: ['#5f8a5a', '#c9483a', '#e3c88a'], n: 1,
+    sp: '野生 · 独立 · 深情而不失去自己', sh: '深情到忘了自己站在哪里。', she: "Loving so much you lose where you stand.", k: '一个人的时候，你最喜欢去哪里？', c: ['#5f8a5a', '#c9483a', '#e3c88a'], n: 1,
     ms: [
       { m: '她一个人站在山顶，云在她脚下。独自一人，也可以是高处。', e: 'She stands alone on the summit, clouds beneath her. Alone can be a high place.', a: '我一个人，也站得很高。', ae: 'Alone, I stand tall.', d: '一个人去一个高一点的地方，看一会儿。' },
       { m: '她想念一个人，也照样骑豹、折花、走自己的山路。', e: 'She longs for someone, and still rides her leopard, gathers flowers, walks her own mountain.', a: '我想念，但我不停下。', ae: 'I can miss someone and keep going.', d: '为自己折一枝花，或者买一束。' },
@@ -365,7 +366,7 @@ export const ORACLE = [
   { id: 'lz', s: 'g', zh: '嫘祖', py: 'léi zǔ', en: 'Leizu', tag: '相传第一个养蚕的人', te: 'Said to be the first to raise silkworms',
     q: '黄帝居轩辕之丘，而娶于西陵之女，是为嫘祖。', f: '《史记·五帝本纪》',
     t: '嫘祖是西陵氏的女儿，黄帝的正妃。《史记》里写她的只有这几句；后世相传，是她第一个养蚕、抽丝、织成衣裳，所以人们尊她为「先蚕」。',
-    sp: '发明 · 耐心 · 一根线做成一件衣裳', k: '你正在从零做起的一样东西是什么？', c: ['#f4efe6', '#e9d9b8', '#c9a86a'], n: 1,
+    sp: '发明 · 耐心 · 一根线做成一件衣裳', sh: '嫌手上的事太小，不肯开始抽丝。', she: "Thinking the task too small to begin.", k: '你正在从零做起的一样东西是什么？', c: ['#f4efe6', '#e9d9b8', '#c9a86a'], n: 1,
     ms: [
       { m: '一只茧抽得出很长很长的丝。你手上这件小事，也抽得出很长的线。', e: 'One cocoon unwinds into a very long thread. So can the small thing in your hands.', a: '我从小处，做出大事。', ae: 'From small things, I make great ones.', d: '把一个想法，写成第一行。' },
       { m: '史书只给了她几句话，人们却记了她几千年：因为她做出了东西。', e: 'History gave her a few lines; people remembered her for millennia, because she made something.', a: '我做的东西，会留下来。', ae: 'What I make will last.', d: '给你正在做的东西起一个名字。' },
@@ -373,7 +374,7 @@ export const ORACLE = [
   { id: 'ny', s: 'g', zh: '女夷', py: 'nǚ yí', en: 'Nüyi', tag: '击鼓唱歌，让万物生长', te: 'She drums and sings, and all things grow',
     q: '女夷鼓歌，以司天和，以长百谷禽鸟草木。', f: '《淮南子·天文训》',
     t: '女夷击鼓，唱歌，调和天地之气，百谷、鸟兽、草木就跟着长起来。',
-    sp: '生长 · 用歌声做事 · 鼓励', k: '谁的一句鼓励，让你长高过一点？', c: ['#8fb07a', '#e9c46a', '#f0e3c6'], n: 3,
+    sp: '生长 · 用歌声做事 · 鼓励', sh: '对自己只会催，不会唱。', she: "Pushing yourself instead of singing.", k: '谁的一句鼓励，让你长高过一点？', c: ['#8fb07a', '#e9c46a', '#f0e3c6'], n: 3,
     ms: [
       { m: '她不催，她唱歌。万物是被唱着长大的。', e: 'She does not hurry things. She sings. Everything grows by being sung to.', a: '我用喜悦做事。', ae: 'I work with joy.', d: '做事的时候放一首歌，跟着哼。' },
       { m: '你一开口鼓励，就有人长高了一点。', e: 'When you speak encouragement, someone grows a little taller.', a: '我的话，让人生长。', ae: 'My words help others grow.', d: '今天真心夸一个人，夸得具体一点。' },
@@ -381,7 +382,7 @@ export const ORACLE = [
   { id: 'qv', s: 'g', zh: '青女', py: 'qīng nǚ', en: 'Qingnü', tag: '降下霜雪的女神', te: 'She who brings down frost and snow',
     q: '至秋三月……青女乃出，以降霜雪。', f: '《淮南子·天文训》',
     t: '深秋的时候，地气收敛，百虫蛰伏，家家闭户，青女就出来，降下霜和雪，让大地歇一歇。',
-    sp: '冷静 · 结束 · 让大地休息', k: '最近你让哪件事结束了？', c: ['#cfe0e6', '#8fb0c0', '#f4f6f6'], n: 3,
+    sp: '冷静 · 结束 · 让大地休息', sh: '该停的事，舍不得让它停。', she: "Unable to let end what should end.", k: '最近你让哪件事结束了？', c: ['#cfe0e6', '#8fb0c0', '#f4f6f6'], n: 3,
     ms: [
       { m: '霜不是坏事。它让该停的停下，让土地歇一歇。', e: 'Frost is no misfortune. It stops what should stop and lets the earth rest.', a: '我可以让一件事结束。', ae: 'I can let a thing end.', d: '挑一件该结束的小事，今天了结它。' },
       { m: '冷静是你的本事。不急着热络，也是一种温柔。', e: 'Coolness is your gift. Not rushing to warm is its own kindness.', a: '我冷静，而且有分寸。', ae: 'I am calm, and measured.', d: '有一件事，今天先放凉了再回。' },
@@ -389,7 +390,7 @@ export const ORACLE = [
   { id: 'xm', s: 'g', zh: '宵明 · 烛光', py: 'xiāo míng · zhú guāng', en: 'Xiaoming and Zhuguang', tag: '照亮百里的两姐妹', te: 'Two sisters who light a hundred li',
     q: '登比氏生宵明、烛光，处河大泽，二女之灵能照此所方百里。', f: '《山海经·海内北经》',
     t: '舜的妻子登比氏生了两个女儿，一个叫宵明，一个叫烛光。她们住在大河边的大泽里，身上的光能照亮方圆一百里。',
-    sp: '光 · 照得比想的远 · 一起亮', k: '谁是照亮过你的人？她知道吗？', c: ['#f7e3a8', '#f0b84a', '#fff6dc'], n: 2,
+    sp: '光 · 照得比想的远 · 一起亮', sh: '以为自己的光太小，照不到谁。', she: "Believing your light too small to reach anyone.", k: '谁是照亮过你的人？她知道吗？', c: ['#f7e3a8', '#f0b84a', '#fff6dc'], n: 2,
     ms: [
       { m: '你的光，照得比你以为的远。一百里外，有人因为你看得见路。', e: 'Your light reaches further than you think. A hundred li away, someone finds the path by it.', a: '我的光，照得很远。', ae: 'My light travels far.', d: '想一个可能被你影响过、你却不知道的人。' },
       { m: '两个人一起亮，夜就不那么长。', e: 'Two lights together shorten the night.', a: '我和我的同伴，一起发光。', ae: 'My companions and I shine together.', d: '和一个朋友约一件一起做的事。' },
@@ -397,7 +398,7 @@ export const ORACLE = [
   { id: 'ls', s: 'g', zh: '洛神', py: 'luò shén', en: 'Luoshen', tag: '在水波上行走', te: 'She who walks upon the waves',
     q: '翩若惊鸿，婉若游龙。', f: '曹植《洛神赋》',
     t: '洛神是洛水的女神，名叫宓妃。曹植路过洛水，写下见到她的样子：像受惊飞起的鸿雁，像游动的龙，在水波上轻轻地走（「凌波微步」）。最后她没有留下，回到了自己的水里。',
-    sp: '轻盈 · 自成一格 · 属于自己', k: '什么时候，你觉得自己最轻盈？', c: ['#9fc9c9', '#e9e3d6', '#c9a8b8'], n: 1,
+    sp: '轻盈 · 自成一格 · 属于自己', sh: '把每一步都走得太重。', she: "Making every step too heavy.", k: '什么时候，你觉得自己最轻盈？', c: ['#9fc9c9', '#e9e3d6', '#c9a8b8'], n: 1,
     ms: [
       { m: '她在水上走，水都托着她。轻一点，路会托住你。', e: 'She walks on water, and the water holds her. Go lightly; the way will hold you.', a: '我走得轻盈。', ae: 'I move lightly.', d: '今天走路的时候，把肩膀放下来。' },
       { m: '千古名篇也留不住她。她回了自己的水。你也有自己的水。', e: 'A masterpiece could not keep her. She returned to her own river. You have yours.', a: '我属于我自己。', ae: 'I belong to myself.', d: '说出一个只属于你的地方，或者时刻。' },
@@ -405,7 +406,7 @@ export const ORACLE = [
   { id: 'zn', s: 'g', zh: '织女', py: 'zhī nǚ', en: 'Zhinü', tag: '银河边织布的星', te: 'The weaver star beside the Milky Way',
     q: '维天有汉，监亦有光。跂彼织女，终日七襄。', f: '《诗经·小雅·大东》',
     t: '《诗经》里，织女是银河边的星，一天里要移动七次。牛郎织女的爱情故事是后来才有的；最早的她，是天上一位织布的人。',
-    sp: '手艺 · 日复一日 · 先是自己', k: '你每天都在练的一门「手艺」是什么？', c: ['#c9d3f0', '#f4efe6', '#8f9ad0'], n: 7,
+    sp: '手艺 · 日复一日 · 先是自己', sh: '织给所有人，没有一件是给自己的。', she: "Weaving for everyone, nothing for yourself.", k: '你每天都在练的一门「手艺」是什么？', c: ['#c9d3f0', '#f4efe6', '#8f9ad0'], n: 7,
     ms: [
       { m: '她一天移动七次，一直在织。把一件事天天做，就做到了天上。', e: 'She shifts seven times a day, always weaving. Do one thing daily, and it reaches the sky.', a: '我的手艺，每天都在长。', ae: 'My craft grows every day.', d: '今天练十分钟你的手艺。' },
       { m: '在成为谁的恋人之前，她先是一位织布的人。先做你自己的事。', e: "Before she was anyone's beloved, she was a weaver. Do your own work first.", a: '我先是我自己。', ae: 'I am myself first.', d: '把今晚的第一个小时，留给自己的事。' },

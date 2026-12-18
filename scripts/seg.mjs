@@ -58,6 +58,8 @@ ORACLE.forEach((c) => {
   c.ms.forEach((m, v) => { ;[['', m.m], ['a', m.a], ['d', m.d]].forEach(([suf, text]) => orSeg('or-' + c.id + '-' + v + suf, text, c.id)) })
   orSeg('or-' + c.id + '-k', c.k, c.id)
   if (c.ks) orSeg('or-' + c.id + '-ks', c.ks, c.id)
+  // 它的影子（无声之问里倒过来的那一张读的一句，0.34 起）
+  orSeg('or-' + c.id + '-sh', c.sh, c.id)
 })
 const body = '// 这个文件是 scripts/seg.mjs 生成的，不要手改：每张卡的中文分好了词（| 隔开），居中排版时只在词和词之间断行。\n'
   + '// 改了 deck.js 里卡上的字以后，跑一次 node scripts/seg.mjs。\nexport const SEG = ' + JSON.stringify(SEG, null, 0).replace(/","/g, '",\n"').replace(/^\{/, '{\n').replace(/\}$/, '\n}') + '\n'
