@@ -32,8 +32,8 @@ ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = os.environ.get('FONT_SRC') or os.path.join(ROOT, '.fonts-src')
 OUT = os.path.join(ROOT, 'src', 'styles', 'fonts.css')
 
-# 最大的那几行字里，不在 deck.js 的名字和词里的
-DISPLAY_EXTRA = '今晚她们眼里的你轮到大家一起写给入席暗号'
+# 最大的那几行字里，不在 deck.js 的名字和词里的（「山海来信」是那款游戏门厅上的大字；它每张牌的名字在 display_chars 里另外取）
+DISPLAY_EXTRA = '今晚她们眼里的你轮到大家一起写给入席暗号山海来信'
 # 中文里跟着中文字体走的标点（英文句子里的引号、破折号用 Playfair 的）
 CJK_PUNCT = '—‘’“”…·'
 LATIN = ''.join(chr(c) for c in range(0x20, 0x7f)) + ''.join(chr(c) for c in range(0xa0, 0x100)) + '‘’“”–—…·'
@@ -62,7 +62,10 @@ def used_chars():
 
 
 def display_chars():
-    js = "import('" + os.path.join(ROOT, 'src', 'store', 'deck.js').replace('\\', '/') + "').then(d=>console.log(JSON.stringify([...d.ACTS,d.FINALE].map(a=>a.name).join('')+d.WORDS.map(w=>w.t).join(''))))"
+    at = lambda name: os.path.join(ROOT, 'src', 'store', name).replace('\\', '/')
+    # 破冰：每一幕的名字、留念上的词；山海来信：每张牌的名字（牌面上最大的那一行）
+    js = ("Promise.all([import('" + at('deck.js') + "'),import('" + at('oracle-deck.js') + "')]).then(([d,o])=>console.log(JSON.stringify("
+          "[...d.ACTS,d.FINALE].map(a=>a.name).join('')+d.WORDS.map(w=>w.t).join('')+o.ORACLE.map(c=>c.zh).join(''))))")
     out = subprocess.run(['node', '--no-warnings', '-e', js], capture_output=True, text=True, check=True).stdout
     return set(ch for ch in json.loads(out) + DISPLAY_EXTRA + '·，。' if is_cjk(ch))
 

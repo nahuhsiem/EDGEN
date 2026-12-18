@@ -222,10 +222,11 @@ function layout(list, max) {
   return { rows, mid: best.mid, bad: best.bad, cost: best.cost }
 }
 // 一张卡的中文 → { lines: [{ s: [{ t, n }], st }], long }。long = 用小一号的字
-// o：b = 卡上点到的人，a = 轮到的人，she = 是不是都写「她」，small = 一定用小一号（卡下面还要放别的东西）
+// o：b = 卡上点到的人，a = 轮到的人，she = 是不是都写「她」，small = 一定用小一号（卡下面还要放别的东西），
+//    max = 小一号时一行最多几个字（不写就是 14；山海来信牌下面的小字用得到更宽的一行）
 export function cardLines(id, tpl, o = {}) {
   const list = atoms(tokens(id, String(tpl == null ? '' : tpl)), o)
-  const B = layout(list, SMALL)
+  const B = layout(list, o.small && o.max > 0 ? o.max : SMALL)
   if (o.small) return { lines: B.rows, long: true }
   const A = layout(list, BIG)
   // 大字：最多三行，而且断的地方不比小字的差多少（多一处干净的断行可以）

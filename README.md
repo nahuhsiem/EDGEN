@@ -16,6 +16,14 @@
 
 不排名、不计分、不显示总数。
 
+## 第二款游戏：山海来信（Oracle）
+
+- **一个人也能玩**：静一静，按住那团光，等讯息下载好，三张扣着的牌里翻开一张。
+- **牌**：《山海经》里的神兽，和古典神话里的女神。每张牌有原文和出处、一段白话故事、它代表什么、一句讯息和中英文肯定语、一个今天的小邀请。故事和讯息是原创的，引的原文逐字对过。
+- **不预测、不说吉凶**：不是算命，也不是抽签。
+- **一桌人**：写下名字轮流抽，一轮里不重样，最后看「今晚这一桌」。
+- **收到过的信**：抽到的每一张、自己留的那句话，都留在这台手机上；切出去再回来，回到刚才那张牌。
+
 ## 代码在哪
 
 | 路径 | 是什么 |
@@ -23,12 +31,15 @@
 | `src/pages/ice` | 首页，和一台手机的玩法 |
 | `src/pages/room` | 一桌（每人一台手机） |
 | `src/pages/past` | 我的记录 |
+| `src/pages/oracle` | 山海来信：门厅、静一静、翻牌、牌和它的故事、一桌人轮流抽、收到过的信 |
 | `src/App.vue` | 整套样子：五种光线（夜、初见、熟络、交心、余温）、字、按钮、卡、一粒一粒的人。页面自己不写颜色 |
 | `src/store/deck.js` | 牌、玩法、每一幕的出卡节奏 |
 | `src/store/type.js`、`deck-seg.js` | 自己断行：中文只在词和词之间断（`deck-seg.js` 由 `scripts/seg.mjs` 生成） |
 | `src/store/icebreak.js` | 一台手机的那一局（存在本机） |
 | `src/store/journal.js`、`seen.js` | 记录（玩过的局、卡、自己的回答）；这台手机见过哪些卡 |
 | `src/store/room.js` | 一桌：和云函数说话、轮询 |
+| `src/store/oracle-deck.js`、`oracle.js` | 山海来信的牌；抽牌和存档的规矩（只存在本机，不碰云） |
+| `scripts/oracle-check.mjs`、`oracle-sources.md` | 山海来信：牌上引的每一句原文和底稿逐字对，查不许出现的词；底稿是对过原文的句子 |
 | `src/styles/fonts.css` | 内嵌的字体子集（`scripts/fonts.py` 生成，说明见 `src/styles/FONTS.md`） |
 | `cloudfunctions/wm` | 云函数。一桌的规则都在 `room.js`：谁能翻卡、什么时候翻开回答、谁留意谁、两两怎么分、留言给谁看 |
 
@@ -53,6 +64,7 @@ FONT_SRC=<放字体原件的文件夹> python3 scripts/fonts.py   # 重新生成
 python3 scripts/fonts.py --check                          # 检查有没有缺字
 node scripts/seg.mjs --check                              # 检查断词表和牌对得上
 node scripts/deck-check.mjs                               # 每张卡最多四行、不留孤字，每一幕按节奏能抽完
+node scripts/oracle-check.mjs                             # 山海来信：牌上引的原文和底稿对得上，没有预测、吉凶那一类的词
 ```
 
 ## 上传和云函数

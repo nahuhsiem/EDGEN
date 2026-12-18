@@ -21,9 +21,9 @@ export function navBox() {
 // 幕间那幅画的大小：宽、高（rpx 数）和宽高比交给样式去算（见 App.vue 的 .plate .pic）
 export const picVars = (a) => '--pw:' + a.w + ';--ph:' + a.h + ';--pr:' + (a.w / a.h).toFixed(4)
 
-// 五种光线的底色（和 App.vue 里的 --bg 一样），哪几种是暗的
-export const THEME_BG = { night: '#17121a', a1: '#f1ebe4', a2: '#f0e2cc', a3: '#1f161b', end: '#191722' }
-const DARK = { night: 1, a3: 1, end: 1 }
+// 几种光线的底色（和 App.vue 里的 --bg 一样），哪几种是暗的。sky = 山海来信那一页的星空
+export const THEME_BG = { night: '#17121a', a1: '#f1ebe4', a2: '#f0e2cc', a3: '#1f161b', end: '#191722', sky: '#10141f' }
+const DARK = { night: 1, a3: 1, end: 1, sky: 1 }
 let cur = ''
 // 换光线：状态栏的字（亮底用黑字，暗底用白字）和页面拉到头露出来的底色跟着换。force = 刚回到这一页，不管上次是什么都设一遍
 export function setTheme(th, force) {
@@ -60,4 +60,4 @@ export function firstHome() { const f = cold; cold = false; return f }
 // 不是从首页进来的（点了朋友发的卡片、扫了码，直接落在一局里）：这一次打开就不算「刚打开」了。
 // 不然她从那一局点「回到首页」，首页会以为是刚打开，又把她送回那一局
 export function warm() { cold = false }
-export const VERSION = '0.32.0'
+export const VERSION = '0.33.0'

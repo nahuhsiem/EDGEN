@@ -39,6 +39,15 @@
         "navigationBarTextStyle": "white",
         "backgroundColor": "#17121a"
       }
+    },
+    {
+      "path": "pages/oracle/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "white",
+        "navigationBarBackgroundColor": "#10141f",
+        "backgroundColor": "#10141f"
+      }
     }
   ],
   "globalStyle": {

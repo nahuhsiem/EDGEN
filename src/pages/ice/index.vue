@@ -10,7 +10,9 @@
       <view class="main ctr">
         <view class="sp hm-sp" />
         <view class="hm-embw"><image class="hm-emb" src="/static/ice/flame.jpg" mode="aspectFill" /></view>
-        <view class="lab in hm-lab">Icebreaker<text class="z">· 破冰</text></view>
+        <!-- 两款游戏：破冰（这一页），山海来信（点过去，pages/oracle）。还没被邀请过的手机只看得到这一页的名字 -->
+        <view v-if="inv" class="lab gm in hm-lab"><view class="g on">Icebreaker<text class="z">· 破冰</text></view><view class="g" hover-class="lnk-h" @click="toOracle">Oracle<text class="z">· 来信</text></view></view>
+        <view v-else class="lab gm in hm-lab"><view class="g">Icebreaker<text class="z">· 破冰</text></view></view>
         <view class="in d1 hm-hero"><view class="hm-s1">Find your people,</view><view class="hm-s2">not your followers.</view></view>
         <view class="in d2 hm-en">A place to discover, connect, create and belong.</view>
         <view class="sp hm-sp" />
@@ -147,6 +149,7 @@
 
 <script setup>
 // 首页（0.30）：开一局（每人用自己的手机）、我有暗号（进朋友开的那一局）、一台手机传着玩。
+// 0.33：火苗下面那一行小字变成两款游戏并排，点「Oracle · 来信」去山海来信（pages/oracle）。
 // ?one=1 直接到「一台手机」；别的参数都当首页。一台手机的那一局只存在这台手机上（store/icebreak.js）。
 // 0.31：玩到一半切出去（小程序被微信收掉了），再打开时直接回到刚才那一局：两个小时以内玩过的，多人的回到那个房间，
 // 一台手机的回到那一张卡。只在刚打开小程序时自己跳一次；从那一局退回首页的，首页最上面的按钮是「接着玩」。
@@ -156,6 +159,7 @@ import { ACTS, PAINTER, KINDS, cardText, cardTextEn, kindEn } from '../../store/
 import { cardLines, enLines, noteLines } from '../../store/type'
 import { S, parseNames, soloAlive, soloFresh, soloStart, soloNames, soloEnd, soloCard, soloWho, soloNext, soloPair, soloLeft, soloAny, soloOver, soloDraw, soloGo, soloAgain } from '../../store/icebreak'
 import { lastRoom, resumeRoom, roomOn } from '../../store/room'
+import { oFresh, oAt } from '../../store/oracle'
 import { navBox, picVars, setTheme, haptic, ini, firstHome, VERSION } from '../../store/ui'
 import { invited } from '../../store/invite'
 
@@ -186,9 +190,10 @@ function look() {
   const rAt = r && !r.out && r.ph !== 'done' ? r.at : 0, sAt = alive.value ? S.at : 0
   back.value = rAt && rAt >= sAt ? { kind: 'room', id: r.id, t: r.t || '刚才那一局' } : sAt ? { kind: 'solo', t: '一台手机' } : null
 }
-// 刚打开小程序：两个小时以内还在玩的那一局，直接回去
+// 刚打开小程序：两个小时以内还在玩的那一局，直接回去。山海来信抽到一半的也算（0.33）：三样里回最近的那一个
 function autoResume() {
-  const r = roomOn() ? resumeRoom() : null, sAt = soloFresh() ? S.at : 0
+  const r = roomOn() ? resumeRoom() : null, sAt = soloFresh() ? S.at : 0, oT = inv.value && oFresh() ? oAt() : 0
+  if (oT && oT >= sAt && (!r || oT >= r.at)) { setTimeout(() => uni.navigateTo({ url: '/pages/oracle/index?go=1', fail: () => {} }), 30); return }
   if (r && r.at >= sAt) { setTimeout(() => uni.navigateTo({ url: '/pages/room/index?r=' + r.id, fail: () => {} }), 30); return }
   if (sAt) mode.value = 'play'
 }
@@ -292,6 +297,8 @@ const toPast = () => uni.navigateTo({ url: '/pages/past/index' })
 // 0.32：主理人（申请、开局、想来下一局的人）；长按版本号 = 总后台（只有总主理人进得去，云上判断）
 const toHost = () => uni.navigateTo({ url: '/pages/host/index' })
 const toAdmin = () => uni.navigateTo({ url: '/pages/admin/index' })
+// 0.33：另一款游戏「山海来信」（Oracle）
+const toOracle = () => uni.navigateTo({ url: '/pages/oracle/index' })
 onShareAppMessage(() => ({ title: 'WRMTHS · Find your people, not your followers.', path: '/pages/ice/index' }))
 </script>
 
@@ -300,13 +307,13 @@ onShareAppMessage(() => ({ title: 'WRMTHS · Find your people, not your follower
 .hm-embw { display: flex; justify-content: center; flex-shrink: 0; }
 .hm-emb { width: 28vh; height: 28vh; max-width: 480rpx; max-height: 480rpx; min-width: 200rpx; min-height: 200rpx; border-radius: 50%; -webkit-mask-image: radial-gradient(circle at 50% 50%, #000 61%, rgba(0,0,0,0) 71%); mask-image: radial-gradient(circle at 50% 50%, #000 61%, rgba(0,0,0,0) 71%); animation: hm-breathe 7s ease-in-out infinite alternate; }
 @keyframes hm-breathe { from { transform: scale(1); opacity: .92; } to { transform: scale(1.035); opacity: 1; } }
-.hm-lab { margin-top: 72rpx; }
+.hm-lab { margin-top: 46rpx; }
 /* 矮屏（16:9 的手机，比如 iPhone SE、iPhone 8）：火苗按剩下的高度收小、上下收紧，整个首页一屏放得下。
    848rpx = 这一页除了顶上一行和火苗以外的东西加起来的高度（量出来的，留了一点余量） */
 .hm-sp { min-height: 8rpx; }
 @media (max-height: 740px) {
   .hm-emb { width: calc(100vh - var(--nav, 64px) - env(safe-area-inset-bottom) - 848rpx); height: calc(100vh - var(--nav, 64px) - env(safe-area-inset-bottom) - 848rpx); max-width: 28vh; max-height: 28vh; }
-  .hm-lab { margin-top: 28rpx; }
+  .hm-lab { margin-top: 2rpx; }
 }
 .hm-hero { margin-top: 34rpx; font-family: var(--f-en); font-size: 62rpx; line-height: 1.24; letter-spacing: .005em; }
 .hm-s1, .hm-s2 { white-space: nowrap; }

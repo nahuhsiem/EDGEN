@@ -22,10 +22,18 @@
         </block>
         <block v-else>
           <view class="sp" />
-          <view class="h ctr in d1">还没有记录</view>
+          <view class="h ctr in d1">{{ letters ? '破冰还没有记录' : '还没有记录' }}</view>
           <view class="p ctr pa-ep in d2"><view>玩过的每一局、翻到的每一张卡、</view><view>你自己写过的话，都会留在这里。</view></view>
           <view class="sp" />
         </block>
+        <!-- 山海来信收到过的信：在它自己那一页看（0.33） -->
+        <view v-if="letters" class="rows pa-or in d2">
+          <view class="row" hover-class="lnk-h" @click="toLetters">
+            <view class="pa-d"><view class="pa-os"><view class="pa-od" /></view></view>
+            <view class="a"><view class="pa-gt pa-ot">山海来信</view><view class="pa-gs">收到过的信</view></view>
+            <view class="pa-go" />
+          </view>
+        </view>
         <view class="sp" />
       </view>
       <view class="foot"><view class="btn ghost" hover-class="btn-h" @click="home">回到首页</view></view>
@@ -83,6 +91,7 @@ import { onLoad, onShow } from '@dcloudio/uni-app'
 import { ACTS, FINALE, KINDS, cardText } from '../../store/deck'
 import { cardLines } from '../../store/type'
 import { J, dropGame, mineText } from '../../store/journal'
+import { O } from '../../store/oracle'
 import { navBox, setTheme, ini, dateLine, warm } from '../../store/ui'
 
 const nav = navBox()
@@ -102,6 +111,9 @@ const games = computed(() => kept.value.map((g) => {
     sub: (solo ? '一台手机' : g.who.length + 1 + ' 位') + (n ? ' · ' + n + ' 张卡' : ''),
   }
 }))
+// 山海来信有没有收到过信（有才多出那一行）
+const letters = computed(() => O.log.length > 0)
+const toLetters = () => uni.navigateTo({ url: '/pages/oracle/index?log=1' })
 const cur = computed(() => {
   const g = key.value ? kept.value.find((x) => x.k === key.value) : null
   if (!g) return null
@@ -151,6 +163,11 @@ const home = () => { if (getCurrentPages().length > 1) uni.navigateBack(); else 
 .pa-gs { font-size: 22rpx; color: var(--faint); letter-spacing: .08em; margin-top: 4rpx; }
 .pa-go { width: 14rpx; height: 14rpx; border-top: 1px solid var(--soft); border-right: 1px solid var(--soft); transform: rotate(45deg); flex-shrink: 0; margin-right: 8rpx; opacity: .7; }
 .pa-ep { margin-top: 20rpx; }
+/* 山海来信那一行：日子的位置放一个小小的星图（一圈，中间一粒） */
+.pa-or { margin-top: 64rpx; }
+.pa-os { position: relative; width: 60rpx; height: 60rpx; border-radius: 50%; box-shadow: inset 0 0 0 1px var(--faint); }
+.pa-od { position: absolute; left: 50%; top: 50%; width: 14rpx; height: 14rpx; margin: -7rpx 0 0 -7rpx; border-radius: 50%; background: var(--acc); }
+.pa-ot { font-family: var(--f-zh); letter-spacing: .14em; }
 .pa-who { display: flex; justify-content: center; margin-top: 28rpx; padding-right: 12rpx; }
 .pa-names { margin-top: 16rpx; padding: 0 12rpx; }
 .pa-act { margin-top: 72rpx; }
