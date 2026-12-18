@@ -41,11 +41,22 @@
       </view>
       <block v-if="codeOpen">
         <view class="mask" @click="closeCode" />
-        <view class="sheet">
+        <view class="sheet hm-csh">
           <view class="grab" />
           <view class="lab ctr">Password<text class="z">· 暗号</text></view>
           <view class="h ctr hm-ct">朋友给你的六个数字</view>
-          <input class="inp c num hm-code" type="number" :maxlength="6" :focus="codeFocus" :value="codeIn" placeholder="· · · · · ·" placeholder-class="ph" @input="codeInput" />
+          <!-- 六个格子：输了几位亮几位。下面是页面自己的数字键，不弹手机的键盘：
+               真机上数字键盘没有确认键，还会把「入席」挡在后面（0.31.1） -->
+          <view class="hm-slots num"><view v-for="(x, i) in slots" :key="i" :class="['hm-sl', x ? 'on' : '', i === codeIn.length ? 'cur' : '']">{{ x }}</view></view>
+          <view class="hm-kp num">
+            <view v-for="(row, r) in KEYS" :key="r" class="hm-kr">
+              <block v-for="(k, i) in row" :key="i">
+                <view v-if="k === 'del'" class="hm-k del" hover-class="hm-kh" :hover-start-time="0" :hover-stay-time="90" @click="kpTap(k)">删除</view>
+                <view v-else-if="k" class="hm-k" hover-class="hm-kh" :hover-start-time="0" :hover-stay-time="90" @click="kpTap(k)">{{ k }}</view>
+                <view v-else class="hm-k no" />
+              </block>
+            </view>
+          </view>
           <view :class="['btn', 'hm-cgo', codeIn.length !== 6 && 'off']" hover-class="btn-h" @click="joinCode">入席</view>
         </view>
       </block>
@@ -151,7 +162,7 @@ import { invited } from '../../store/invite'
 const nav = navBox()
 const mode = ref('home') // home / setup / play
 const lastR = ref(null), alive = ref(false), back = ref(null), fixing = ref(false)
-const codeOpen = ref(false), codeFocus = ref(false), codeIn = ref('')
+const codeOpen = ref(false), codeIn = ref('')
 const namesIn = ref(''), she = ref(true), menuOpen = ref(false)
 const lightA = ref(true)
 const inv = ref(invited())
@@ -235,17 +246,40 @@ function finish() { menuOpen.value = false; soloEnd(); mode.value = 'home'; look
 
 // ----- 首页 -----
 const toRoom = () => uni.navigateTo({ url: '/pages/room/index?new=1' })
-function openCode() { codeIn.value = ''; codeOpen.value = true; codeFocus.value = false; setTimeout(() => { codeFocus.value = true }, 350) }
-function closeCode() { codeOpen.value = false; codeFocus.value = false }
-function codeInput(e) {
-  codeIn.value = String((e && e.detail && e.detail.value) || '').replace(/\D/g, '').slice(0, 6)
-  return codeIn.value
+// 暗号：六个数字，用页面自己的数字键输（0.31.1）。以前用的是手机的数字键盘：它没有确认键，弹起来还把「入席」挡在后面
+const KEYS = [['1', '2', '3'], ['4', '5', '6'], ['7', '8', '9'], ['', '0', 'del']]
+const slots = computed(() => [0, 1, 2, 3, 4, 5].map((i) => codeIn.value[i] || ''))
+function openCode() { codeIn.value = ''; codeOpen.value = true; keysOn(true) }
+function closeCode() { codeOpen.value = false; keysOn(false) }
+function kpTap(k) {
+  if (k === 'del') { if (codeIn.value) { haptic(); codeIn.value = codeIn.value.slice(0, -1) } return }
+  if (!/^[0-9]$/.test(k) || codeIn.value.length >= 6) return
+  haptic()
+  codeIn.value += k
 }
 function joinCode() {
-  if (codeIn.value.length !== 6) return
+  const left = 6 - codeIn.value.length
+  // 没输满：按钮是暗的，点它会说还差几个
+  if (left > 0) { uni.showToast({ title: left === 6 ? '先输朋友给你的六个数字' : '暗号是六个数字，还差 ' + left + ' 个', icon: 'none' }); return }
   const c = codeIn.value
   closeCode()
   uni.navigateTo({ url: '/pages/room/index?c=' + c })
+}
+// 网页上（电脑）：键盘上的数字、退格、回车也能用
+// #ifdef H5
+function onKey(e) {
+  if (!codeOpen.value || !e) return
+  const k = String(e.key || '')
+  if (/^[0-9]$/.test(k)) kpTap(k)
+  else if (k === 'Backspace') kpTap('del')
+  else if (k === 'Enter') joinCode()
+  else if (k === 'Escape') closeCode()
+}
+// #endif
+function keysOn(on) {
+  // #ifdef H5
+  try { window[on ? 'addEventListener' : 'removeEventListener']('keydown', onKey) } catch (e) {}
+  // #endif
 }
 const backRoom = () => { if (lastR.value) uni.navigateTo({ url: '/pages/room/index?r=' + lastR.value.id }) }
 function goBack() {
@@ -281,8 +315,21 @@ onShareAppMessage(() => ({ title: 'WRMTHS · Find your people, not your follower
 .hm-en { margin-top: 36rpx; font-family: var(--f-en); font-style: italic; font-size: 25rpx; line-height: 1.5; letter-spacing: .03em; color: var(--soft); white-space: nowrap; }
 .hm-ver { margin-top: 20rpx; letter-spacing: .2em; opacity: .7; }
 .hm-ct { margin-top: 18rpx; }
-.hm-code { height: 140rpx; line-height: 140rpx; font-size: 68rpx; letter-spacing: .24em; margin-top: 24rpx; font-family: var(--f-en); }
-.hm-cgo { margin-top: 56rpx; }
+/* 暗号：六个格子，下面是页面自己的数字键（三列四行），最下面「入席」。整张纸不靠手机键盘，所以按钮一直看得见 */
+.hm-slots { display: flex; justify-content: center; margin-top: 30rpx; }
+.hm-sl { width: 68rpx; height: 96rpx; margin: 0 10rpx; display: flex; align-items: center; justify-content: center; font-family: var(--f-en); font-size: 60rpx; line-height: 1; border-bottom: 1px solid var(--faint); transition: border-color .2s ease; }
+.hm-sl.on { border-bottom-color: var(--ink); }
+.hm-sl.cur { border-bottom-color: var(--acc); }
+/* 这张纸排成一列。手机上放得下，什么都不变；窗口很矮时（网页预览的小窗口）四排键一起变矮，
+   「入席」不会掉到要滑才看得见的地方。矮到连最矮的键也放不下，这张纸才自己滑 */
+.hm-csh { display: flex; flex-direction: column; max-height: 96vh; }
+.hm-csh .grab, .hm-csh .lab, .hm-csh .hm-ct, .hm-slots, .hm-cgo { flex-shrink: 0; }
+.hm-kp { flex: 0 1 auto; min-height: 256rpx; display: flex; flex-direction: column; margin: 28rpx -8rpx 0; }
+.hm-kr { flex: 0 1 104rpx; min-height: 0; display: flex; }
+.hm-k { flex: 1 1 0; min-width: 0; display: flex; align-items: center; justify-content: center; font-family: var(--f-en); font-size: 46rpx; line-height: 1; border-radius: 20rpx; transition: background-color .15s ease; }
+.hm-k.del { font-family: var(--f-zh); font-size: 25rpx; letter-spacing: .2em; padding-left: .2em; color: var(--soft); }
+.hm-kh { background: var(--slip); }
+.hm-cgo { margin-top: 28rpx; }
 /* 一台手机 */
 .hm-top { margin-top: 72rpx; }
 .hm-t { margin: 20rpx 0 16rpx; }
