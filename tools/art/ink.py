@@ -76,9 +76,11 @@ class Ink:
         P = smooth(pts, n=6, closed=True) if smooth_it else np.array(pts, float)
         self.hidden.append(P)
 
-    def _outside(self, P):
+    def _outside(self, P, skip=()):
         ok = np.ones(len(P), bool)
-        for V in self.hidden:
+        for j, V in enumerate(self.hidden):
+            if j in skip:
+                continue
             x, y = P[:, 0][:, None], P[:, 1][:, None]
             x1, y1 = V[:, 0][None, :], V[:, 1][None, :]
             x2, y2 = np.roll(V[:, 0], -1)[None, :], np.roll(V[:, 1], -1)[None, :]
@@ -87,7 +89,7 @@ class Ink:
         return ok
 
     # a tapered line
-    def stroke(self, pts, w=10, a=0.25, b=0.3, lo=0.12, closed=False, belly=0.0, op=1.0):
+    def stroke(self, pts, w=10, a=0.25, b=0.3, lo=0.12, closed=False, belly=0.0, op=1.0, skip=()):
         P = smooth(pts, closed=closed)
         seg = np.hypot(*np.diff(P, axis=0).T)
         s = np.concatenate([[0], np.cumsum(seg)])
@@ -110,7 +112,7 @@ class Ink:
         N = np.stack([-T[:, 1], T[:, 0]], 1)
         L = P + N * wid[:, None] / 2
         R = P - N * wid[:, None] / 2
-        ok = self._outside(P) if self.hidden else np.ones(len(P), bool)
+        ok = self._outside(P, skip) if self.hidden else np.ones(len(P), bool)
         if closed and ok.all():
             self.paths.append((self._poly(L) + ' ' + self._poly(R[::-1]), op))
             return
@@ -188,7 +190,7 @@ def flipx(pts, axis=500):
     return [(2 * axis - x, y) for x, y in pts]
 
 
-def fit(k, margin=60, box=1000, dy=0):
+def fit(k, margin=60, box=1000, dy=0, flip=False):
     """Centre the drawing in the box with a margin (sets k.g)."""
     import re
     xs, ys = [], []
@@ -204,6 +206,8 @@ def fit(k, margin=60, box=1000, dy=0):
     tx = box / 2 - s * (x0 + x1) / 2
     ty = box / 2 - s * (y0 + y1) / 2 + dy
     k.g = 'translate(%.1f %.1f) scale(%.4f)' % (tx, ty, s)
+    if flip:
+        k.g = 'translate(%d 0) scale(-1 1) ' % box + k.g
     return s
 
 
@@ -326,4 +330,49 @@ def out(k, cid):
     os.makedirs(here, exist_ok=True)
     os.makedirs(STATIC, exist_ok=True)
     open(os.path.join(here, cid + '.svg'), 'w').write(k.svg())
-    open(os.path.join(STATIC, cid + '.svg'), 'w').write(k.svg(solid=GOLD_SOLID))
+    open(os.path.join(STATIC, cid + '.svg'), 'w').write(_bake(k.svg(solid=GOLD_SOLID)))
+
+
+def _bake(svg_text):
+    """The app's copy: apply the group transform to every point, round to whole units,
+    drop repeated points, so the file is small."""
+    import re
+    m = re.search(r'<g transform="([^"]+)">', svg_text)
+    fx, tx, ty, sc = 1, 0.0, 0.0, 1.0
+    if m:
+        t = m.group(1)
+        if 'scale(-1 1)' in t:
+            fx = -1
+        tr = re.findall(r'translate\(([-\d.]+) ([-\d.]+)\) scale\(([\d.]+)\)', t)[-1]
+        tx, ty, sc = float(tr[0]), float(tr[1]), float(tr[2])
+        svg_text = svg_text.replace(m.group(0), '').replace('</g></g></svg>', '</g></svg>')
+    def tp(x, y):
+        X, Y = tx + sc * x, ty + sc * y
+        if fx < 0:
+            X = 1000 - X
+        return int(round(X)), int(round(Y))
+    def fix_d(d):
+        out = []
+        for part in re.findall(r'M[^MZ]*Z', d):
+            nums = list(map(float, re.findall(r'-?\d+(?:\.\d+)?', part)))
+            pts, last = [], None
+            for i in range(0, len(nums) - 1, 2):
+                p = tp(nums[i], nums[i + 1])
+                if p != last:
+                    pts.append(p)
+                last = p
+            if len(pts) >= 3:
+                out.append('M' + ' '.join('%d %d' % p for p in pts) + 'Z')
+        return ''.join(out)
+    def fix_q(d):   # star paths use Q commands: transform numbers pairwise, keep letters
+        toks = re.findall(r'[MQZ]|-?\d+(?:\.\d+)?', d)
+        out, nums = [], []
+        for t in toks:
+            if t in 'MQZ':
+                out.append(t)
+            else:
+                nums.append(float(t))
+                if len(nums) == 2:
+                    out.append('%d %d' % tp(*nums)); nums = []
+        return ''.join(o if o in 'MQZ' else (' ' + o if out[i - 1] not in 'MQZ' else o) for i, o in enumerate(out))
+    return re.sub(r' d="([^"]+)"', lambda mm: ' d="%s"' % (fix_q(mm.group(1)) if 'Q' in mm.group(1) else fix_d(mm.group(1))), svg_text)
