@@ -26,8 +26,8 @@ export function cloudOn() {
 let chain = Promise.resolve()
 export function call(action, data, ms = 12000) {
   // #ifdef H5
-  // 网页里没有云。截多人房间的图时，测试在页面上放一个 __wmCall，把房间的请求交给一朵假云（只认 room 开头的）
-  if (typeof window !== 'undefined' && window.__wmCall && /^room/.test(action)) {
+  // 网页里没有云。截多人房间的图时，测试在页面上放一个 __wmCall，把房间的请求交给一朵假云（只认 room 开头的；0.32 起还有主理人和总后台的）
+  if (typeof window !== 'undefined' && window.__wmCall && /^(room|host|wish|admin|boss)/.test(action)) {
     const p = chain.then(() => Promise.resolve(window.__wmCall(action, JSON.parse(JSON.stringify(data || {})))).catch(() => ({ ok: false, code: 'net', msg: '' })))
     chain = p
     return p

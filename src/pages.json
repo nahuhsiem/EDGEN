@@ -23,6 +23,22 @@
         "navigationBarTextStyle": "white",
         "backgroundColor": "#17121a"
       }
+    },
+    {
+      "path": "pages/host/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#17121a"
+      }
+    },
+    {
+      "path": "pages/admin/index",
+      "style": {
+        "navigationStyle": "custom",
+        "navigationBarTextStyle": "white",
+        "backgroundColor": "#17121a"
+      }
     }
   ],
   "globalStyle": {
