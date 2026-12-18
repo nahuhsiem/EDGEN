@@ -23,6 +23,12 @@ const files = {
     const u = await cloud.uploadFile({ cloudPath, fileContent: r.buffer })
     return u.fileID
   },
+  // 总后台的导出（0.32）：写一个文件到云存储，再要一个临时下载链接
+  put: async (cloudPath, text) => (await cloud.uploadFile({ cloudPath, fileContent: Buffer.from(text, 'utf8') })).fileID,
+  url: async (fileID) => {
+    const r = await cloud.getTempFileURL({ fileList: [{ fileID, maxAge: 7 * 86400 }] })
+    return (r && r.fileList && r.fileList[0] && r.fileList[0].tempFileURL) || ''
+  },
 }
 
 // 小组里发的字（帖子、评论）先过微信的内容安全检测：云调用 security.msgSecCheck，权限写在 config.json。
@@ -41,5 +47,5 @@ exports.main = async (event) => {
     if (process.env.WM_SELFTEST !== '1') return { ok: false, code: 'denied', msg: '' }
     return require('./selftest').run({ db, budget: 30000 }, core)
   }
-  return core.handle(event || {}, { db, openid: OPENID || '', now: Date.now(), files, check })
+  return core.handle(event || {}, { db, openid: OPENID || '', now: Date.now(), files, check, bossKey: process.env.WM_BOSS_KEY || '' })
 }

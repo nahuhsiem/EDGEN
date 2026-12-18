@@ -548,6 +548,8 @@ function run(cx, core) {
     return step('自检开的房间全部删掉', function () {
       return rooms.reduce(function (q, x) {
         return q.then(function () { return st.removeWhere(RM.C_ROOM, { _id: x.id }) }).then(function () { return x.pk ? st.removeWhere(RM.C_PULSE, { _id: x.pk }) : null })
+          // 0.32：收尾以后、清掉过期房间时，房间会存进档案：自检的也删掉（集合还没建就算了）
+          .then(function () { return core.host ? st.removeWhere(core.host.C_ARCH, { _id: x.id }).then(null, function () {}) : null })
       }, Promise.resolve()).then(function () { return Promise.all(rooms.map(function (x) { return rawRoom(x.id) })) }).then(function (left) {
         return left.every(function (d) { return !d }) ? true : { ok: false, note: '还剩 ' + left.filter(Boolean).length + ' 个房间' }
       })
