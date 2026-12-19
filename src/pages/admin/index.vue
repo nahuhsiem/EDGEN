@@ -3,13 +3,13 @@
     <view class="atm" />
     <view class="grain" />
     <view class="veil"><view class="atm" /><view class="grain" /></view>
-    <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+    <view class="nav" :style="nav.style"><view class="nav-bk" @click="back"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
 
     <view class="main ad">
       <view v-if="state === 'load'" class="wait ad-top">稍等…</view>
       <view v-else-if="state === 'err'" class="ctr ad-top">
         <view class="h">{{ err }}</view>
-        <view class="acts"><text class="lnk" @click="load">再试一次</text></view>
+        <view class="acts"><text class="lnk" @click="load">再试一次</text><text class="lnk" @click="back">回去</text></view>
       </view>
 
       <!-- 还不是总主理人：输入口令认领 -->

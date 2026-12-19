@@ -5,7 +5,7 @@
 
     <!-- ① 门厅：抽一张、一桌人轮流抽、收到过的信 -->
     <block v-if="mode === 'door'">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="sp or-sp" />
         <view class="or-embw">
@@ -42,7 +42,7 @@
 
     <!-- ② 一桌人：写下今晚在座的人 -->
     <block v-else-if="mode === 'names'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main ctr">
         <view v-if="kind === 'a'" class="lab or-top in">The Silent Question<text class="z">· 无声之问</text></view>
         <view v-else class="lab or-top in">One Table<text class="z">· 一桌人</text></view>
@@ -62,7 +62,7 @@
 
     <!-- ③ 静一静：按住那团光，一圈星一粒一粒亮起来 -->
     <block v-else-if="mode === 'hold' || mode === 'aq'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main ctr">
         <view class="sp a" />
         <view v-if="mode === 'aq'" class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(asker) }}</view><view class="t">问者</view><view class="n">{{ asker }}</view></view>
@@ -97,7 +97,7 @@
 
     <!-- ③a 无声之问：问者切牌（三叠里点一叠） -->
     <block v-else-if="mode === 'acut'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
       <view class="main ctr">
         <view class="sp a" />
         <view class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(asker) }}</view><view class="t">问者</view><view class="n">{{ asker }}</view></view>
@@ -115,7 +115,7 @@
 
     <!-- ③b 无声之问：牌摊开成一排，读牌的人替问者一个位一个位地抽 -->
     <block v-else-if="mode === 'afan'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
       <view class="main ctr">
         <view class="or-slots in">
           <view v-for="(x, i) in slots" :key="i" :class="['or-slot', x.filled && 'full', i === picksN && 'now']">
@@ -139,7 +139,7 @@
 
     <!-- ③c 无声之问：三张牌一张一张翻开来读 -->
     <block v-else-if="mode === 'aread'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
       <view class="main">
         <view class="lab ctr or-top or-at in">Three Cards<text class="z">· {{ asker }}的三张牌</text></view>
         <view class="or-trio in d1">
@@ -179,7 +179,7 @@
 
     <!-- ③d 无声之问：问者说出心里的问题 -->
     <block v-else-if="mode === 'aend'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 无声之问</text></view></view>
       <view class="main ctr">
         <view class="lab or-top in">The Question<text class="z">· 心里的问题</text></view>
         <view class="h or-t in d1">{{ asker }}，现在可以说出来了</view>
@@ -208,7 +208,7 @@
 
     <!-- ④ 三张扣着的牌：翻开一张 -->
     <block v-else-if="mode === 'pick'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main ctr">
         <view class="sp a" />
         <view v-if="who" class="turn or-turn in"><view :class="['orb', 'm', 'c' + whoHue]">{{ ini(who) }}</view><view class="t">轮到</view><view class="n">{{ who }}</view></view>
@@ -228,7 +228,7 @@
 
     <!-- ⑤ 翻开的牌（card），或者从记录里点开的一张（see）：牌面，下面是它的故事 -->
     <block v-else-if="(mode === 'card' || mode === 'see') && face">
-      <view class="nav" :style="nav.style"><view class="lab">{{ face.sen }}<text class="z">· {{ face.sname }}</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">{{ face.sen }}<text class="z">· {{ face.sname }}</text></view></view>
       <view class="main">
         <view v-if="face.date" class="lab ctr or-date in"><text class="num">{{ face.date }}</text></view>
         <view v-for="f in faces" :key="f.key" :class="['card', 'or-card', 'flip', f.date && 'dated']">
@@ -308,7 +308,7 @@
 
     <!-- ⑥ 一桌人都抽过了：今晚这一桌 -->
     <block v-else-if="mode === 'gal'">
-      <view class="nav" :style="nav.style"><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><view class="lab">Oracle<text class="z">· 山海来信</text></view></view>
       <view class="main">
         <view class="lab ctr or-top in">Tonight<text class="z">· 今晚这一桌</text></view>
         <view class="h ctr or-t in d1">每个人收到的信</view>
@@ -330,7 +330,7 @@
 
     <!-- ⑦ 收到过的信：一个人抽的按天放在一起，一桌人抽的一轮放在一起 -->
     <block v-else>
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main">
         <view class="lab ctr or-top in">Letters<text class="z">· 收到过的信</text></view>
         <block v-if="groups.length">
@@ -435,6 +435,8 @@ const resume = () => { haptic(); restore() }
 // 门厅上点那团光：和最上面的按钮一样（有没看完的就接着来，没有就抽一张）
 const doorTap = () => { if (back.value) resume(); else startSolo() }
 function toDoor() { mode.value = 'door'; tick.value++; top() }
+// 顶上的返回（每一屏都有）：门厅上退出这一页；记录、看一张信回到来的地方；别的回门厅（一桌人的局留着，门厅上可以接着来）
+function navBack() { if (mode.value === 'door') home(); else if (mode.value === 'log') closeLog(); else if (mode.value === 'see') closeSee(); else leave() }
 // 从首页点进来的：退回去；这一页就是第一页的时候（没有上一页可退）：直接去首页
 const home = () => { if (getCurrentPages().length > 1) uni.navigateBack(); else uni.reLaunch({ url: '/pages/ice/index' }) }
 function startSolo() { haptic(); oStart({}); resetHold(); mode.value = 'hold'; top() }

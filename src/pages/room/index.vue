@@ -7,7 +7,7 @@
     <!-- ═════ 还没入席 ═════ -->
     <!-- 网页里没有云：多人的一局要在微信里玩 -->
     <block v-if="!cloud">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="sp" />
         <view class="lab">Table<text class="z">· 一局</text></view>
@@ -20,7 +20,7 @@
 
     <!-- 这一局不在了 / 被请出去了 -->
     <block v-else-if="R.gone || R.kicked">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="sp" />
         <view class="lab">Table<text class="z">· 一局</text></view>
@@ -33,7 +33,7 @@
 
     <!-- 开一局：先放上自己 -->
     <block v-else-if="creating">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="lab rm-top in">New Table<text class="z">· 开一局</text></view>
         <view class="rm-pf in d1">
@@ -56,7 +56,7 @@
 
     <!-- 入席：看看是谁组的局，放上自己 -->
     <block v-else-if="!v">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <block v-if="R.peek">
           <view class="lab rm-top in">Invitation<text class="z">· 入席</text></view>
@@ -90,7 +90,7 @@
 
     <!-- 已经离开了：可以回来（uni 把一串 v-if 的条件放在一起先算，所以这里要先看 v 在不在） -->
     <block v-else-if="v && v.out">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="sp" />
         <view class="lab">Table<text class="z">· 一局</text></view>
@@ -106,7 +106,7 @@
 
     <!-- ═════ 在这一局里 ═════ -->
     <block v-else>
-      <view class="nav" :style="nav.style">
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view>
         <block v-if="v.ph === 'lobby'"><view class="lab">Foyer<text class="z">· 等大家入席</text></view></block>
         <block v-else><text class="num rm-no">{{ v.ph === 'end' ? FINALE.no : act.no }}</text><view class="lab">{{ v.ph === 'end' ? FINALE.en : act.en }}<text class="z">· {{ v.ph === 'end' ? FINALE.name : act.name }}</text></view></block>
       </view>
@@ -537,7 +537,7 @@ import { markIn } from '../../store/invite'
 import { noteRoom, gameByKey, mineText } from '../../store/journal'
 import { wishNew, hostMe } from '../../store/host'
 import { saveKeep } from '../../store/keepimg'
-import { navBox, picVars, setTheme, haptic, keepAwake, ini, dateLine, codeText, clock, warm } from '../../store/ui'
+import { navBox, picVars, setTheme, haptic, keepAwake, ini, dateLine, codeText, clock, warm, goBack } from '../../store/ui'
 import { cardLines, enLines, noteLines, proseLines } from '../../store/type'
 
 const cloud = roomOn()
@@ -1190,6 +1190,8 @@ function menuDo(a) {
   if (a === 'leave') return uni.showModal({ title: '离开这一局？', content: '离开以后，用暗号还能回来。', confirmText: '离开', cancelText: '留下', success: (res) => { if (res.confirm) step(() => go('leave')) } })
 }
 const home = () => { stop(); uni.reLaunch({ url: '/pages/ice/index' }) }
+// 顶上的返回：退回上一页（多半是首页）；人还在这一局里，首页上有「接着玩」
+const navBack = () => { stop(); goBack() }
 onShareAppMessage(() => {
   const x = v.value
   if (!x) return { title: 'WRMTHS · Find your people, not your followers.', path: '/pages/ice/index' }

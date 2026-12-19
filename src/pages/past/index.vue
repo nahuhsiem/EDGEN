@@ -3,7 +3,7 @@
     <view class="atm" />
     <view class="grain" />
     <view class="veil"><view class="atm" /><view class="grain" /></view>
-    <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+    <view class="nav" :style="nav.style"><view class="nav-bk" @click="navBack"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
 
     <!-- ① 玩过的每一局 -->
     <block v-if="!cur">
@@ -140,6 +140,8 @@ const cur = computed(() => {
 })
 
 function open(k) { key.value = k; uni.pageScrollTo({ scrollTop: 0, duration: 0, fail: () => {} }) }
+// 顶上的返回：在一局的详情里先回到列表，在列表上就退出这一页
+const navBack = () => { if (cur.value) close(); else home() }
 function close() { key.value = ''; uni.pageScrollTo({ scrollTop: 0, duration: 0, fail: () => {} }) }
 function drop() {
   const k = key.value

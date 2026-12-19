@@ -61,3 +61,9 @@ export function firstHome() { const f = cold; cold = false; return f }
 // 不然她从那一局点「回到首页」，首页会以为是刚打开，又把她送回那一局
 export function warm() { cold = false }
 export const VERSION = '0.34.0'
+
+// 返回：有上一页就退回去，没有（这一页就是第一页，比如点卡片、扫码进来的）就回首页
+export function goBack() {
+  if (getCurrentPages().length > 1) uni.navigateBack({ fail: () => uni.reLaunch({ url: '/pages/ice/index' }) })
+  else uni.reLaunch({ url: '/pages/ice/index' })
+}

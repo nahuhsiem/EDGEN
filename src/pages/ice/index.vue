@@ -66,7 +66,7 @@
 
     <!-- ② 一台手机：写下今晚在座的人 -->
     <block v-else-if="mode === 'setup'">
-      <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="toHome"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
       <view class="main ctr">
         <view class="lab hm-top in">One Phone<text class="z">· 一台手机</text></view>
         <view class="h hm-t in d1">写下今晚在座的人</view>
@@ -88,7 +88,7 @@
 
     <!-- ③ 一台手机：三幕，轮到谁谁来说 -->
     <block v-else>
-      <view class="nav" :style="nav.style"><text class="num hm-no">{{ act.no }}</text><view class="lab">{{ act.en }}<text class="z">· {{ act.name }}</text></view></view>
+      <view class="nav" :style="nav.style"><view class="nav-bk" @click="toHome"><view class="ch" /></view><text class="num hm-no">{{ act.no }}</text><view class="lab">{{ act.en }}<text class="z">· {{ act.name }}</text></view></view>
       <view class="main">
         <!-- 这一幕的开场：墙上的一幅画 -->
         <block v-if="!card && left">

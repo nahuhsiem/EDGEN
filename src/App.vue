@@ -54,6 +54,9 @@ view, text, image, input, textarea, button, scroll-view { box-sizing: border-box
 .main, .foot { position: relative; z-index: 1; }
 /* 顶上一行：和微信右上角的胶囊对齐，右边给它留着。它固定在屏幕顶上（整页最上面用 --nav 给它让出地方） */
 .nav { position: fixed; left: 0; top: 0; right: 0; z-index: 5; padding-left: 56rpx; display: flex; align-items: center; pointer-events: none; }
+/* 顶上一行最左边的返回（首页以外的每一页都有，Mei：「页面都要可以返回」）。一个细的折角，点的范围比看上去大 */
+.nav-bk { color: var(--ink); pointer-events: auto; flex: none; align-self: stretch; width: 76rpx; margin-left: -40rpx; margin-right: 4rpx; display: flex; align-items: center; justify-content: center; }
+.nav-bk .ch { width: 18rpx; height: 18rpx; border-left: 3rpx solid currentColor; border-bottom: 3rpx solid currentColor; transform: rotate(45deg); margin-left: 8rpx; opacity: .85; }
 /* 顶上那一条（状态栏和胶囊那一行）后面垫一层和整页一模一样的底：同样的底色、同样的光、同样的颗粒，位置和动法都一样，
    所以停着的时候看不出来；往下滑的时候，内容从它底下过去，不会叠到时间、电量和胶囊上。下沿淡出一小段。 */
 .veil { position: fixed; left: 0; top: 0; right: 0; height: var(--nav, 64px); z-index: 4; overflow: hidden; pointer-events: none; background: var(--bg); transition: background-color 1.2s ease; -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20rpx), transparent 100%); mask-image: linear-gradient(to bottom, #000 0, #000 calc(100% - 20rpx), transparent 100%); }

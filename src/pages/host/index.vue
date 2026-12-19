@@ -3,13 +3,13 @@
     <view class="atm" />
     <view class="grain" />
     <view class="veil"><view class="atm" /><view class="grain" /></view>
-    <view class="nav" :style="nav.style"><text class="wm">WRMTHS</text></view>
+    <view class="nav" :style="nav.style"><view class="nav-bk" @click="home"><view class="ch" /></view><text class="wm">WRMTHS</text></view>
 
     <view class="main hs">
       <view v-if="busy && !loaded" class="wait hs-top">稍等…</view>
       <view v-else-if="!loaded" class="ctr hs-top">
         <view class="h">{{ err || '要在微信里打开' }}</view>
-        <view class="acts"><text class="lnk" @click="load">再试一次</text></view>
+        <view class="acts"><text class="lnk" @click="load">再试一次</text><text class="lnk" @click="home">回去</text></view>
       </view>
 
       <block v-else>
