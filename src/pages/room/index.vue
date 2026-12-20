@@ -679,7 +679,7 @@ const bead = computed(() => {
 const eye = computed(() => (v.value && v.value.eye ? pOf(v.value.eye) : null))
 
 // ----- 有同感 / 我也是 -----
-const SAY_CUE = { me: '这张不用写，开口说给大家听。', guess: '这张不用写，猜给大家听。', all: '这张不用写，你来带着大家做。', dare: '这张不用写，做给大家看。', heart: '这张不用写，慢慢说给大家听。', gift: '这张不用写，当面说给{ta}听。', ask: '这张不用写，当面问{ta}。' }
+const SAY_CUE = { me: '这张不用写，开口说给大家听。', guess: '这张不用写，先听大家猜，再揭晓。', all: '这张不用写，你来带着大家做。', dare: '这张不用写，做给大家看。', heart: '这张不用写，慢慢说给大家听。', gift: '这张不用写，听大家说就好。', ask: '这张不用写，你先答，再听大家的。' }
 const iAlso = computed(() => !!v.value && (v.value.me2 || []).includes(v.value.me))
 const alsoList = computed(() => (v.value ? (v.value.me2 || []).map(pOf).filter((x) => x.m) : []))
 const echoList = computed(() => alsoList.value.filter((x) => !x.me))
