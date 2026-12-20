@@ -703,6 +703,8 @@ const draftLong = computed(() => units(draft.value.trim()) > wallMax.value)
 const draftWarn = computed(() => tooLong(wallMax.value))
 const plusWord = computed(() => kind.value.plus || '想听')
 const needWrite = computed(() => !!w.value && w.value.st === 'write' && (!w.value.mine || editing.value))
+// 已经有人写好 / 选好 / 在猜了：组局的人（或拿着卡的人）可以不等
+const someDone = computed(() => (!!w.value && ((w.value.st === 'write' && w.value.done.length > 0) || w.value.st === 'guess')) || (!!pk.value && pk.value.st === 'pick' && pk.value.done.length > 0) || (!!trv.value && trv.value.st === 'pick'))
 const draftOk = computed(() => !!draft.value.trim() && !draftLong.value && (!w.value || draft.value.trim() !== w.value.mine))
 const doneList = computed(() => (w.value ? w.value.done.map(pOf).filter((x) => x.m) : []))
 const wallRows = computed(() => {
@@ -950,10 +952,12 @@ const mainBtn = computed(() => {
   const t = trv.value
   if (c.mode === 'truths' && t && t.st === 'write') return speaker.value.me ? { t: '写好了，开始猜', act: 'truths', off: !trOk.value, why: trWhy.value } : null
   if (!canDraw.value) return null
-  if (w.value && w.value.st === 'write') return { t: '一起翻开', act: 'flip', off: !w.value.done.length, why: '还没有人写好' }
-  if (c.mode === 'write' && w.value && w.value.st === 'guess') return { t: '揭晓', act: 'flip' }
-  if (pk.value && pk.value.st === 'pick') return { t: '揭晓', act: 'flip', off: !pk.value.done.length, why: '还没有人选好' }
-  if (c.mode === 'truths' && t && t.st === 'pick') return { t: '揭晓', act: 'flip' }
+  // 0.35：大家还在写、在选、在猜的时候，最下面不放「一起翻开 / 揭晓」的大按钮。
+  // Mei 真机上看到：先写好的人一点大按钮，别人就都写不了了。在线的人都好了，云上会自己翻开；
+  // 真要不等，点下面的小字「不等了，翻开」，还要再确认一次
+  if (w.value && (w.value.st === 'write' || (c.mode === 'write' && w.value.st === 'guess'))) return null
+  if (pk.value && pk.value.st === 'pick') return null
+  if (c.mode === 'truths' && t && t.st === 'pick') return null
   if (!left.value) return onward()
   if (c.mode === 'say' || c.mode === 'truths') {
     const nx = nextOf(x, c.a)
@@ -987,7 +991,7 @@ const links = computed(() => {
   if (x.ph === 'play' && canDraw.value && c) {
     const open = (w.value && w.value.st !== 'show') || (pk.value && pk.value.st === 'pick') || (trv.value && trv.value.st !== 'show')
     if (c.mode === 'say' && anyLeft.value) L.push({ t: '不想答，换一张', act: 'skip' })
-    else if (open && needWrite.value && w.value.done.length) L.push({ t: '不等了，翻开', act: 'flip' })
+    else if (open && someDone.value) L.push({ t: w.value && w.value.st === 'write' ? '不等了，翻开' : '不等了，揭晓', act: 'flipask' })
     else if (open && left.value) L.push({ t: '跳过这张', act: 'draw' })
   }
   // 十张翻完了：组局的人可以带大家去下一幕（最下面的按钮），也可以这一幕再来十张
@@ -1111,6 +1115,10 @@ function linkTap(a) {
   if (a === 'skip') return step(() => drawNext(true))
   if (a === 'draw' || a === 'more') return nextCard()
   if (a === 'flip') return step(() => go('flip', { n: n() }))
+  if (a === 'flipask') {
+    const writing = !!w.value && w.value.st === 'write'
+    return ask(writing ? '现在就翻开？' : '现在就揭晓？', writing ? '还有人没写好。现在翻开，没写的人就不能再写了。' : '还有人没选好或没猜完。现在揭晓，就不能再改了。', writing ? '现在翻开' : '现在揭晓', () => step(() => go('flip', { n: n() })))
+  }
   if (a === 'asknext') return ask('去下一幕「' + nextAct.value.name + '」？', '每个人的手机都会换到下一幕。还可以再换回来。', '去下一幕', () => step(() => go('round', { rd: (v.value.rd || 0) + 1 })))
   if (a === 'askend') return askEnd()
 }
