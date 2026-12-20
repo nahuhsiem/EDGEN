@@ -215,7 +215,7 @@ const plates = computed(() => [{ ...act.value, key: 'p' + act.value.key }])
 const cards = computed(() => {
   const c = card.value
   if (!c) return []
-  const k = KINDS[c.k] || KINDS.me, o = { b: soloPair(), she: !!S.she }
+  const k = KINDS[c.k] || KINDS.me, o = { b: soloPair(), a: soloWho(), she: !!S.she }
   const t = cardLines(c.id, c.q, o)
   return [{ id: c.id, lines: t.lines, long: t.long, en: enLines(cardTextEn(c.e, o)), kname: cardText(k.name, o), ken: kindEn(c.k, !!S.she), hint: k.hint ? noteLines(cardText(k.hint, o)) : [] }]
 })

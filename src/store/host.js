@@ -47,7 +47,7 @@ export const APP_ST = { wait: '等审核', ok: '主理人', no: '先不', off: '
 export const WISH_ST = { wait: '等回音', ok: '已同意', no: '先不' }
 export const RK_NAME = { n: '初见', h: '熟络', f: '交心' }
 // 云上的卡种 → 中文（0.31 的 ask / hue 在线上用 me / line 传）
-export const KIND_NAME = { guess: '猜猜她', me: '说说我', all: '大家来', dare: '一起做', heart: '交心话', gift: '送给她', write: '匿名写', metoo: '我也是', word: '一个词', atlas: '地图', only: '只有我', pact: '约定', line: '光谱', vote: '第一印象', nod: '点名', truths: '两真一愿', duet: '两两' }
+export const KIND_NAME = { guess: '猜猜她', me: '说说我', all: '大家来', dare: '一起做', heart: '交心话', gift: '送给她', ask: '问一桌', write: '匿名写', metoo: '我也是', word: '一个词', atlas: '地图', only: '只有我', pact: '约定', line: '光谱', vote: '第一印象', nod: '点名', truths: '两真一愿', duet: '两两' }
 export const kindName = (k) => KIND_NAME[k] || k
 
 // 失败的说法

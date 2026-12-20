@@ -4,7 +4,7 @@
 import fs from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DECK } from '../src/store/deck.js'
+import { BY_ID } from '../src/store/deck.js'
 import { ORACLE } from '../src/store/oracle-deck.js'
 
 const OUT = path.join(path.dirname(fileURLToPath(import.meta.url)), '..', 'src', 'store', 'deck-seg.js')
@@ -39,12 +39,12 @@ function split(q) {
   return out
 }
 const SEG = {}
-Object.keys(DECK).forEach((rk) => DECK[rk].forEach((c) => {
+Object.values(BY_ID).forEach((c) => {
   const t = split(c.q)
   if (t.join('') !== c.q) throw new Error('分词以后对不上：' + c.id)
   if (c.q.includes('|')) throw new Error('卡上的字里不能有 |：' + c.id)
   SEG[c.id] = t.join('|')
-}))
+})
 // 山海来信的牌（0.33）：每句讯息（or-<牌>-<第几句>）、它的肯定语（后面多一个 a）和今天的小邀请（多一个 d），
 // 还有每张牌说给大家听的那一问（or-<牌>-k；一个人看的另一句是 -ks），也先分好词
 const deckN = Object.keys(SEG).length

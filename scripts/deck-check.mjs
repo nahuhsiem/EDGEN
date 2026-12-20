@@ -3,7 +3,7 @@
 // 查五件事：
 // 1. 每张卡排成几行以后：没有一行超宽，最后一行不会只剩一两个字，字一个没少，最多四行（两两的卡最多三行）；英文每行也不超宽。
 // 2. 一幕十张的排法（0.31，recipeOf）：几百个房间、各种人数都排一遍。第一张是大家一起的开场，第十张是收场；
-//    人少的一桌四张轮到谁说、不会连着三张；七个人以上三张轮到谁说、不连着，两两至少一张；人不够的玩法不出；同一种玩法不超过上限。
+//    人少的一桌四张轮到谁说、不会连着三张；七个人以上三张轮到谁说、不连着；0.35 起不出两两，也没有点名另一个人（{b}）的卡；人不够的玩法不出；同一种玩法不超过上限。
 // 3. 照着排法真的抽（planDraw）：第一张是带 ^ 的卡，第十张是带 $ 的卡，中间不出收场的卡；「换一张」不往前走；
 //    先出这台手机没见过的；一轮一轮抽下去能把牌抽完，一张不重复；不是全女生的局不出带 * 的卡。
 // 4. 一台手机传着玩（planSolo）：第一张开场、第十张收场，一路抽完不重复。
@@ -44,8 +44,10 @@ for (const rk of ['n', 'h', 'f']) for (const c of d.DECK[rk]) {
   ok(c.q.length <= 120, c.id + ' 太长（云上最多 120 个字）')
   if (c.mode === 'line') { const p = d.poles(c); ok(p.a && p.b && p.ae && p.be, c.id + ' 光谱缺两头') }
 }
-ok(new Set(Object.keys(d.BY_ID)).size === n, '有重复的编号')
-ok(new Set(Object.values(d.BY_ID).map((c) => c.q)).size === n, '有重复的题目')
+ok(new Set(Object.keys(d.BY_ID)).size === Object.keys(d.BY_ID).length, '有重复的编号')
+// 0.35：围坐一桌，不点名另一个人，不两两
+for (const rk of ['n', 'h', 'f']) for (const c of d.DECK[rk]) ok(!/\{b\}/.test(c.q + c.e) && c.k !== 'duet', c.id + ' 还在点名另一个人或者两两')
+ok(new Set(Object.values(d.BY_ID).map((c) => c.q)).size === Object.keys(d.BY_ID).length, '有重复的题目')
 
 // 可以重复的随机数
 let seed = 7
@@ -82,7 +84,7 @@ for (const rk of RKS) for (const people of [1, 2, 3, 4, 5, 6, 7, 8, 10, 12, 16])
       const mid = R.slice(1, 9), says = mid.filter((k) => k === 'say').length, str = R.slice(0, 9).map((k) => (k === 'say' ? 's' : 'g')).join('')
       if (big) {
         ok(says === 3 && !str.includes('ss') && R[8] !== 'say', '人多的一桌：轮到谁说的不是三张，或者连着来了：' + tag)
-        ok(count.duet >= 1, '人多的一桌没有两两：' + tag)
+        ok(!count.duet, '0.35 起不出两两：' + tag)
       } else if (people >= 4) {
         ok(says === 4 && !str.includes('sss') && !str.includes('gggg'), '人少的一桌：轮到谁说的不是四张，或者连着三张：' + tag)
       }
